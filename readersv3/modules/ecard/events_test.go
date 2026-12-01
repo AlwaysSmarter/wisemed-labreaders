@@ -93,3 +93,14 @@ func TestLiveEventLogFollowsUtilityVerbosityAndAdvancesCursor(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestVisualStateEventsAreAvailableAtMinimalVerbosity(t *testing.T) {
+	for _, kind := range []string{"operation_accepted", "session_state", "StareComunicatieCuUMSchimbata", "StareAutentificareSchimbata", "cnas_offline_token"} {
+		if !minimalLiveEvent(map[string]interface{}{"source": "sdk", "event": kind}) {
+			t.Fatal("missing visual state:", kind)
+		}
+	}
+	if minimalLiveEvent(map[string]interface{}{"source": "sdk", "event": "sdk_attempt_finished"}) {
+		t.Fatal("debug event leaked")
+	}
+}

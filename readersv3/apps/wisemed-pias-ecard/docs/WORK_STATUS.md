@@ -83,3 +83,14 @@ Teste Go race: ecard/localhttp/apibridge/releasectl. Teste Node pentru rute loca
 și WSM; verificare DOM cu jsdom pentru detectare/salvare cititor, toate cele 26
 exemple, execuție cerere, meniu Debug și Setări, încărcare formular în iframe.
 Nu există test cu cititor fizic; nu se compilează pachete Windows aici.
+
+## 2026-12-01 — catalog Debug contracte/pacienți
+
+Implementat catalog persistent criptat în SQLite, cu selectare/încărcare/salvare/
+ștergere în Debug și endpoint admin `/api/ecard/debug/profiles`. Contractele sunt
+adăugate la succes online ObtineToken din evenimentele hostului, indiferent dacă
+apelul vine prin Debug, HTTP sau WSM; nici WSM connect, nici offline fallback nu
+sunt suficiente. Pacienții sunt salvați din citiri reușite, fără PIN/token.
+Testele acoperă persistența, deduplicarea, izolarea remote, agregarea admin local,
+proiecția fără secrete, token reușit urmat de eșec al cardului, plus UI load/save.
+Modificări în surse; nu s-a actualizat automat instalarea Windows.

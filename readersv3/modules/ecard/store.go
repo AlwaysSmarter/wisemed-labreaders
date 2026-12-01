@@ -64,6 +64,7 @@ func openStore(dir string) (*store, error) {
  CREATE TABLE IF NOT EXISTS sdk_attempts(job TEXT NOT NULL,n INTEGER NOT NULL,payload BLOB NOT NULL,PRIMARY KEY(job,n));
  CREATE TABLE IF NOT EXISTS call_history(id TEXT PRIMARY KEY,owner TEXT NOT NULL,created INTEGER NOT NULL,payload BLOB NOT NULL);
  CREATE INDEX IF NOT EXISTS call_history_owner_created ON call_history(owner,created);
+ CREATE TABLE IF NOT EXISTS debug_profiles(owner TEXT NOT NULL,kind TEXT NOT NULL,id TEXT NOT NULL,updated INTEGER NOT NULL,payload BLOB NOT NULL,PRIMARY KEY(owner,kind,id));
  CREATE TABLE IF NOT EXISTS batch_keys(id TEXT PRIMARY KEY, owner TEXT NOT NULL, fingerprint TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS items(job TEXT NOT NULL,n INTEGER NOT NULL,id TEXT NOT NULL,payload BLOB NOT NULL,result BLOB,PRIMARY KEY(job,n),UNIQUE(job,id));
  UPDATE jobs SET state='interrupted',error='service_restarted_no_replay' WHERE state IN ('queued','running','waiting_pin');`)

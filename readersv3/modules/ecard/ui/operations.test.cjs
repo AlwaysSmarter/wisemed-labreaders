@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
-async function setup(remote=false,state='completed'){
+async function setup(remote=false,state='completed',tokenResult=false){
  const calls=[];
  async function request(path,method='GET',body){
   calls.push({path,method,body});
@@ -11,6 +11,7 @@ async function setup(remote=false,state='completed'){
   if(path==='health')return {available_sdks:['2.0.0.4']};
   if((path==='jobs'||path==='operations')&&method==='POST')return {id:'job-1'};
   if(path==='jobs/job-1/report')return {state,used_sdk:'2.0.0.4',response:{ok:state==='completed',data:[],error:state==='failed'?{code:'sdk_error'}:null},other_sdks:[],events:[],errors:[]};
+  if(tokenResult&&path.startsWith('jobs/job-1/results'))return {items:[{ok:true,data:{received:true,offline:false,token:'TEST-TOKEN'}}],next_offset:1};
   if(path.startsWith('jobs/job-1/results'))return path.includes('offset=20')?{items:[{id:'21',ok:true,data:'last'}],next_offset:21}:{items:Array.from({length:20},(_,i)=>({id:String(i+1),ok:true,data:i===0?'<img src=x onerror=alert(1)>':'result'})),next_offset:20};
   return {ok:true};
  }
@@ -48,4 +49,20 @@ test('debug enrollment checkbox sets explicit operation confirmation',async()=>{
 test('failed jobs display available partial results',async()=>{
  const {dom,$}=await setup(false,'failed');
  try{await $('start').onclick();assert.match($('result-status').textContent,/failed.*sdk_error/);assert.equal($('results').children.length,20)}finally{dom.window.close()}
+});
+
+for(const remote of [false,true])test(`explicit token operation (${remote?'WSM':'local'})`,async()=>{
+ const {dom,calls,$}=await setup(remote,'completed',true);
+ try{
+ $('c_cif').value='123';$('operation').value='token';$('operation').onchange();
+ assert.equal($('operation-confirmation').hidden,true);
+ assert.equal($('card-fields').hidden,true);
+ await $('start').onclick();
+ const req=calls.find(c=>c.path==='operations').body.request;
+ assert.equal(req.operation,'token');assert.equal(req.contract.cif,'123');
+ assert.match($('results').textContent,/TEST-TOKEN/);
+ assert(!calls.some(c=>c.path==='debug/profiles'&&c.method==='POST'));
+ assert(calls.some(c=>c.path==='jobs/job-1/report'));
+ assert([...$('endpoint').options].some(o=>o.textContent.startsWith('Job: token')));
+ }finally{dom.window.close()}
 });

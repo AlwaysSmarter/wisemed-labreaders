@@ -8,6 +8,12 @@ import (
 // Public error codes are stable identifiers; messages may be improved without
 // changing client logic. Legacy error text remains available in error/detail.
 var errorCatalog = map[string]struct{ code, message string }{
+	"debug patient identity required":           {"debug_patient_identity_required", "Completați CNP-ul sau CID-ul pacientului de test."},
+	"invalid debug patient field":               {"invalid_debug_patient_field", "Datele pacientului de test sunt invalide sau prea lungi."},
+	"invalid debug profile":                     {"invalid_debug_profile", "Selectați un contract sau un pacient de test valid."},
+	"debug profiles storage failed":             {"debug_profiles_storage_failed", "Lista de contracte și pacienți de test nu a putut fi accesată."},
+	"use GET POST or DELETE for debug profiles": {"debug_profiles_method", "Folosiți GET, POST sau DELETE pentru lista de test."},
+
 	"verbose_level must be an integer from 1 to 5":                        {"invalid_verbose_level", "Nivelul de debug trebuie să fie un număr întreg între 1 și 5."},
 	"live verbosity changes unavailable":                                  {"verbosity_unavailable", "Schimbarea nivelului de debug fără repornire nu este disponibilă."},
 	"authentication required":                                             {"authentication_required", "Autentificarea în aplicație este necesară."},
@@ -161,6 +167,7 @@ var errorCatalog = map[string]struct{ code, message string }{
 	"session_already_open":                                                                                {"session_already_open", "Sesiunea cu terminalul este deja deschisă."},
 	"signature_content_mismatch":                                                                          {"signature_content_mismatch", "Textul din semnătura generată diferă de textul trimis la semnare."},
 	"signer_mismatch":                                                                                     {"signer_mismatch", "Certificatul semnatarului diferă de certificatul cardului verificat."},
+	"online_token_required":                                                                               {"online_token_required", "ObtineToken nu a returnat un token online valid."},
 	"token_preparation_incomplete":                                                                        {"token_preparation_incomplete", "Sesiunea UM nu a fost pregătită înainte de accesarea cardului."},
 	"unknown_action":                                                                                      {"unknown_action", "Comanda trimisă către ECardHost nu este recunoscută."},
 	"unknown_data_property":                                                                               {"unknown_data_property", "Datele de scris conțin un câmp necunoscut."},

@@ -218,6 +218,10 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, map[string]string{"html": string(b)})
 		return
 	}
+	if path == "debug/profiles" {
+		m.debugProfilesAPI(w, r, owner, admin)
+		return
+	}
 	if path == "sign/verify" && r.Method == "POST" {
 		m.verify(w, r)
 		return

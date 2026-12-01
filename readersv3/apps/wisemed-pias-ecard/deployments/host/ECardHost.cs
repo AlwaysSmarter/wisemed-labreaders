@@ -182,7 +182,7 @@ public static class ECardHost {
    Diagnostic("cnas_offline_token",new {wrapper=false,sdk_code=error.SDKCode,profile=2});
   }
   TokenPrepared=true;
-  Diagnostic("um_token_request_finished",new {received=!String.IsNullOrEmpty(Token),offline=OfflineToken,state=Str(Get(Session,"StareComunicatieCuUM"))});
+  Diagnostic("um_token_request_finished",new {received=!String.IsNullOrEmpty(Token),offline=OfflineToken,state=Str(Get(Session,"StareComunicatieCuUM")),enrollment_host=System.Net.Dns.GetHostName(),enrollment_endpoint=Str(TypeNamed("IPAddressUM").GetProperty("Address",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic).GetValue(null,null))});
  }
  static string[] Fields(Dictionary<string,object> req,string[] defaults){object f;if(!req.TryGetValue("fields",out f))return defaults;return ((IEnumerable)f).Cast<object>().Select(Str).ToArray();}
  static void CheckIdentity(Dictionary<string,object> expected,object card){
@@ -281,9 +281,11 @@ public static class ECardHost {
   foreach(var eventName in new[]{"StareCardSchimbata","StareComunicatieCuUMSchimbata","StareAutentificareSchimbata"})HookDiagnostic(eventName);
   Diagnostic("session_state",Status());
   if(op=="status")return Result(Status());
-  WaitForReader(op!="enroll");
+  WaitForReader(op!="enroll"&&op!="token");
   if(op=="enroll")return Result(new {ready=true});
   var contract=Dict(Current,"contract");RequireEnrollment(contract,um,port);AcquireToken(contract);
+  // Explicit UM authentication stops before card initialization or PIN entry.
+  if(op=="token"){if(String.IsNullOrEmpty(Token)||OfflineToken)throw new HostError("online_token_required",0);return Result(new {received=true,offline=false,token=Token,state=Str(Get(Session,"StareComunicatieCuUM"))});}
   AttachPreparedCardNotifications();
   if(op=="read"||op=="sign"||op=="certificates")CompleteCardInitialization();
   if(op=="write"||op=="activate"||op=="change-pin"||op=="reset-pin")return Result(new {ready=true});

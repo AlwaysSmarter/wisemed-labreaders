@@ -116,7 +116,7 @@ type Request struct {
 
 func (r *Request) Validate() error {
 	switch r.Operation {
-	case "readers", "status", "read", "certificates", "sign", "activate", "change-pin", "reset-pin", "write", "enroll":
+	case "readers", "status", "token", "read", "certificates", "sign", "activate", "change-pin", "reset-pin", "write", "enroll":
 	default:
 		return errors.New("unsupported operation")
 	}

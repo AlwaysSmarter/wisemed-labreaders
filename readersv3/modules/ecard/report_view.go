@@ -75,7 +75,7 @@ func compactRequest(value interface{}, operation string) map[string]interface{} 
 	switch operation {
 	case "read":
 		keys = []string{"contract", "fields"}
-	case "certificates":
+	case "certificates", "token":
 		keys = []string{"contract"}
 	case "sign":
 		keys = []string{"contract", "expected", "encoding", "certificate"}

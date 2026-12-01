@@ -205,6 +205,7 @@ func (m *Module) run(parent context.Context, id string) {
 		} else {
 			if eventBackend, ok := b.(interface{ SetEventSink(func(Reply)) }); ok {
 				eventBackend.SetEventSink(func(r Reply) {
+					m.rememberTokenContract(owner, req.Contract, r)
 					if r.Event == "reader_selected" {
 						var selected struct {
 							Reader string `json:"reader"`
@@ -243,6 +244,7 @@ func (m *Module) run(parent context.Context, id string) {
 			}
 			answer, e = call(b, map[string]interface{}{"action": "open", "reader": settings.Reader, "um_host": settings.UMHost, "um_port": settings.UMPort, "request": req})
 			if e == nil && answer.OK {
+				m.rememberDebugPatient(owner, req, answer)
 				if err := m.saveSDKAttempt(id, index, sdk, req, answer, nil, false); err != nil {
 					b.Close()
 					code = "attempt_storage_failed"

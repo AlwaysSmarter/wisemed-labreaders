@@ -108,7 +108,7 @@ func minimalLiveEvent(event map[string]interface{}) bool {
 		return job == ""
 	}
 	switch event["event"] {
-	case "pin_required", "operation_finished":
+	case "pin_required", "operation_finished", "operation_accepted", "session_state", "StareComunicatieCuUMSchimbata", "StareAutentificareSchimbata", "cnas_offline_token":
 		return true
 	}
 	return false

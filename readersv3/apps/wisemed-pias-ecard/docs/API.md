@@ -764,3 +764,57 @@ WiseMED: `await wmPIASECard.changeDebugVerbosity(5)` changes the selected termin
 and then the browser console after acknowledgement; use `1` to restore minimal
 logging. Direct assignment to `wmPIASECard.verboseLevel` affects only the browser.
 The new endpoint requires an updated PIAS eCard binary.
+
+The minimal live stream also includes operation_accepted, session_state,
+StareComunicatieCuUMSchimbata, StareAutentificareSchimbata and cnas_offline_token.
+These are functional state notifications for the WiseMED card icon, available
+without enabling detailed SDK debug. The browser derives communication activity
+from pending operations and resets UM state on card removal/disconnection.
+
+### Liste de contracte și pacienți pentru Debug
+
+`GET /api/ecard/debug/profiles` întoarce `{items:[...]}`. `POST` salvează
+`{kind:"contract",contract:{cif,cui,number,date,house,provider_type}}` sau
+`{kind:"patient",patient:{cnp,cid,card_number,last_name,first_name}}`.
+`DELETE` primește `{kind,id}`. Toate cer drepturi de administrator. Încărcarea
+în formular nu execută operații pe card și nu păstrează confirmarea mutațiilor.
+
+Profilele sunt criptate în baza SQLite a utilitarului (`debug_profiles`), nu
+limitate la localStorage și nu eliminate de retenția joburilor. Identitatea
+completă a contractului deduplică intrările; pacientul se identifică prin CID
+(sau CNP dacă CID lipsește). CNP/CID/card sunt șiruri, fără conversie numerică.
+Datele parțiale citite ulterior nu șterg numele/numărul cardului deja memorate.
+
+Salvarea automată a contractului are loc exact la evenimentul hostului
+`um_token_request_finished` cu `received:true,offline:false`: succesul
+**ObtineToken**, nu conectarea WSM, starea jobului ori simplul `open.OK`.
+Contractul rămâne salvat dacă un pas ulterior al citirii/semnării eșuează.
+Fallback-ul offline nu este considerat validare online. Nu se persistă tokenul,
+PIN-ul sau provocarea PIN. Pacienții sunt proiectați numai din răspunsuri `read`
+reușite (A1/B1/B2/B4/C1); un contract poate fi salvat și manual pentru teste.
+
+Administratorul local vede profilele tuturor apelanților acestui utilitar,
+inclusiv cele provenite din API/WSM, deduplicate. Un administrator remote WSM
+poate lista/șterge numai profilele propriei identități tenant+subject. Debugul
+local reîncarcă listele la 5 secunde, la finalul operațiilor și la apăsarea
+„Actualizează listele”; reîncărcarea nu înlocuiește câmpurile nesalvate.
+Endpointul și salvarea automată necesită actualizarea binarului utilitarului.
+
+### Obține token explicit din Debug
+
+Selectați „Obține token (ObtineToken)” în Operații și executați folosind contractul
+completat sau încărcat din listă. API: `POST /api/ecard/operations` cu
+`{"request":{"operation":"token","contract":{"cif":"…","cui":"…","number":"…","date":"2026-01-01","house":"…","provider_type":"…"}}}`.
+Folosește cititorul și înrolarea existente, fără cerința de card introdus, fără
+citire/autentificare a cardului după ObtineToken. Rezultatul reușit conține `received`, `offline`, `state` și `token`, afișat în
+rezultatele Debug. Tokenul nu este inclus în lista contractelor; rămâne în rezultatul
+criptat al jobului până la ștergerea/expirarea acestuia. Istoricul și evenimentele
+maschează tokenul. Un token absent sau offline
+produce `online_token_required`. Contractul este salvat automat la succes online.
+Necesită actualizarea utilitarului și a hostului ECardHost; nu doar refresh UI.
+
+La succesul ObtineToken se păstrează în profilul contractului și `enrollment_files`:
+denumirile TDX calculate folosind identitatea contractului, numele stației și
+endpointul UM rezolvat efectiv de SDK. Lista acumulează denumirile fără duplicate
+și rămâne intactă la salvarea manuală ulterioară a contractului. Este afișată la
+selectarea contractului în Debug; nu copiază conținutul fișierelor de înrolare.
