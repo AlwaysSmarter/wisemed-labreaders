@@ -289,7 +289,10 @@ public static class ECardHost {
   AttachPreparedCardNotifications();
   if(op=="read"||op=="sign"||op=="certificates")CompleteCardInitialization();
   if(op=="write"||op=="activate"||op=="change-pin"||op=="reset-pin")return Result(new {ready=true});
-  if(op=="certificates"){Check(Invoke(Session,"CitesteCertificate"));var certs=new Dictionary<string,string>();foreach(var p in Session.GetType().GetProperties()){if(typeof(X509Certificate).IsAssignableFrom(p.PropertyType)){var c=p.GetValue(Session,null) as X509Certificate;if(c!=null)certs[p.Name]=Convert.ToBase64String(c.GetRawCertData());}}var tm=Get(Session,"TerminalManager");foreach(var name in new[]{"Certificat","CertificatMAI"}){var cert=Get(tm,name) as X509Certificate;if(cert!=null)certs[name]=Convert.ToBase64String(cert.GetRawCertData());}return Result(certs);}
+  if(op=="certificates"){int before=Volatile.Read(ref Generation);Check(Invoke(Session,"CitesteCertificate"));var certs=new Dictionary<string,string>();foreach(var p in Session.GetType().GetProperties()){if(typeof(X509Certificate).IsAssignableFrom(p.PropertyType)){var c=p.GetValue(Session,null) as X509Certificate;if(c!=null)certs[p.Name]=Convert.ToBase64String(c.GetRawCertData());}}var tm=Get(Session,"TerminalManager");foreach(var name in new[]{"Certificat","CertificatMAI"}){var cert=Get(tm,name) as X509Certificate;if(cert!=null)certs[name]=Convert.ToBase64String(cert.GetRawCertData());}var selected=SigningCertificate();if(selected==null)throw new HostError("certificate_unavailable",-51);
+   certs["selected_signing_certificate"]=Convert.ToBase64String(selected.GetRawCertData());
+   if(before!=Volatile.Read(ref Generation))throw new HostError("card_changed",-61);
+   return Result(certs);}
   if(op=="read"){var fields=Fields(Current,new[]{"A1","B1","B2","B4","C1"});return ReadResponse(fields);}
   if(op=="sign"){
    int before=Volatile.Read(ref Generation);var card=Read(new[]{"A1","B4","C1"});CheckIdentity(Dict(Current,"expected"),card);

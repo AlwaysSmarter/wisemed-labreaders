@@ -1,0 +1,2022 @@
+[
+  {
+    "row": 2,
+    "name": "Crioembrotransfer",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 3,
+    "name": "Decongelare, evaluare+ cultura embrioni- pret/paieta",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 4,
+    "name": "Stocare sperma/ ovocite importate dupa primele 3 luni- pret/ trimestru",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 5,
+    "name": "Receptie si stocare sperma/ ovocite importate- 3 luni",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 6,
+    "name": "Stocare embrioni/ sperma/ tesut testicular dupa primul an",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 7,
+    "name": "Crioconservare sperma/ tesut testicular + pastrare in primul an",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 8,
+    "name": "Decongelare embrioni- pret/ paieta",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 9,
+    "name": "Vitrificare embrioni paieta suplimentara – pret/paieta",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 10,
+    "name": "Vitrificare embrioni maxim 3 paiete",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 11,
+    "name": "Vitrificare ovocite maxim 7 (prelevare, procesare, vitrificare, stocare 1 an)",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 12,
+    "name": "Cultivare embrioni ziua 2-6 transferati din alte clinici",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 13,
+    "name": "Activare endometru",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 14,
+    "name": "Embryoglue",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 15,
+    "name": "Activare asistata a ovocitelor calciu ionofor",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 16,
+    "name": "ZYMOT",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 17,
+    "name": "IMSI",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 18,
+    "name": "PICSI",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 19,
+    "name": "Preparare sperma, evaluare pre/postpreparare",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 20,
+    "name": "Coplata Pachet FIV Prin ET 2022",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 21,
+    "name": "Coplata Pachet FIV Prin Programul Național FIV",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 22,
+    "name": "FIV intrerupt dupa 5-6 zile (fara obtinere blastocisti viabili)",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 23,
+    "name": "FIV intrerupt dupa 48-72 ore (fara obtinere embrioni viabili)",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 24,
+    "name": "FIV fara fertilizarea ovocitelor (esec fertilizare)",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 25,
+    "name": "FIV fara obtinere ovocite (punctie alba)",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 26,
+    "name": "FIV cu ovocite donate importate cu embriotransfer (nu include costul ovocitelor)",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 27,
+    "name": "EMBRIOTRANSFER",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 28,
+    "name": "FIV CU ICSI si CULTURA BLASTOCIST (5-6 zile) fara embriotransfer",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 29,
+    "name": "FIV cu ICSI si cultura embrioni 2-3 zile fara embriotransfer",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 30,
+    "name": "Cultura blastocist",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 31,
+    "name": "Anestezie iv",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 32,
+    "name": "Monitorizare ecografica endometru",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 33,
+    "name": "Foliculometrie",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 34,
+    "name": "Plan tratament inseminare intrauterina",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 35,
+    "name": "Plan tratament crioembriotransfer",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 36,
+    "name": "Plan tratament fertilizare in vitro cu ovocite donate",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 37,
+    "name": "Plan tratament fertilizare in vitro",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 38,
+    "name": "Consiliere import sperma/ ovocite",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 39,
+    "name": "Consiliere si asistenta in vederea obtinerii autorizatiei de import sperma/ovocite",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 40,
+    "name": "Consiliere psihologica fertilizare in vitro",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 41,
+    "name": "Intocmire dosar fertilizare in vitro",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 42,
+    "name": "Inseminare intrauterina",
+    "specialty": "FERTILIZARE IN VITRO",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj."
+  },
+  {
+    "row": 43,
+    "name": "Labioplastie",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Labioplastia nu are echivalent clinic distinct identificat."
+  },
+  {
+    "row": 44,
+    "name": "Alcoolizare chist endometriozic (anestezie i.v)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Alcoolizarea chistului endometriozic nu are echivalent clinic distinct identificat."
+  },
+  {
+    "row": 45,
+    "name": "Cura incontinentei urinare la efort cu anestezie iv ( nu include costul bandeletei)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Intervenție pentru incontinență cu bandeletă, fără echivalent clinic distinct identificat."
+  },
+  {
+    "row": 46,
+    "name": "Cerclaj (include anestezie iv)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Cerclajul nu are echivalent clinic distinct identificat."
+  },
+  {
+    "row": 47,
+    "name": "Test ALICE",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Test ALICE fără echivalent identificat."
+  },
+  {
+    "row": 48,
+    "name": "Test ERA",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Test ERA fără echivalent identificat."
+  },
+  {
+    "row": 49,
+    "name": "Test EMMA",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Test EMMA fără echivalent identificat."
+  },
+  {
+    "row": 50,
+    "name": "Histeroscopie interventionala complexa- miomectomie/ rezectie sept (include anestezie iv)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Histeroscopie cu miomectomie/rezecție sept, fără cod clinic echivalent identificat."
+  },
+  {
+    "row": 51,
+    "name": "Histeroscopie interventionala (include anestezie generala iv,  extirpare polip, debridare, recoltare biopsie  endometru, extrctie DIU)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet histeroscopie cu proceduri multiple. Nu poate fi redus la extracție DIU 4.58 sau polip 5.05."
+  },
+  {
+    "row": 52,
+    "name": "Histeroscopie diagnostica (include anestezia generala iv)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Histeroscopie diagnostică fără cod clinic echivalent identificat."
+  },
+  {
+    "row": 53,
+    "name": "Anestezie locala prin infiltratie",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Anestezia locală prin infiltrație nu identifică sigur infiltrația nervoasă regională 7.07."
+  },
+  {
+    "row": 54,
+    "name": "Anestezie iv",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Anestezie IV fără cod clinic distinct identificat."
+  },
+  {
+    "row": 55,
+    "name": "Procedura de amniocenteza (recoltare lichid amniotic pentru depistarea malformatiilor fetale)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Amniocenteză fără cod clinic distinct identificat."
+  },
+  {
+    "row": 56,
+    "name": "Amputatie/conizatie de col cu anestezie iv",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Conizație/amputație cu anestezie. Candidat ZI.12 numai pentru tratamentul leziunilor precanceroase și pachetul complet; tarif în lei, nu puncte."
+  },
+  {
+    "row": 57,
+    "name": "Cura chistului de glanda Bartholin (include anestezie generala iv)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "5.05",
+    "points": 25.0,
+    "cnas_name": "Manevre de mică chirurgie abces si/sau chist vaginal sau bartholin,polipi,vegetatii vulva,vagin,col",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare."
+  },
+  {
+    "row": 58,
+    "name": "Pansament plaga",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "4.32",
+    "points": 15.0,
+    "cnas_name": "Tratamentul plăgilor",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 59,
+    "name": "Pansament de col",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pansamentul de col nu identifică sigur tratamentul postoperator 4.34."
+  },
+  {
+    "row": 60,
+    "name": "Punctie chisturi sau tumori- ghidata prin ecografie endovaginala, cu  anestezie",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Puncție de chist/tumoră nespecificată; fără echivalent unic identificat."
+  },
+  {
+    "row": 61,
+    "name": "Punctie chisturi sau tumori- ghidata prin ecografie endovaginala, fara anestezie",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Puncție de chist/tumoră nespecificată; fără echivalent unic identificat."
+  },
+  {
+    "row": 62,
+    "name": "Sterilet-extractie-sub control ecografic",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "4.58",
+    "points": 15.0,
+    "cnas_name": "Extracție dispozitiv intrauterin",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 63,
+    "name": "Sterilet-montare sub control ecografic cu anestezie iv",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "4.15",
+    "points": 15.0,
+    "cnas_name": "Inserţia dispozitivului intrauterin",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare."
+  },
+  {
+    "row": 64,
+    "name": "Sterilet-montare sub control ecografic",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "4.15",
+    "points": 15.0,
+    "cnas_name": "Inserţia dispozitivului intrauterin",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 65,
+    "name": "Electrorezectia leziunilor de col (ansa/bisturiu electric, cu evitarea operatiei, cu anestezie iv)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Electrorezecție de col. De diferențiat 5.06/5.07 de ZI.12, după procedură și indicație."
+  },
+  {
+    "row": 66,
+    "name": "Biopsia testiculara TESE",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Biopsie testiculară TESE fără echivalent clinic distinct identificat."
+  },
+  {
+    "row": 67,
+    "name": "Extirpare polip cervical cu anestezie generala (i.v)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "5.05",
+    "points": 25.0,
+    "cnas_name": "Manevre de mică chirurgie abces si/sau chist vaginal sau bartholin,polipi,vegetatii vulva,vagin,col",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare."
+  },
+  {
+    "row": 68,
+    "name": "Extirpare polip cervical cu anestezie locala",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "5.05",
+    "points": 25.0,
+    "cnas_name": "Manevre de mică chirurgie abces si/sau chist vaginal sau bartholin,polipi,vegetatii vulva,vagin,col",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare."
+  },
+  {
+    "row": 69,
+    "name": "Biopsia leziunilor de col cu anestezie locala",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Biopsie col: de diferențiat recoltarea 1.20 de pachetul de diagnostic precoce ZI.11."
+  },
+  {
+    "row": 70,
+    "name": "Biopsia leziunilor de col/ vulvare (anestezie iv)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Biopsie col/vulvă: sediul și conținutul nu permit alegerea unui singur cod."
+  },
+  {
+    "row": 71,
+    "name": "Electrocauterizarea leziunilor de col sau a vegetatiilor veneriene",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Denumire alternativă col/vegetații: posibile 5.06, 5.07, 5.05 sau 5.08; necesită separare."
+  },
+  {
+    "row": 72,
+    "name": "Videocolposcopie/ vulvoscopie (studiu microscopic intra-vital al lezinilor de col)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Colposcopie/vulvoscopie în aceeași denumire; 3.08 corespunde doar colposcopiei."
+  },
+  {
+    "row": 73,
+    "name": "Chiuretaj biopsic (inclusiv anestezie potentata i.v)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Chiuretaj biopsic fără cod clinic echivalent identificat."
+  },
+  {
+    "row": 74,
+    "name": "Chiuretaj prin aspiratie (sub control ecografic, anestezie potentata iv)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Chiuretaj aspirativ fără cod clinic echivalent identificat."
+  },
+  {
+    "row": 75,
+    "name": "Histerosonografie 3D cu substanta de contrast",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Histerosonografie cu contrast fără echivalent sigur identificat."
+  },
+  {
+    "row": 76,
+    "name": "Instilatie utero-tubara sub control ecografic endovaginal",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Candidat 8.02 doar dacă instilația este terapeutică; denumirea nu exclude scopul diagnostic."
+  },
+  {
+    "row": 77,
+    "name": "Monitorizare activitate cardiaca fetala- Test non stres",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Test non-stres fetal fără cod clinic distinct identificat."
+  },
+  {
+    "row": 78,
+    "name": "Intocmire document medical in scopuri administrative (certificat, referat, adeverinta medicala",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 79,
+    "name": "Interpretare rezultate analize",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 80,
+    "name": "Ecografie  3D/4D 15 saptamani –  pana la termen sarcina gemelara (include consultatia)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 81,
+    "name": "Ecografie morfo-fetala 3D/4D 20-22 saptamani – sarcina gemelara (include consultatia)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 82,
+    "name": "Ecografie  3D/4D 0-14 saptamani – sarcina gemelara (include consultatia)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 83,
+    "name": "Ecografie morfo-fetala 3D/4D 20-22 saptamani (include consultatia)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 84,
+    "name": "Ecografie sarcina 3D/4D 15 saptamani-pana la termen (include consultatia)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 85,
+    "name": "Ecografie 12-14 saptamani (Dublu test)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Ecografie + dublu test: trebuie clarificat dacă include markerii biochimici și TN; nu echivalez automat cu R_038."
+  },
+  {
+    "row": 86,
+    "name": "Ecografie sarcina 3D/4D 0-14 saptamani (include consultatia)",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 87,
+    "name": "Consultatie ginecologie + ecografie endovaginala + suprimare fire sutura",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 88,
+    "name": "Consultatie infertilitate+ ecografie endovaginala",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 89,
+    "name": "Consultatie ginecologie + ecografie endovaginala",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 90,
+    "name": "Ecografie endovaginala 3D",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "R_169",
+    "points": null,
+    "cnas_name": "Ecografie transvaginală",
+    "status": "Cod fără punctaj",
+    "reason": "Codul ecografiei transvaginale de bază; fără punctaj în LabSrvMedPack, fără spor pentru 3D."
+  },
+  {
+    "row": 91,
+    "name": "Consultatie infertilitate",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 92,
+    "name": "Consultatie ginecologie",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 93,
+    "name": "Taxa urgenta",
+    "specialty": "OBSTETRICA-GINECOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Taxă fără cod clinic de serviciu identificat."
+  },
+  {
+    "row": 94,
+    "name": "REFERAT MEDICAL",
+    "specialty": "ORL",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 95,
+    "name": "SUTURA PLAGA",
+    "specialty": "ORL",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Sutură plagă ORL: de diferențiat 4.12 (traumatisme ORL) și 4.32 (tratamentul plăgilor)."
+  },
+  {
+    "row": 96,
+    "name": "CAUTERIZARE CHIMICA PATA VASCULARA",
+    "specialty": "ORL",
+    "code": "4.13",
+    "points": 15.0,
+    "cnas_name": "Oprirea hemoragiei nazale prin crioterapie, cauterizare sau diatermie",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 97,
+    "name": "TRATAMENT CHIRURGICAL ORL COLECTIE (flegmon, chist suprainfectat)",
+    "specialty": "ORL",
+    "code": "5.03",
+    "points": 25.0,
+    "cnas_name": "Tratament chirurgical ORL colecţie: sept, flegmon etc",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 98,
+    "name": "TAMPONAMENT NAZAL ANTERIOR",
+    "specialty": "ORL",
+    "code": "4.09",
+    "points": 15.0,
+    "cnas_name": "Tamponament posterior şi/sau anterior ORL",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 99,
+    "name": "VIDEOFIBROSCOPIE",
+    "specialty": "ORL",
+    "code": "2.06",
+    "points": 20.0,
+    "cnas_name": "Examinarea ORL cu mijloace optice  (fibroscop, microscop)",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 100,
+    "name": "TOALETA AURICULARA/TRATAMENT LOCAL",
+    "specialty": "ORL",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Candidat 6.02 pentru toaleta auriculară unilaterală (2 proceduri); „tratament local” nu este suficient pentru echivalare."
+  },
+  {
+    "row": 101,
+    "name": "EXTRACTIE CORP STRAIN (NAS, FARINGE, URECHE)",
+    "specialty": "ORL",
+    "code": "4.10",
+    "points": 15.0,
+    "cnas_name": "Extractie corpi straini: coduct auditiv extern, nas, faringe",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 102,
+    "name": "AUDIOMETRIE (AUDIOGRAMA TONALA LIMINARA SI TIMPANOGRAMA)",
+    "specialty": "ORL",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet audiogramă + timpanogramă. 2.05 acoperă audiograma, nu identifică întregul pachet."
+  },
+  {
+    "row": 103,
+    "name": "CONTROL",
+    "specialty": "ORL",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 104,
+    "name": "CONSULTATIE",
+    "specialty": "ORL",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 105,
+    "name": "Control",
+    "specialty": "OFTALMOLOGIE",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 106,
+    "name": "Exoftalmometrie",
+    "specialty": "OFTALMOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Exoftalmometrie fără cod distinct identificat; nu echivalez cu biometrie."
+  },
+  {
+    "row": 107,
+    "name": "Pahimetrie",
+    "specialty": "OFTALMOLOGIE",
+    "code": "2.02",
+    "points": 20.0,
+    "cnas_name": "Tonometrie; pahimetrie corneeană",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 108,
+    "name": "Test Schirmer",
+    "specialty": "OFTALMOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Test Schirmer fără cod distinct identificat."
+  },
+  {
+    "row": 109,
+    "name": "Retinofotografie",
+    "specialty": "OFTALMOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Retinofotografie fără cod distinct identificat; nu echivalez cu OCT 3.71 sau oftalmoscopie 1.01."
+  },
+  {
+    "row": 110,
+    "name": "Consultatie",
+    "specialty": "OFTALMOLOGIE",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 111,
+    "name": "Dermatoscopie 10+ leziuni",
+    "specialty": "DERMATOLOGIE",
+    "code": "2.07",
+    "points": 40.0,
+    "cnas_name": "Dermatoscopie",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor."
+  },
+  {
+    "row": 112,
+    "name": "Dermatoscopie 6-10 leziuni",
+    "specialty": "DERMATOLOGIE",
+    "code": "2.07",
+    "points": 40.0,
+    "cnas_name": "Dermatoscopie",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor."
+  },
+  {
+    "row": 113,
+    "name": "Dermatoscopie 2-5 leziuni",
+    "specialty": "DERMATOLOGIE",
+    "code": "2.07",
+    "points": 40.0,
+    "cnas_name": "Dermatoscopie",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor."
+  },
+  {
+    "row": 114,
+    "name": "Dermatoscopie 1 leziune",
+    "specialty": "DERMATOLOGIE",
+    "code": "2.07",
+    "points": 40.0,
+    "cnas_name": "Dermatoscopie",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor."
+  },
+  {
+    "row": 115,
+    "name": "Control sub 30 zile",
+    "specialty": "DERMATOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 116,
+    "name": "Consultatie dermatologie",
+    "specialty": "DERMATOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 117,
+    "name": "Referat medical",
+    "specialty": "HEMATOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 118,
+    "name": "Interpretare analize",
+    "specialty": "HEMATOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 119,
+    "name": "Consultatie sub 30 zile",
+    "specialty": "HEMATOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 120,
+    "name": "Consultatie hematologie",
+    "specialty": "HEMATOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 121,
+    "name": "Referat medical",
+    "specialty": "UROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 122,
+    "name": "Interpretare analize",
+    "specialty": "UROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 123,
+    "name": "Consultatie sub 30 zile",
+    "specialty": "UROLOGIE",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 124,
+    "name": "Consultatie + ecografie urologie",
+    "specialty": "UROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 125,
+    "name": "Consultatie urologie",
+    "specialty": "UROLOGIE",
+    "code": "1C",
+    "points": 11.5,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 126,
+    "name": "Referat medical",
+    "specialty": "NEUROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 127,
+    "name": "Teste de sensibilitate",
+    "specialty": "NEUROLOGIE",
+    "code": "1.18",
+    "points": 10.0,
+    "cnas_name": "Teste de sensibilitate",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 128,
+    "name": "MMSE",
+    "specialty": "NEUROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "MMSE fără cod clinic distinct identificat; nu echivalez automat cu evaluare psihologică."
+  },
+  {
+    "row": 129,
+    "name": "Evaluare forta musculara",
+    "specialty": "NEUROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Candidat 1.17 numai pentru măsurarea forței musculare cu dinamometrul; metoda nu este precizată."
+  },
+  {
+    "row": 130,
+    "name": "Consultatie neurologie+ evaluare forta musculara+  teste de sensibilitate+ MMSE",
+    "specialty": "NEUROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 131,
+    "name": "Interpretare rezultate",
+    "specialty": "NEUROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 132,
+    "name": "Consultatie sub 30 zile",
+    "specialty": "NEUROLOGIE",
+    "code": "1G",
+    "points": 14.4,
+    "cnas_name": "Consultatie neurologie peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 133,
+    "name": "Consultatie neurologie",
+    "specialty": "NEUROLOGIE",
+    "code": "1G",
+    "points": 14.4,
+    "cnas_name": "Consultatie neurologie peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 134,
+    "name": "SERVICIU SPITALIARE ZI",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Serviciu de spitalizare de zi nespecificat; lipsesc procedura/cazul și diagnosticul pentru cod SPT."
+  },
+  {
+    "row": 135,
+    "name": "Referat medical",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 136,
+    "name": "Anestezie pentru EDS+ colonoscopie",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Anestezie pentru endoscopii fără cod clinic distinct identificat."
+  },
+  {
+    "row": 137,
+    "name": "Anestezie pentru EDS / colonoscopie",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Anestezie pentru endoscopie fără cod clinic distinct identificat."
+  },
+  {
+    "row": 138,
+    "name": "Test rapid HP",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Test rapid HP: proba și metoda lipsesc; nu echivalez automat cu antigenul H. pylori."
+  },
+  {
+    "row": 139,
+    "name": "Biopsie prelucrare si interpretare  o piesa",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Histopatologie: numărul blocurilor și colorațiile lipsesc; „o piesă” nu determină codul."
+  },
+  {
+    "row": 140,
+    "name": "Prelevare proba biopsie",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Prelevarea biopsiei digestive poate fi inclusă în 3.06/3.07; 1.20 nu este în grupa gastroenterologie."
+  },
+  {
+    "row": 141,
+    "name": "Colonoscopie cu videocapsula",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Videocapsula nu este echivalentă automat cu endoscopia digestivă inferioară 3.07."
+  },
+  {
+    "row": 142,
+    "name": "Rectosigmoidoscopie cu BT",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "3.07",
+    "points": 100.0,
+    "cnas_name": "endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 143,
+    "name": "Rectosigmoidoscopie fara BT",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "3.07",
+    "points": 100.0,
+    "cnas_name": "endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare."
+  },
+  {
+    "row": 144,
+    "name": "Colonoscopie cu BT",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "3.07",
+    "points": 100.0,
+    "cnas_name": "endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 145,
+    "name": "Colonoscopie fara BT",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "3.07",
+    "points": 100.0,
+    "cnas_name": "endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare."
+  },
+  {
+    "row": 146,
+    "name": "EDS cu BT",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "3.06",
+    "points": 100.0,
+    "cnas_name": "Endoscopie digestivă superioară (esofag, stomac, duoden) cu sau fără biopsie, după caz",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 147,
+    "name": "Gastroscopie fara BT",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "3.06",
+    "points": 100.0,
+    "cnas_name": "Endoscopie digestivă superioară (esofag, stomac, duoden) cu sau fără biopsie, după caz",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare."
+  },
+  {
+    "row": 148,
+    "name": "Ecografie abdominala cu substanta de contrast",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Ecografie cu contrast: fără cod echivalent sigur; nu reduc la ecografia abdominală nativă."
+  },
+  {
+    "row": 149,
+    "name": "Echografie abdominala",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "R_029",
+    "points": null,
+    "cnas_name": "Ecografie abdomen",
+    "status": "Cod fără punctaj",
+    "reason": "Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj."
+  },
+  {
+    "row": 150,
+    "name": "Consultatie gastroenterologie si echografie abdominala",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 151,
+    "name": "Interpretare analize",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 152,
+    "name": "Consultatie sub 30 zile",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 153,
+    "name": "Consultatie gastroenterologie",
+    "specialty": "GASTROENTEROLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 154,
+    "name": "Referat medical evaluare cardiologica risc perioperator",
+    "specialty": "CARDIOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 155,
+    "name": "Referat medical",
+    "specialty": "CARDIOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 156,
+    "name": "Interpretare  analize",
+    "specialty": "CARDIOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 157,
+    "name": "ABI",
+    "specialty": "CARDIOLOGIE",
+    "code": "1.16",
+    "points": 10.0,
+    "cnas_name": "Determinarea indicelui de presiune gleznă/braţ, respectiv deget/braţ",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 158,
+    "name": "Holter ECG",
+    "specialty": "CARDIOLOGIE",
+    "code": "2.08",
+    "points": 20.0,
+    "cnas_name": "Electrocardiografie continuă (24 de ore, holter)",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 159,
+    "name": "Holter (MAPA) TA 24h",
+    "specialty": "CARDIOLOGIE",
+    "code": "2.09",
+    "points": 20.0,
+    "cnas_name": "tensiune arterială continuă (holter TA)",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 160,
+    "name": "Electrocardiograma",
+    "specialty": "CARDIOLOGIE",
+    "code": "1.05",
+    "points": 10.0,
+    "cnas_name": "EKG standard",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 161,
+    "name": "Consultatie cardiologie + Ecografie cardiaca + EKG + ABI fara bilet",
+    "specialty": "CARDIOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 162,
+    "name": "Consultatie cardiologie + EKG + ABI fara bilet",
+    "specialty": "CARDIOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 163,
+    "name": "Ecografie cardiaca",
+    "specialty": "CARDIOLOGIE",
+    "code": "R_040",
+    "points": null,
+    "cnas_name": "Ecocardiografie",
+    "status": "Cod fără punctaj",
+    "reason": "Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj."
+  },
+  {
+    "row": 164,
+    "name": "Control cardiologie sub 30 zile",
+    "specialty": "CARDIOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 165,
+    "name": "Consultatie cardiologie fara bilet CAS",
+    "specialty": "CARDIOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare."
+  },
+  {
+    "row": 166,
+    "name": "Efectuare si interpretare EKG",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": "1.05",
+    "points": 10.0,
+    "cnas_name": "EKG standard",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 167,
+    "name": "ABI",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": "1.16",
+    "points": 10.0,
+    "cnas_name": "Determinarea indicelui de presiune gleznă/braţ, respectiv deget/braţ",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 168,
+    "name": "Teste sensibilitate",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": "1.18",
+    "points": 10.0,
+    "cnas_name": "Teste de sensibilitate",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 169,
+    "name": "Eliberare adeverinta medicala",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 170,
+    "name": "Interpretare grafice senzor de glicemie",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": "1.21",
+    "points": 10.0,
+    "cnas_name": "Descărcare și interpretare rapoarte specifice dispozitivelor utilizate în gestionarea diab zaharat",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 171,
+    "name": "Initiere kit monitorizare continua a glicemiei",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Inițiere kit CGM fără cod clinic distinct identificat."
+  },
+  {
+    "row": 172,
+    "name": "Montare senzor de glicemie pentru 15 zile (cu senzor inclus)",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Montare senzor cu dispozitiv inclus, fără cod clinic distinct identificat."
+  },
+  {
+    "row": 173,
+    "name": "Montare senzor de glicemie pentru 10 zile (cu senzor inclus)",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Montare senzor cu dispozitiv inclus, fără cod clinic distinct identificat."
+  },
+  {
+    "row": 174,
+    "name": "Analiza compozitiei corporale prin bioimpedanta cu interpretare (TANITA)",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Bioimpedanță pentru compoziție corporală; nu este bioimpedanță toracică hemodinamică 3.09."
+  },
+  {
+    "row": 175,
+    "name": "Referat medical",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 176,
+    "name": "Interpretare analize",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 177,
+    "name": "Control sub o luna",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 178,
+    "name": "Plan nutritional personalizat",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Plan nutrițional personalizat nu este echivalent sigur cu educația terapeutică și nutrițională 6.04."
+  },
+  {
+    "row": 179,
+    "name": "Consultatie diabet si boli de nutritie",
+    "specialty": "DIABET SI BOLI DE NUTRITIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 180,
+    "name": "Spirometrie",
+    "specialty": "MEDICINA INTERNA",
+    "code": "1.07",
+    "points": 10.0,
+    "cnas_name": "Spirometrie",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 181,
+    "name": "Pulsoximetrie",
+    "specialty": "MEDICINA INTERNA",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pulsoximetrie fără cod clinic distinct identificat."
+  },
+  {
+    "row": 182,
+    "name": "Referat medical",
+    "specialty": "MEDICINA INTERNA",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 183,
+    "name": "ABI",
+    "specialty": "MEDICINA INTERNA",
+    "code": "1.16",
+    "points": 10.0,
+    "cnas_name": "Determinarea indicelui de presiune gleznă/braţ, respectiv deget/braţ",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 184,
+    "name": "Holter ECG",
+    "specialty": "MEDICINA INTERNA",
+    "code": "2.08",
+    "points": 20.0,
+    "cnas_name": "Electrocardiografie continuă (24 de ore, holter)",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 185,
+    "name": "Holter (MAPA) TA 48 h",
+    "specialty": "MEDICINA INTERNA",
+    "code": "2.09",
+    "points": 20.0,
+    "cnas_name": "tensiune arterială continuă (holter TA)",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Un serviciu; nu dublez punctajul pentru 48 h."
+  },
+  {
+    "row": 186,
+    "name": "Holter (MAPA) TA 24h",
+    "specialty": "MEDICINA INTERNA",
+    "code": "2.09",
+    "points": 20.0,
+    "cnas_name": "tensiune arterială continuă (holter TA)",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 187,
+    "name": "Electrocardiograma",
+    "specialty": "MEDICINA INTERNA",
+    "code": "1.05",
+    "points": 10.0,
+    "cnas_name": "EKG standard",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points."
+  },
+  {
+    "row": 188,
+    "name": "Consultatie medicina interna + ecografie abdominala",
+    "specialty": "MEDICINA INTERNA",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 189,
+    "name": "Ecografie abdominala",
+    "specialty": "MEDICINA INTERNA",
+    "code": "R_029",
+    "points": null,
+    "cnas_name": "Ecografie abdomen",
+    "status": "Cod fără punctaj",
+    "reason": "Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj."
+  },
+  {
+    "row": 190,
+    "name": "Interpretare analize",
+    "specialty": "MEDICINA INTERNA",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 191,
+    "name": "Consultatie sub 30 zile",
+    "specialty": "MEDICINA INTERNA",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 192,
+    "name": "Consultatie medicina interna",
+    "specialty": "MEDICINA INTERNA",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 193,
+    "name": "Consiliere nutritionala copii  6 sedinte",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Consiliere nutrițională copii, 6 ședințe, fără cod clinic echivalent identificat pentru endocrinologie."
+  },
+  {
+    "row": 194,
+    "name": "Consiliere nutritionala adulti 6 sedinte:",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Consiliere nutrițională adulți, 6 ședințe, fără cod clinic echivalent identificat pentru endocrinologie."
+  },
+  {
+    "row": 195,
+    "name": "Realizare plan alimentar",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Plan alimentar fără cod clinic distinct identificat pentru endocrinologie."
+  },
+  {
+    "row": 196,
+    "name": "Referat medical",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Document administrativ fără cod clinic distinct identificat."
+  },
+  {
+    "row": 197,
+    "name": "Analiza corporala prin bioimpedanta",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Bioimpedanță corporală; nu este monitorizarea hemodinamică 3.09."
+  },
+  {
+    "row": 198,
+    "name": "Osteodensitometrie calcaneana",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Candidat 2.13 pentru ultrasunete; dacă este DXA, candidatul este R_027. Tehnica nu este precizată."
+  },
+  {
+    "row": 199,
+    "name": "Consultatie endocrinologie + ecografie tiroida",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor."
+  },
+  {
+    "row": 200,
+    "name": "Ecografie tiroida",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": "R_036",
+    "points": null,
+    "cnas_name": "Ecografie de organ/articulaţie/părţi moi",
+    "status": "Cod fără punctaj",
+    "reason": "Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj."
+  },
+  {
+    "row": 201,
+    "name": "Interpretare analize",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": null,
+    "points": null,
+    "cnas_name": "",
+    "status": "Nemapat",
+    "reason": "Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă."
+  },
+  {
+    "row": 202,
+    "name": "Control endocrinologie sub o luna",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  },
+  {
+    "row": 203,
+    "name": "Consultatie endocrinologie",
+    "specialty": "ENDOCRINOLOGIE",
+    "code": "1C",
+    "points": 10.8,
+    "cnas_name": "Consult peste 4 ani",
+    "status": "Mapat",
+    "reason": "Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării."
+  }
+]

@@ -413,3 +413,35 @@ func TestSingleCallReturnsAllBatchResults(t *testing.T) {
 		t.Fatalf("bad single call response %+v", out)
 	}
 }
+
+func TestTDXFilenameWithoutFile(t *testing.T) {
+	identity := TDXIdentity{Contract: testRequest().Contract, Host: "old", UMEndpoint: "127.0.0.1:443"}
+	expected, err := identity.filename()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, valid := range []bool{true, false} {
+		source := identity
+		if !valid {
+			source.UMEndpoint = "example.com:443"
+		}
+		body, _ := json.Marshal(map[string]interface{}{"source": source})
+		response := httptest.NewRecorder()
+		new(Module).handleTDX(response, httptest.NewRequest(http.MethodPost, "/tdx/filename", bytes.NewReader(body)), "filename")
+		if !valid {
+			if response.Code != http.StatusBadRequest {
+				t.Fatalf("invalid identity: %d", response.Code)
+			}
+			continue
+		}
+		var result struct {
+			Filename string `json:"filename"`
+		}
+		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		if response.Code != http.StatusOK || result.Filename != expected {
+			t.Fatalf("unexpected response: %d %s", response.Code, response.Body.String())
+		}
+	}
+}

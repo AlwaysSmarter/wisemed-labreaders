@@ -194,6 +194,7 @@ corespondența criptografică a rezultatului.
 | `/jobs/{id}/cancel` | POST | anulează, fără a șterge rezultatele confirmate |
 | `/jobs/{id}/results?offset=0&limit=20` | GET | rezultate în ordine; `next_offset` |
 | `/jobs/{id}` | DELETE | șterge datele unui job încheiat |
+| `/tdx/filename` | POST | calculează numele TDX din identitatea sursă, fără fișier, admin |
 | `/tdx/preview` | POST | inspectează TDX și destinația, admin |
 | `/tdx/migrate` | POST | migrare explicită confirmată, admin |
 
@@ -818,3 +819,42 @@ denumirile TDX calculate folosind identitatea contractului, numele stației și
 endpointul UM rezolvat efectiv de SDK. Lista acumulează denumirile fără duplicate
 și rămâne intactă la salvarea manuală ulterioară a contractului. Este afișată la
 selectarea contractului în Debug; nu copiază conținutul fișierelor de înrolare.
+
+
+## Verificarea CMS cu cardul curent și comparația migrării TDX
+
+În Debug → Verificare semnătură CMS / PKCS#7, butonul „Verifică semnătura cu
+cardul curent introdus” citește proaspăt certificatul printr-o operație
+`certificates`, folosind cititorul și contractul configurate. Selectați Asigurat /
+CEAS sau MAI în secțiunea verificării. Dialogul PIN existent este folosit dacă
+SDK-ul cere autentificare. Nu se semnează din nou și nu se transmite CMS-ul la CNAS.
+
+Hostul returnează `selected_signing_certificate` în datele operației `certificates`:
+certificatul X.509 DER Base64 selectat prin aceeași funcție folosită la semnare.
+Schimbarea cardului în timpul citirii produce eroare. UI trimite certificatul la
+`POST /api/ecard/sign/verify`, împreună cu o copie a textului și semnăturii de la
+apăsarea butonului. Nu reutilizează certificatul sau cheia introduse manual.
+Necesită actualizarea aplicației și a hostului ECardHost. Hosturile vechi fără
+acest câmp nu pot confirma verificarea cu cardul.
+
+`cryptographic_valid` confirmă semnătura și conținutul exact. Valabilitatea în timp
+este separată; `signing_time` nu este o marcă temporală de încredere. Lanțul CA,
+revocarea și acceptarea CNAS rămân neverificate. Rezultatul UI include
+`certificate_source: current_card` și `certificate_job_id` pentru citirea folosită.
+
+Pentru comparație folosiți același card, certificat, text și encoding:
+1. Calculator vechi + TDX original + software original CNAS.
+2. Calculator vechi + TDX original + WiseMED.
+3. Calculator nou + TDX migrat + software original CNAS.
+4. Calculator nou + TDX migrat + WiseMED.
+
+Toate cele patru semnături ar trebui să se verifice cu același certificat și să
+indice aceeași `signer_certificate_sha256`. Base64 poate diferi din cauza
+atributelor semnate, inclusiv data semnării. Nu normalizați spații, linii sau
+zecimale înainte de verificare.
+
+Migrarea păstrează conținutul criptat TDX și schimbă numele fișierului conform
+identității destinației. Verificarea CMS nu validează înrolarea terminalului.
+Obținerea unui token online cu contractul original pe calculatorul nou verifică
+suplimentar autentificarea, dar acceptarea serviciului semnat se confirmă numai
+prin răspunsul CNAS la fluxul respectiv.

@@ -139,7 +139,7 @@ func inspectTDX(raw []byte) (tdxMetadata, error) {
 	return out, nil
 }
 func (m *Module) handleTDX(w http.ResponseWriter, r *http.Request, action string) {
-	if r.Method != "POST" || (action != "preview" && action != "migrate") {
+	if r.Method != "POST" || (action != "filename" && action != "preview" && action != "migrate") {
 		fail(w, 405, errors.New("use POST tdx/preview or tdx/migrate"))
 		return
 	}
@@ -156,6 +156,10 @@ func (m *Module) handleTDX(w http.ResponseWriter, r *http.Request, action string
 	expected, e := in.Source.filename()
 	if e != nil {
 		fail(w, 400, e)
+		return
+	}
+	if action == "filename" {
+		respond(w, 200, map[string]string{"filename": expected})
 		return
 	}
 	if !strings.EqualFold(in.Filename, expected) {

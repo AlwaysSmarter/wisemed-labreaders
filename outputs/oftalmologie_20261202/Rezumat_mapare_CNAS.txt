@@ -1,0 +1,496 @@
+Rezumat mapare CNAS – Preturi WiseMED
+
+202 servicii analizate. 62 cu cod și punctaj, 5 numai cu cod, 135 nemapate.
+Sursă: NomenclatoareClinice_20261001.xml; valabilitate la 01.10.2026.
+Doar foaia Preturi WiseMED, coloanele C, D, R, U și Z sunt modificate.
+C = CAS. D și R sunt goale pe toate rândurile. U și Z sunt goale când nu există mapare.
+Denumirile sunt în B, nu în A. Consultațiile/controlul folosesc codul pentru ≥4 ani, conform confirmării.
+Consultații chirurgicale OG/ORL/oftalmologie/urologie: pointsSrg; celelalte consultații și procedurile: points.
+Punctajele sunt pe serviciu, fără majorări și fără multiplicare după durata, leziunile ori componentele din numele comercial.
+Codurile de investigații paraclinice sunt identificate în același nomenclator CLIN, dar nu au punctaj definit. Nici NomenclatoareParaclinice_20261001.xml nu conține tarife pentru aceste coduri. Prețurile private din export au fost eliminate, nu tratate ca tarife CNAS.
+Corespondența de denumire/specialitate nu verifică personalizarea contractului ori eligibilitatea unui caz.
+
+REZUMAT PE SPECIALITĂȚI
+FERTILIZARE IN VITRO: 41 total; 0 cod + punctaj; 0 cod fără punctaj; 41 nemapate.
+OBSTETRICA-GINECOLOGIE: 51 total; 9 cod + punctaj; 1 cod fără punctaj; 41 nemapate.
+ORL: 11 total; 7 cod + punctaj; 0 cod fără punctaj; 4 nemapate.
+OFTALMOLOGIE: 6 total; 3 cod + punctaj; 0 cod fără punctaj; 3 nemapate.
+DERMATOLOGIE: 6 total; 6 cod + punctaj; 0 cod fără punctaj; 0 nemapate.
+HEMATOLOGIE: 4 total; 2 cod + punctaj; 0 cod fără punctaj; 2 nemapate.
+UROLOGIE: 5 total; 2 cod + punctaj; 0 cod fără punctaj; 3 nemapate.
+NEUROLOGIE: 8 total; 3 cod + punctaj; 0 cod fără punctaj; 5 nemapate.
+GASTROENTEROLOGIE: 20 total; 8 cod + punctaj; 1 cod fără punctaj; 11 nemapate.
+CARDIOLOGIE: 12 total; 6 cod + punctaj; 1 cod fără punctaj; 5 nemapate.
+DIABET SI BOLI DE NUTRITIE: 14 total; 6 cod + punctaj; 0 cod fără punctaj; 8 nemapate.
+MEDICINA INTERNA: 13 total; 8 cod + punctaj; 1 cod fără punctaj; 4 nemapate.
+ENDOCRINOLOGIE: 11 total; 2 cod + punctaj; 1 cod fără punctaj; 8 nemapate.
+
+SERVICII NEMAPATE SAU FĂRĂ PUNCTAJ
+Rând 2 | FERTILIZARE IN VITRO | Crioembrotransfer
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 3 | FERTILIZARE IN VITRO | Decongelare, evaluare+ cultura embrioni- pret/paieta
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 4 | FERTILIZARE IN VITRO | Stocare sperma/ ovocite importate dupa primele 3 luni- pret/ trimestru
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 5 | FERTILIZARE IN VITRO | Receptie si stocare sperma/ ovocite importate- 3 luni
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 6 | FERTILIZARE IN VITRO | Stocare embrioni/ sperma/ tesut testicular dupa primul an
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 7 | FERTILIZARE IN VITRO | Crioconservare sperma/ tesut testicular + pastrare in primul an
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 8 | FERTILIZARE IN VITRO | Decongelare embrioni- pret/ paieta
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 9 | FERTILIZARE IN VITRO | Vitrificare embrioni paieta suplimentara – pret/paieta
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 10 | FERTILIZARE IN VITRO | Vitrificare embrioni maxim 3 paiete
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 11 | FERTILIZARE IN VITRO | Vitrificare ovocite maxim 7 (prelevare, procesare, vitrificare, stocare 1 an)
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 12 | FERTILIZARE IN VITRO | Cultivare embrioni ziua 2-6 transferati din alte clinici
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 13 | FERTILIZARE IN VITRO | Activare endometru
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 14 | FERTILIZARE IN VITRO | Embryoglue
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 15 | FERTILIZARE IN VITRO | Activare asistata a ovocitelor calciu ionofor
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 16 | FERTILIZARE IN VITRO | ZYMOT
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 17 | FERTILIZARE IN VITRO | IMSI
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 18 | FERTILIZARE IN VITRO | PICSI
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 19 | FERTILIZARE IN VITRO | Preparare sperma, evaluare pre/postpreparare
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 20 | FERTILIZARE IN VITRO | Coplata Pachet FIV Prin ET 2022
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 21 | FERTILIZARE IN VITRO | Coplata Pachet FIV Prin Programul Național FIV
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 22 | FERTILIZARE IN VITRO | FIV intrerupt dupa 5-6 zile (fara obtinere blastocisti viabili)
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 23 | FERTILIZARE IN VITRO | FIV intrerupt dupa 48-72 ore (fara obtinere embrioni viabili)
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 24 | FERTILIZARE IN VITRO | FIV fara fertilizarea ovocitelor (esec fertilizare)
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 25 | FERTILIZARE IN VITRO | FIV fara obtinere ovocite (punctie alba)
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 26 | FERTILIZARE IN VITRO | FIV cu ovocite donate importate cu embriotransfer (nu include costul ovocitelor)
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 27 | FERTILIZARE IN VITRO | EMBRIOTRANSFER
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 28 | FERTILIZARE IN VITRO | FIV CU ICSI si CULTURA BLASTOCIST (5-6 zile) fara embriotransfer
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 29 | FERTILIZARE IN VITRO | FIV cu ICSI si cultura embrioni 2-3 zile fara embriotransfer
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 30 | FERTILIZARE IN VITRO | Cultura blastocist
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 31 | FERTILIZARE IN VITRO | Anestezie iv
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 32 | FERTILIZARE IN VITRO | Monitorizare ecografica endometru
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 33 | FERTILIZARE IN VITRO | Foliculometrie
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 34 | FERTILIZARE IN VITRO | Plan tratament inseminare intrauterina
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 35 | FERTILIZARE IN VITRO | Plan tratament crioembriotransfer
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 36 | FERTILIZARE IN VITRO | Plan tratament fertilizare in vitro cu ovocite donate
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 37 | FERTILIZARE IN VITRO | Plan tratament fertilizare in vitro
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 38 | FERTILIZARE IN VITRO | Consiliere import sperma/ ovocite
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 39 | FERTILIZARE IN VITRO | Consiliere si asistenta in vederea obtinerii autorizatiei de import sperma/ovocite
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 40 | FERTILIZARE IN VITRO | Consiliere psihologica fertilizare in vitro
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 41 | FERTILIZARE IN VITRO | Intocmire dosar fertilizare in vitro
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 42 | FERTILIZARE IN VITRO | Inseminare intrauterina
+  Nemapat. Serviciu/pachet FIV fără echivalent unic identificat în nomenclatorul clinic cu punctaj.
+Rând 43 | OBSTETRICA-GINECOLOGIE | Labioplastie
+  Nemapat. Labioplastia nu are echivalent clinic distinct identificat.
+Rând 44 | OBSTETRICA-GINECOLOGIE | Alcoolizare chist endometriozic (anestezie i.v)
+  Nemapat. Alcoolizarea chistului endometriozic nu are echivalent clinic distinct identificat.
+Rând 45 | OBSTETRICA-GINECOLOGIE | Cura incontinentei urinare la efort cu anestezie iv ( nu include costul bandeletei)
+  Nemapat. Intervenție pentru incontinență cu bandeletă, fără echivalent clinic distinct identificat.
+Rând 46 | OBSTETRICA-GINECOLOGIE | Cerclaj (include anestezie iv)
+  Nemapat. Cerclajul nu are echivalent clinic distinct identificat.
+Rând 47 | OBSTETRICA-GINECOLOGIE | Test ALICE
+  Nemapat. Test ALICE fără echivalent identificat.
+Rând 48 | OBSTETRICA-GINECOLOGIE | Test ERA
+  Nemapat. Test ERA fără echivalent identificat.
+Rând 49 | OBSTETRICA-GINECOLOGIE | Test EMMA
+  Nemapat. Test EMMA fără echivalent identificat.
+Rând 50 | OBSTETRICA-GINECOLOGIE | Histeroscopie interventionala complexa- miomectomie/ rezectie sept (include anestezie iv)
+  Nemapat. Histeroscopie cu miomectomie/rezecție sept, fără cod clinic echivalent identificat.
+Rând 51 | OBSTETRICA-GINECOLOGIE | Histeroscopie interventionala (include anestezie generala iv,  extirpare polip, debridare, recoltare biopsie  endometru, extrctie DIU)
+  Nemapat. Pachet histeroscopie cu proceduri multiple. Nu poate fi redus la extracție DIU 4.58 sau polip 5.05.
+Rând 52 | OBSTETRICA-GINECOLOGIE | Histeroscopie diagnostica (include anestezia generala iv)
+  Nemapat. Histeroscopie diagnostică fără cod clinic echivalent identificat.
+Rând 53 | OBSTETRICA-GINECOLOGIE | Anestezie locala prin infiltratie
+  Nemapat. Anestezia locală prin infiltrație nu identifică sigur infiltrația nervoasă regională 7.07.
+Rând 54 | OBSTETRICA-GINECOLOGIE | Anestezie iv
+  Nemapat. Anestezie IV fără cod clinic distinct identificat.
+Rând 55 | OBSTETRICA-GINECOLOGIE | Procedura de amniocenteza (recoltare lichid amniotic pentru depistarea malformatiilor fetale)
+  Nemapat. Amniocenteză fără cod clinic distinct identificat.
+Rând 56 | OBSTETRICA-GINECOLOGIE | Amputatie/conizatie de col cu anestezie iv
+  Nemapat. Conizație/amputație cu anestezie. Candidat ZI.12 numai pentru tratamentul leziunilor precanceroase și pachetul complet; tarif în lei, nu puncte.
+Rând 59 | OBSTETRICA-GINECOLOGIE | Pansament de col
+  Nemapat. Pansamentul de col nu identifică sigur tratamentul postoperator 4.34.
+Rând 60 | OBSTETRICA-GINECOLOGIE | Punctie chisturi sau tumori- ghidata prin ecografie endovaginala, cu  anestezie
+  Nemapat. Puncție de chist/tumoră nespecificată; fără echivalent unic identificat.
+Rând 61 | OBSTETRICA-GINECOLOGIE | Punctie chisturi sau tumori- ghidata prin ecografie endovaginala, fara anestezie
+  Nemapat. Puncție de chist/tumoră nespecificată; fără echivalent unic identificat.
+Rând 65 | OBSTETRICA-GINECOLOGIE | Electrorezectia leziunilor de col (ansa/bisturiu electric, cu evitarea operatiei, cu anestezie iv)
+  Nemapat. Electrorezecție de col. De diferențiat 5.06/5.07 de ZI.12, după procedură și indicație.
+Rând 66 | OBSTETRICA-GINECOLOGIE | Biopsia testiculara TESE
+  Nemapat. Biopsie testiculară TESE fără echivalent clinic distinct identificat.
+Rând 69 | OBSTETRICA-GINECOLOGIE | Biopsia leziunilor de col cu anestezie locala
+  Nemapat. Biopsie col: de diferențiat recoltarea 1.20 de pachetul de diagnostic precoce ZI.11.
+Rând 70 | OBSTETRICA-GINECOLOGIE | Biopsia leziunilor de col/ vulvare (anestezie iv)
+  Nemapat. Biopsie col/vulvă: sediul și conținutul nu permit alegerea unui singur cod.
+Rând 71 | OBSTETRICA-GINECOLOGIE | Electrocauterizarea leziunilor de col sau a vegetatiilor veneriene
+  Nemapat. Denumire alternativă col/vegetații: posibile 5.06, 5.07, 5.05 sau 5.08; necesită separare.
+Rând 72 | OBSTETRICA-GINECOLOGIE | Videocolposcopie/ vulvoscopie (studiu microscopic intra-vital al lezinilor de col)
+  Nemapat. Colposcopie/vulvoscopie în aceeași denumire; 3.08 corespunde doar colposcopiei.
+Rând 73 | OBSTETRICA-GINECOLOGIE | Chiuretaj biopsic (inclusiv anestezie potentata i.v)
+  Nemapat. Chiuretaj biopsic fără cod clinic echivalent identificat.
+Rând 74 | OBSTETRICA-GINECOLOGIE | Chiuretaj prin aspiratie (sub control ecografic, anestezie potentata iv)
+  Nemapat. Chiuretaj aspirativ fără cod clinic echivalent identificat.
+Rând 75 | OBSTETRICA-GINECOLOGIE | Histerosonografie 3D cu substanta de contrast
+  Nemapat. Histerosonografie cu contrast fără echivalent sigur identificat.
+Rând 76 | OBSTETRICA-GINECOLOGIE | Instilatie utero-tubara sub control ecografic endovaginal
+  Nemapat. Candidat 8.02 doar dacă instilația este terapeutică; denumirea nu exclude scopul diagnostic.
+Rând 77 | OBSTETRICA-GINECOLOGIE | Monitorizare activitate cardiaca fetala- Test non stres
+  Nemapat. Test non-stres fetal fără cod clinic distinct identificat.
+Rând 78 | OBSTETRICA-GINECOLOGIE | Intocmire document medical in scopuri administrative (certificat, referat, adeverinta medicala
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 79 | OBSTETRICA-GINECOLOGIE | Interpretare rezultate analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 80 | OBSTETRICA-GINECOLOGIE | Ecografie  3D/4D 15 saptamani –  pana la termen sarcina gemelara (include consultatia)
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 81 | OBSTETRICA-GINECOLOGIE | Ecografie morfo-fetala 3D/4D 20-22 saptamani – sarcina gemelara (include consultatia)
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 82 | OBSTETRICA-GINECOLOGIE | Ecografie  3D/4D 0-14 saptamani – sarcina gemelara (include consultatia)
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 83 | OBSTETRICA-GINECOLOGIE | Ecografie morfo-fetala 3D/4D 20-22 saptamani (include consultatia)
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 84 | OBSTETRICA-GINECOLOGIE | Ecografie sarcina 3D/4D 15 saptamani-pana la termen (include consultatia)
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 85 | OBSTETRICA-GINECOLOGIE | Ecografie 12-14 saptamani (Dublu test)
+  Nemapat. Ecografie + dublu test: trebuie clarificat dacă include markerii biochimici și TN; nu echivalez automat cu R_038.
+Rând 86 | OBSTETRICA-GINECOLOGIE | Ecografie sarcina 3D/4D 0-14 saptamani (include consultatia)
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 87 | OBSTETRICA-GINECOLOGIE | Consultatie ginecologie + ecografie endovaginala + suprimare fire sutura
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 88 | OBSTETRICA-GINECOLOGIE | Consultatie infertilitate+ ecografie endovaginala
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 89 | OBSTETRICA-GINECOLOGIE | Consultatie ginecologie + ecografie endovaginala
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 90 | OBSTETRICA-GINECOLOGIE | Ecografie endovaginala 3D
+  Cod fără punctaj. Cod completat: R_169. Codul ecografiei transvaginale de bază; fără punctaj în LabSrvMedPack, fără spor pentru 3D.
+Rând 93 | OBSTETRICA-GINECOLOGIE | Taxa urgenta
+  Nemapat. Taxă fără cod clinic de serviciu identificat.
+Rând 94 | ORL | REFERAT MEDICAL
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 95 | ORL | SUTURA PLAGA
+  Nemapat. Sutură plagă ORL: de diferențiat 4.12 (traumatisme ORL) și 4.32 (tratamentul plăgilor).
+Rând 100 | ORL | TOALETA AURICULARA/TRATAMENT LOCAL
+  Nemapat. Candidat 6.02 pentru toaleta auriculară unilaterală (2 proceduri); „tratament local” nu este suficient pentru echivalare.
+Rând 102 | ORL | AUDIOMETRIE (AUDIOGRAMA TONALA LIMINARA SI TIMPANOGRAMA)
+  Nemapat. Pachet audiogramă + timpanogramă. 2.05 acoperă audiograma, nu identifică întregul pachet.
+Rând 106 | OFTALMOLOGIE | Exoftalmometrie
+  Nemapat. Exoftalmometrie fără cod distinct identificat; nu echivalez cu biometrie.
+Rând 108 | OFTALMOLOGIE | Test Schirmer
+  Nemapat. Test Schirmer fără cod distinct identificat.
+Rând 109 | OFTALMOLOGIE | Retinofotografie
+  Nemapat. Retinofotografie fără cod distinct identificat; nu echivalez cu OCT 3.71 sau oftalmoscopie 1.01.
+Rând 117 | HEMATOLOGIE | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 118 | HEMATOLOGIE | Interpretare analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 121 | UROLOGIE | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 122 | UROLOGIE | Interpretare analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 124 | UROLOGIE | Consultatie + ecografie urologie
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 126 | NEUROLOGIE | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 128 | NEUROLOGIE | MMSE
+  Nemapat. MMSE fără cod clinic distinct identificat; nu echivalez automat cu evaluare psihologică.
+Rând 129 | NEUROLOGIE | Evaluare forta musculara
+  Nemapat. Candidat 1.17 numai pentru măsurarea forței musculare cu dinamometrul; metoda nu este precizată.
+Rând 130 | NEUROLOGIE | Consultatie neurologie+ evaluare forta musculara+  teste de sensibilitate+ MMSE
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 131 | NEUROLOGIE | Interpretare rezultate
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 134 | GASTROENTEROLOGIE | SERVICIU SPITALIARE ZI
+  Nemapat. Serviciu de spitalizare de zi nespecificat; lipsesc procedura/cazul și diagnosticul pentru cod SPT.
+Rând 135 | GASTROENTEROLOGIE | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 136 | GASTROENTEROLOGIE | Anestezie pentru EDS+ colonoscopie
+  Nemapat. Anestezie pentru endoscopii fără cod clinic distinct identificat.
+Rând 137 | GASTROENTEROLOGIE | Anestezie pentru EDS / colonoscopie
+  Nemapat. Anestezie pentru endoscopie fără cod clinic distinct identificat.
+Rând 138 | GASTROENTEROLOGIE | Test rapid HP
+  Nemapat. Test rapid HP: proba și metoda lipsesc; nu echivalez automat cu antigenul H. pylori.
+Rând 139 | GASTROENTEROLOGIE | Biopsie prelucrare si interpretare  o piesa
+  Nemapat. Histopatologie: numărul blocurilor și colorațiile lipsesc; „o piesă” nu determină codul.
+Rând 140 | GASTROENTEROLOGIE | Prelevare proba biopsie
+  Nemapat. Prelevarea biopsiei digestive poate fi inclusă în 3.06/3.07; 1.20 nu este în grupa gastroenterologie.
+Rând 141 | GASTROENTEROLOGIE | Colonoscopie cu videocapsula
+  Nemapat. Videocapsula nu este echivalentă automat cu endoscopia digestivă inferioară 3.07.
+Rând 148 | GASTROENTEROLOGIE | Ecografie abdominala cu substanta de contrast
+  Nemapat. Ecografie cu contrast: fără cod echivalent sigur; nu reduc la ecografia abdominală nativă.
+Rând 149 | GASTROENTEROLOGIE | Echografie abdominala
+  Cod fără punctaj. Cod completat: R_029. Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj.
+Rând 150 | GASTROENTEROLOGIE | Consultatie gastroenterologie si echografie abdominala
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 151 | GASTROENTEROLOGIE | Interpretare analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 154 | CARDIOLOGIE | Referat medical evaluare cardiologica risc perioperator
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 155 | CARDIOLOGIE | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 156 | CARDIOLOGIE | Interpretare  analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 161 | CARDIOLOGIE | Consultatie cardiologie + Ecografie cardiaca + EKG + ABI fara bilet
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 162 | CARDIOLOGIE | Consultatie cardiologie + EKG + ABI fara bilet
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 163 | CARDIOLOGIE | Ecografie cardiaca
+  Cod fără punctaj. Cod completat: R_040. Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj.
+Rând 169 | DIABET SI BOLI DE NUTRITIE | Eliberare adeverinta medicala
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 171 | DIABET SI BOLI DE NUTRITIE | Initiere kit monitorizare continua a glicemiei
+  Nemapat. Inițiere kit CGM fără cod clinic distinct identificat.
+Rând 172 | DIABET SI BOLI DE NUTRITIE | Montare senzor de glicemie pentru 15 zile (cu senzor inclus)
+  Nemapat. Montare senzor cu dispozitiv inclus, fără cod clinic distinct identificat.
+Rând 173 | DIABET SI BOLI DE NUTRITIE | Montare senzor de glicemie pentru 10 zile (cu senzor inclus)
+  Nemapat. Montare senzor cu dispozitiv inclus, fără cod clinic distinct identificat.
+Rând 174 | DIABET SI BOLI DE NUTRITIE | Analiza compozitiei corporale prin bioimpedanta cu interpretare (TANITA)
+  Nemapat. Bioimpedanță pentru compoziție corporală; nu este bioimpedanță toracică hemodinamică 3.09.
+Rând 175 | DIABET SI BOLI DE NUTRITIE | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 176 | DIABET SI BOLI DE NUTRITIE | Interpretare analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 178 | DIABET SI BOLI DE NUTRITIE | Plan nutritional personalizat
+  Nemapat. Plan nutrițional personalizat nu este echivalent sigur cu educația terapeutică și nutrițională 6.04.
+Rând 181 | MEDICINA INTERNA | Pulsoximetrie
+  Nemapat. Pulsoximetrie fără cod clinic distinct identificat.
+Rând 182 | MEDICINA INTERNA | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 188 | MEDICINA INTERNA | Consultatie medicina interna + ecografie abdominala
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 189 | MEDICINA INTERNA | Ecografie abdominala
+  Cod fără punctaj. Cod completat: R_029. Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj.
+Rând 190 | MEDICINA INTERNA | Interpretare analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+Rând 193 | ENDOCRINOLOGIE | Consiliere nutritionala copii  6 sedinte
+  Nemapat. Consiliere nutrițională copii, 6 ședințe, fără cod clinic echivalent identificat pentru endocrinologie.
+Rând 194 | ENDOCRINOLOGIE | Consiliere nutritionala adulti 6 sedinte:
+  Nemapat. Consiliere nutrițională adulți, 6 ședințe, fără cod clinic echivalent identificat pentru endocrinologie.
+Rând 195 | ENDOCRINOLOGIE | Realizare plan alimentar
+  Nemapat. Plan alimentar fără cod clinic distinct identificat pentru endocrinologie.
+Rând 196 | ENDOCRINOLOGIE | Referat medical
+  Nemapat. Document administrativ fără cod clinic distinct identificat.
+Rând 197 | ENDOCRINOLOGIE | Analiza corporala prin bioimpedanta
+  Nemapat. Bioimpedanță corporală; nu este monitorizarea hemodinamică 3.09.
+Rând 198 | ENDOCRINOLOGIE | Osteodensitometrie calcaneana
+  Nemapat. Candidat 2.13 pentru ultrasunete; dacă este DXA, candidatul este R_027. Tehnica nu este precizată.
+Rând 199 | ENDOCRINOLOGIE | Consultatie endocrinologie + ecografie tiroida
+  Nemapat. Pachet cu mai multe componente (consultație, investigație și/sau proceduri); nu există un singur cod echivalent. Necesită separarea serviciilor.
+Rând 200 | ENDOCRINOLOGIE | Ecografie tiroida
+  Cod fără punctaj. Cod completat: R_036. Investigație paraclinică prezentă în nomenclatorul CLIN, inClinic=true; LabSrvMedPack nu definește punctaj.
+Rând 201 | ENDOCRINOLOGIE | Interpretare analize
+  Nemapat. Interpretarea rezultatelor/analizelor nu are cod clinic distinct identificat; nu echivalez automat cu o consultație completă.
+
+CORESPONDENȚE COMPLETATE
+Rând 57 | OBSTETRICA-GINECOLOGIE | Cura chistului de glanda Bartholin (include anestezie generala iv)
+  5.05 | 25 puncte | Manevre de mică chirurgie abces si/sau chist vaginal sau bartholin,polipi,vegetatii vulva,vagin,col
+  Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare.
+Rând 58 | OBSTETRICA-GINECOLOGIE | Pansament plaga
+  4.32 | 15 puncte | Tratamentul plăgilor
+  Pachet BAZA, câmp points.
+Rând 62 | OBSTETRICA-GINECOLOGIE | Sterilet-extractie-sub control ecografic
+  4.58 | 15 puncte | Extracție dispozitiv intrauterin
+  Pachet BAZA, câmp points.
+Rând 63 | OBSTETRICA-GINECOLOGIE | Sterilet-montare sub control ecografic cu anestezie iv
+  4.15 | 15 puncte | Inserţia dispozitivului intrauterin
+  Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare.
+Rând 64 | OBSTETRICA-GINECOLOGIE | Sterilet-montare sub control ecografic
+  4.15 | 15 puncte | Inserţia dispozitivului intrauterin
+  Pachet BAZA, câmp points.
+Rând 67 | OBSTETRICA-GINECOLOGIE | Extirpare polip cervical cu anestezie generala (i.v)
+  5.05 | 25 puncte | Manevre de mică chirurgie abces si/sau chist vaginal sau bartholin,polipi,vegetatii vulva,vagin,col
+  Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare.
+Rând 68 | OBSTETRICA-GINECOLOGIE | Extirpare polip cervical cu anestezie locala
+  5.05 | 25 puncte | Manevre de mică chirurgie abces si/sau chist vaginal sau bartholin,polipi,vegetatii vulva,vagin,col
+  Pachet BAZA, câmp points. Cod pentru procedura principală; anestezia nu primește puncte suplimentare.
+Rând 91 | OBSTETRICA-GINECOLOGIE | Consultatie infertilitate
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 92 | OBSTETRICA-GINECOLOGIE | Consultatie ginecologie
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 96 | ORL | CAUTERIZARE CHIMICA PATA VASCULARA
+  4.13 | 15 puncte | Oprirea hemoragiei nazale prin crioterapie, cauterizare sau diatermie
+  Pachet BAZA, câmp points.
+Rând 97 | ORL | TRATAMENT CHIRURGICAL ORL COLECTIE (flegmon, chist suprainfectat)
+  5.03 | 25 puncte | Tratament chirurgical ORL colecţie: sept, flegmon etc
+  Pachet BAZA, câmp points.
+Rând 98 | ORL | TAMPONAMENT NAZAL ANTERIOR
+  4.09 | 15 puncte | Tamponament posterior şi/sau anterior ORL
+  Pachet BAZA, câmp points.
+Rând 99 | ORL | VIDEOFIBROSCOPIE
+  2.06 | 20 puncte | Examinarea ORL cu mijloace optice  (fibroscop, microscop)
+  Pachet BAZA, câmp points.
+Rând 101 | ORL | EXTRACTIE CORP STRAIN (NAS, FARINGE, URECHE)
+  4.10 | 15 puncte | Extractie corpi straini: coduct auditiv extern, nas, faringe
+  Pachet BAZA, câmp points.
+Rând 103 | ORL | CONTROL
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 104 | ORL | CONSULTATIE
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 105 | OFTALMOLOGIE | Control
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 107 | OFTALMOLOGIE | Pahimetrie
+  2.02 | 20 puncte | Tonometrie; pahimetrie corneeană
+  Pachet BAZA, câmp points.
+Rând 110 | OFTALMOLOGIE | Consultatie
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 111 | DERMATOLOGIE | Dermatoscopie 10+ leziuni
+  2.07 | 40 puncte | Dermatoscopie
+  Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor.
+Rând 112 | DERMATOLOGIE | Dermatoscopie 6-10 leziuni
+  2.07 | 40 puncte | Dermatoscopie
+  Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor.
+Rând 113 | DERMATOLOGIE | Dermatoscopie 2-5 leziuni
+  2.07 | 40 puncte | Dermatoscopie
+  Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor.
+Rând 114 | DERMATOLOGIE | Dermatoscopie 1 leziune
+  2.07 | 40 puncte | Dermatoscopie
+  Pachet BAZA, câmp points. Punctajul unui serviciu; nu multiplicat cu numărul leziunilor.
+Rând 115 | DERMATOLOGIE | Control sub 30 zile
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 116 | DERMATOLOGIE | Consultatie dermatologie
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 119 | HEMATOLOGIE | Consultatie sub 30 zile
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 120 | HEMATOLOGIE | Consultatie hematologie
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 123 | UROLOGIE | Consultatie sub 30 zile
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 125 | UROLOGIE | Consultatie urologie
+  1C | 11.5 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp pointsSrg. Consultație/control ≥4 ani, conform confirmării.
+Rând 127 | NEUROLOGIE | Teste de sensibilitate
+  1.18 | 10 puncte | Teste de sensibilitate
+  Pachet BAZA, câmp points.
+Rând 132 | NEUROLOGIE | Consultatie sub 30 zile
+  1G | 14.4 puncte | Consultatie neurologie peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 133 | NEUROLOGIE | Consultatie neurologie
+  1G | 14.4 puncte | Consultatie neurologie peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 142 | GASTROENTEROLOGIE | Rectosigmoidoscopie cu BT
+  3.07 | 100 puncte | endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz
+  Pachet BAZA, câmp points.
+Rând 143 | GASTROENTEROLOGIE | Rectosigmoidoscopie fara BT
+  3.07 | 100 puncte | endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz
+  Pachet BAZA, câmp points. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare.
+Rând 144 | GASTROENTEROLOGIE | Colonoscopie cu BT
+  3.07 | 100 puncte | endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz
+  Pachet BAZA, câmp points.
+Rând 145 | GASTROENTEROLOGIE | Colonoscopie fara BT
+  3.07 | 100 puncte | endoscopie digestivă inferioară (rect, sigmoid, colon) cu sau fără biopsie, după caz
+  Pachet BAZA, câmp points. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare.
+Rând 146 | GASTROENTEROLOGIE | EDS cu BT
+  3.06 | 100 puncte | Endoscopie digestivă superioară (esofag, stomac, duoden) cu sau fără biopsie, după caz
+  Pachet BAZA, câmp points.
+Rând 147 | GASTROENTEROLOGIE | Gastroscopie fara BT
+  3.06 | 100 puncte | Endoscopie digestivă superioară (esofag, stomac, duoden) cu sau fără biopsie, după caz
+  Pachet BAZA, câmp points. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare.
+Rând 152 | GASTROENTEROLOGIE | Consultatie sub 30 zile
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 153 | GASTROENTEROLOGIE | Consultatie gastroenterologie
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 157 | CARDIOLOGIE | ABI
+  1.16 | 10 puncte | Determinarea indicelui de presiune gleznă/braţ, respectiv deget/braţ
+  Pachet BAZA, câmp points.
+Rând 158 | CARDIOLOGIE | Holter ECG
+  2.08 | 20 puncte | Electrocardiografie continuă (24 de ore, holter)
+  Pachet BAZA, câmp points.
+Rând 159 | CARDIOLOGIE | Holter (MAPA) TA 24h
+  2.09 | 20 puncte | tensiune arterială continuă (holter TA)
+  Pachet BAZA, câmp points.
+Rând 160 | CARDIOLOGIE | Electrocardiograma
+  1.05 | 10 puncte | EKG standard
+  Pachet BAZA, câmp points.
+Rând 164 | CARDIOLOGIE | Control cardiologie sub 30 zile
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 165 | CARDIOLOGIE | Consultatie cardiologie fara bilet CAS
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării. Corespondență de nomenclator; mențiunea fără bilet nu confirmă condițiile de decontare.
+Rând 166 | DIABET SI BOLI DE NUTRITIE | Efectuare si interpretare EKG
+  1.05 | 10 puncte | EKG standard
+  Pachet BAZA, câmp points.
+Rând 167 | DIABET SI BOLI DE NUTRITIE | ABI
+  1.16 | 10 puncte | Determinarea indicelui de presiune gleznă/braţ, respectiv deget/braţ
+  Pachet BAZA, câmp points.
+Rând 168 | DIABET SI BOLI DE NUTRITIE | Teste sensibilitate
+  1.18 | 10 puncte | Teste de sensibilitate
+  Pachet BAZA, câmp points.
+Rând 170 | DIABET SI BOLI DE NUTRITIE | Interpretare grafice senzor de glicemie
+  1.21 | 10 puncte | Descărcare și interpretare rapoarte specifice dispozitivelor utilizate în gestionarea diab zaharat
+  Pachet BAZA, câmp points.
+Rând 177 | DIABET SI BOLI DE NUTRITIE | Control sub o luna
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 179 | DIABET SI BOLI DE NUTRITIE | Consultatie diabet si boli de nutritie
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 180 | MEDICINA INTERNA | Spirometrie
+  1.07 | 10 puncte | Spirometrie
+  Pachet BAZA, câmp points.
+Rând 183 | MEDICINA INTERNA | ABI
+  1.16 | 10 puncte | Determinarea indicelui de presiune gleznă/braţ, respectiv deget/braţ
+  Pachet BAZA, câmp points.
+Rând 184 | MEDICINA INTERNA | Holter ECG
+  2.08 | 20 puncte | Electrocardiografie continuă (24 de ore, holter)
+  Pachet BAZA, câmp points.
+Rând 185 | MEDICINA INTERNA | Holter (MAPA) TA 48 h
+  2.09 | 20 puncte | tensiune arterială continuă (holter TA)
+  Pachet BAZA, câmp points. Un serviciu; nu dublez punctajul pentru 48 h.
+Rând 186 | MEDICINA INTERNA | Holter (MAPA) TA 24h
+  2.09 | 20 puncte | tensiune arterială continuă (holter TA)
+  Pachet BAZA, câmp points.
+Rând 187 | MEDICINA INTERNA | Electrocardiograma
+  1.05 | 10 puncte | EKG standard
+  Pachet BAZA, câmp points.
+Rând 191 | MEDICINA INTERNA | Consultatie sub 30 zile
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 192 | MEDICINA INTERNA | Consultatie medicina interna
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 202 | ENDOCRINOLOGIE | Control endocrinologie sub o luna
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.
+Rând 203 | ENDOCRINOLOGIE | Consultatie endocrinologie
+  1C | 10.8 puncte | Consult peste 4 ani
+  Pachet BAZA, câmp points. Consultație/control ≥4 ani, conform confirmării.

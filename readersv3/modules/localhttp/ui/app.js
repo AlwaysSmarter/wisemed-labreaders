@@ -1434,7 +1434,7 @@ function applyECardUI() {
 // Expose only the eCard namespace to the trusted embedded utility UI. The parent
 // fetch adapter preserves authenticated HTTP / WSM transport and response status.
 window.wiseMEDECardRequest=async(path,method,body)=>{
- if(!/^(health|ui|settings|operations|history|events(?:\/subscribe)?|sign\/(batch|verify)|jobs(?:\/[A-Za-z0-9_-]+(?:\/(items|start|pin|cancel|results|report))?)?|tdx\/(preview|migrate))(?:\?[^#]*)?$/.test(path))throw Error("Endpoint eCard invalid");
+ if(!/^(health|ui|settings|debug\/profiles|operations|history|events(?:\/subscribe)?|sign\/(batch|verify)|jobs(?:\/[A-Za-z0-9_-]+(?:\/(items|start|pin|cancel|results|report))?)?|tdx\/(filename|preview|migrate))(?:\?[^#]*)?$/.test(path))throw Error("Endpoint eCard invalid");
  const response=await fetch("/api/ecard/"+path,{method,credentials:"same-origin",headers:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
  return {ok:response.ok,status:response.status,data:await response.json()};
 };
