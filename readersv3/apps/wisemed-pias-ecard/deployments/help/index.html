@@ -309,11 +309,11 @@ Configurația existentă nu este înlocuită la încărcarea interfeței.
 ```yaml
 modules:
   ecard:
-    um_host: umceas.siui.ro
+    um_host: um-ceas.e-pias.ro
     um_port: 443
 ```
 
-Producție implicită: `tcp://umceas.siui.ro:443`; test: `tcp://testumceas.siui.ro:443`.
+Producție implicită: `tcp://um-ceas.e-pias.ro:443`; test: `tcp://testumceas.siui.ro:443`.
 `um_host` este un nume DNS sau IP, fără schemă, port sau cale; `um_port` este
 între 1 și 65535. Sunt acceptate și adrese personalizate.
 Aceste câmpuri sunt disponibile prin `GET /api/ecard/settings` și

@@ -20,7 +20,7 @@ func (r settingsRuntime) ConfigPath() string { return r.path }
 
 func TestUMConnectionSettings(t *testing.T) {
 	defaults, err := readSettings(nil)
-	if err != nil || defaults.UMHost != "umceas.siui.ro" || defaults.UMPort != 443 {
+	if err != nil || defaults.UMHost != "um-ceas.e-pias.ro" || defaults.UMPort != 443 {
 		t.Fatalf("defaults: %+v, %v", defaults, err)
 	}
 	for _, host := range []string{"testumceas.siui.ro", "custom.example", "127.0.0.1", "::1"} {
@@ -29,7 +29,7 @@ func TestUMConnectionSettings(t *testing.T) {
 			t.Fatalf("custom endpoint: %+v, %v", s, err)
 		}
 	}
-	for _, host := range []string{"", " ", "tcp://umceas.siui.ro", "https://umceas.siui.ro", "umceas.siui.ro:443", "umceas.siui.ro/path", "a\nb", "-invalid.example"} {
+	for _, host := range []string{"", " ", "tcp://um-ceas.e-pias.ro", "https://um-ceas.e-pias.ro", "um-ceas.e-pias.ro:443", "um-ceas.e-pias.ro/path", "a\nb", "-invalid.example"} {
 		if _, err := readSettings(map[string]interface{}{"um_host": host}); err == nil {
 			t.Errorf("accepted invalid host %q", host)
 		}
@@ -64,7 +64,7 @@ func TestSettingsApplyImmediatelyAndPersist(t *testing.T) {
 		t.Fatalf("queued save: %d", w.Code)
 	}
 	<-m.queue
-	if m.settings.UMHost != "umceas.siui.ro" {
+	if m.settings.UMHost != "um-ceas.e-pias.ro" {
 		t.Fatal("busy save changed settings")
 	}
 	w := save()

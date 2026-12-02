@@ -123,11 +123,9 @@ func validateParameters(op Operation, args map[string]string, nullParameters ...
 		}
 	}
 	if op.Name == "validateReport" {
-		if args["reportType"] != "CLIN" && args["reportType"] != "PARA" {
-			return errors.New("validateReport supports CLIN and PARA")
-		}
-		if args["requestType"] != "RQ_"+args["reportType"]+"_SRV" {
-			return errors.New("requestType must match RQ_CLIN_SRV or RQ_PARA_SRV")
+		profile, ok := validationReportProfiles[args["reportType"]]
+		if !ok || args["requestType"] != profile.requestType {
+			return errors.New("unsupported or mismatched validateReport reportType/requestType")
 		}
 		root, _ := parseXML([]byte(args["reportXml"]))
 		if root.attr("reportType") != args["reportType"] {
@@ -244,13 +242,27 @@ func operationValues(op Operation, data []byte) ([]string, error) {
 	}
 	return values, nil
 }
+
+// Hospital routing codes: local CNAS PIAS interface specification 3.7.34,
+// 20.10.2026, printed pp.67-68 (docs/CNAS/Specificatie Interfatare PIAS -
+// Aplicatii_de_Raportare_pentru_Furnizori.pdf).
+// A hospital profile is explicit; a generic HSP or SPT value is not enough.
+var validationReportProfiles = map[string]struct{ requestType, schema string }{
+	"CLIN":     {"RQ_CLIN_SRV", "ClinicSpecialityServicesValidate"},
+	"PARA":     {"RQ_PARA_SRV", "ParaclinicServicesValidate"},
+	"SPT_ACUT": {"RQ_SPT_ACUTE", "HospitalAcutePatientsValidate"},
+	"SPT_CHR":  {"RQ_SPT_CHRONIC", "HospitalChronicPatientsValidate"},
+	"SPT_DRG":  {"RQ_SPT_DRG", "HospitalDRGPatientsValidate"},
+	"SPT_PAL":  {"RQ_SPT_PAL", "HospitalPaliativePatientsValidate"},
+}
+
 func operationSchema(op Operation, args map[string]string) string {
 	switch op.Name {
 	case "validateReport":
-		if args["reportType"] == "CLIN" {
-			return "ClinicSpecialityServicesValidateRequest.xsd"
+		if profile, ok := validationReportProfiles[args["reportType"]]; ok {
+			return profile.schema + "Request.xsd"
 		}
-		return "ParaclinicServicesValidateRequest.xsd"
+		return ""
 	case "validatePrescription":
 		return "PhysicianPrescriptionsValidateRequest.xsd"
 	case "validateClinicReferral", "validateLabReferral":

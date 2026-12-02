@@ -315,7 +315,13 @@ func (m *Module) run(parent context.Context, id string) {
 				_ = m.saveResult(id, n, map[string]interface{}{"id": item.ID, "ok": false, "code": answer.Code, "sdk_code": answer.SDKCode}, false)
 				return
 			}
-			if e = m.saveResult(id, n, map[string]interface{}{"id": item.ID, "ok": true, "signature": answer.Data}, true); e != nil {
+			signedResult := map[string]interface{}{"id": item.ID, "ok": true, "signature": answer.Data}
+			// The SDK CMS may omit certificates. Forward the exact card-pinned
+			// certificate so WiseMED can independently verify CMS and its content.
+			if answer.SignerCertificate != "" {
+				signedResult["signer_certificate"] = answer.SignerCertificate
+			}
+			if e = m.saveResult(id, n, signedResult, true); e != nil {
 				final = "unknown"
 				code = "signature_not_persisted_no_replay"
 				return

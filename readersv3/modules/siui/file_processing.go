@@ -184,11 +184,8 @@ func resultFileSchema(operation string, args map[string]string) string {
 	case "getStatusForPrescriptions":
 		return "getStatusForPrescriptionsResponse.xsd"
 	case "validateReport":
-		switch args["reportType"] {
-		case "CLIN":
-			return "ClinicSpecialityServicesValidateResponse.xsd"
-		case "PARA":
-			return "ParaclinicServicesValidateResponse.xsd"
+		if profile, ok := validationReportProfiles[args["reportType"]]; ok {
+			return profile.schema + "Response.xsd"
 		}
 	case "validatePrescription":
 		return "PhysicianPrescriptionsValidateResponse.xsd"

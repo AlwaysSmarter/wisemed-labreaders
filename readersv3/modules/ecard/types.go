@@ -32,7 +32,7 @@ type Settings struct {
 }
 
 func readSettings(in map[string]interface{}) (Settings, error) {
-	s := Settings{SDKOrder: append([]string(nil), sdkIDs...), SDKRoot: "./sdks", HostDir: "./host", StateDir: "./ecard-state", UMHost: "umceas.siui.ro", UMPort: 443, OperationTimeout: 180, JobTimeout: 7200, MaxItems: 100000, MaxItemBytes: 65536, MaxJobBytes: 256 << 20, MaxJobs: 32, RetentionHours: 24}
+	s := Settings{SDKOrder: append([]string(nil), sdkIDs...), SDKRoot: "./sdks", HostDir: "./host", StateDir: "./ecard-state", UMHost: "um-ceas.e-pias.ro", UMPort: 443, OperationTimeout: 180, JobTimeout: 7200, MaxItems: 100000, MaxItemBytes: 65536, MaxJobBytes: 256 << 20, MaxJobs: 32, RetentionHours: 24}
 	b, e := json.Marshal(in)
 	if e != nil {
 		return s, e
@@ -176,22 +176,23 @@ type Job struct {
 	Error     string `json:"error,omitempty"`
 }
 type Reply struct {
-	InputKind     string          `json:"input_kind,omitempty"`
-	Diagnostics   json.RawMessage `json:"diagnostics,omitempty"`
-	ExceptionType string          `json:"exception_type,omitempty"`
-	SDKIdentity   json.RawMessage `json:"sdk_identity,omitempty"`
-	HostVersion   string          `json:"host_version,omitempty"`
-	Message       string          `json:"message,omitempty"`
-	SDKName       string          `json:"sdk_name,omitempty"`
-	Stage         string          `json:"stage,omitempty"`
-	State         json.RawMessage `json:"state,omitempty"`
-	OK            bool            `json:"ok"`
-	Code          string          `json:"code,omitempty"`
-	SDKCode       int             `json:"sdk_code,omitempty"`
-	Data          json.RawMessage `json:"data,omitempty"`
-	Event         string          `json:"event,omitempty"`
-	Prompt        string          `json:"prompt,omitempty"`
-	PINAttempted  bool            `json:"pin_attempted,omitempty"`
+	SignerCertificate string          `json:"signer_certificate,omitempty"`
+	InputKind         string          `json:"input_kind,omitempty"`
+	Diagnostics       json.RawMessage `json:"diagnostics,omitempty"`
+	ExceptionType     string          `json:"exception_type,omitempty"`
+	SDKIdentity       json.RawMessage `json:"sdk_identity,omitempty"`
+	HostVersion       string          `json:"host_version,omitempty"`
+	Message           string          `json:"message,omitempty"`
+	SDKName           string          `json:"sdk_name,omitempty"`
+	Stage             string          `json:"stage,omitempty"`
+	State             json.RawMessage `json:"state,omitempty"`
+	OK                bool            `json:"ok"`
+	Code              string          `json:"code,omitempty"`
+	SDKCode           int             `json:"sdk_code,omitempty"`
+	Data              json.RawMessage `json:"data,omitempty"`
+	Event             string          `json:"event,omitempty"`
+	Prompt            string          `json:"prompt,omitempty"`
+	PINAttempted      bool            `json:"pin_attempted,omitempty"`
 }
 
 // Reads try every configured SDK on failure with a fresh session/PIN prompt.

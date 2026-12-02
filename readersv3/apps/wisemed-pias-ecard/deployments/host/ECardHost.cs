@@ -331,7 +331,7 @@ public static class ECardHost {
   var signer=cms.SignerInfos[0];signer.CheckSignature(new X509Certificate2Collection(PinnedCertificate),true);
   if(signer.SignerIdentifier.Type==SubjectIdentifierType.IssuerAndSerialNumber){var issuer=(System.Security.Cryptography.Xml.X509IssuerSerial)signer.SignerIdentifier.Value;if(!String.Equals(issuer.SerialNumber.TrimStart('0'),PinnedCertificate.SerialNumber.TrimStart('0'),StringComparison.OrdinalIgnoreCase))throw new HostError("signer_mismatch",0);}
   if(signer.Certificate!=null&&!signer.Certificate.RawData.SequenceEqual(PinnedCertificate.RawData))throw new HostError("signer_mismatch",0);
-  return Result(Convert.ToBase64String(signed));
+  return new {ok=true,data=Convert.ToBase64String(signed),signer_certificate=Convert.ToBase64String(PinnedCertificate.RawData),pin_attempted=PinAttempted,host_version=HostVersion,sdk_identity=SDKIdentity()};
  }
  static object ProjectFields(object data,string[] requested){
   var result=new Dictionary<string,object>();

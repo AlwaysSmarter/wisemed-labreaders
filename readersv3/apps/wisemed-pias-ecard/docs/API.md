@@ -309,11 +309,11 @@ Configurația existentă nu este înlocuită la încărcarea interfeței.
 ```yaml
 modules:
   ecard:
-    um_host: umceas.siui.ro
+    um_host: um-ceas.e-pias.ro
     um_port: 443
 ```
 
-Producție implicită: `tcp://umceas.siui.ro:443`; test: `tcp://testumceas.siui.ro:443`.
+Producție implicită: `tcp://um-ceas.e-pias.ro:443`; test: `tcp://testumceas.siui.ro:443`.
 `um_host` este un nume DNS sau IP, fără schemă, port sau cale; `um_port` este
 între 1 și 65535. Sunt acceptate și adrese personalizate.
 Aceste câmpuri sunt disponibile prin `GET /api/ecard/settings` și
@@ -858,3 +858,20 @@ identității destinației. Verificarea CMS nu validează înrolarea terminalulu
 Obținerea unui token online cu contractul original pe calculatorul nou verifică
 suplimentar autentificarea, dar acceptarea serviciului semnat se confirmă numai
 prin răspunsul CNAS la fluxul respectiv.
+
+### Certificatul semnatarului în rezultatul semnării
+
+Fiecare rezultat reușit de semnare poate include acum `signer_certificate`,
+certificatul X.509 DER în Base64 capturat de host de pe cardul identificat:
+
+```json
+{"id":"serviciu-1","ok":true,"signature":"CMS_DER_BASE64","signer_certificate":"CERTIFICAT_X509_DER_BASE64"}
+```
+
+`signature` rămâne șirul CMS original. ECardHost verifică semnătura cu certificatul
+fixat în sesiune și exportă exact acel certificat, nu unul arbitrar din CMS.
+Unele SDK-uri CNAS omit certificatele din CMS; consumatorul poate astfel verifica
+independent semnătura criptografică și conținutul exact. Acest câmp nu certifică
+în sine încrederea lanțului CNAS, revocarea OCSP/CRL ori acceptarea serviciului.
+Rapoartele vechi rămân lizibile, dar fără certificat în raport/CMS nu permit
+verificarea independentă completă. Actualizați atât aplicația Go cât și hostul.

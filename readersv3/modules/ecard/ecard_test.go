@@ -93,11 +93,12 @@ func seed(t *testing.T, s *store, id string, req Request, n int) {
 }
 
 type fakeBackend struct {
-	open    Reply
-	signs   int
-	failAt  int
-	unknown bool
-	closed  bool
+	open        Reply
+	signs       int
+	failAt      int
+	unknown     bool
+	closed      bool
+	certificate string
 }
 
 func (f *fakeBackend) Call(_ context.Context, p map[string]interface{}, _ func(string) (string, error)) (Reply, error) {
@@ -111,7 +112,7 @@ func (f *fakeBackend) Call(_ context.Context, p map[string]interface{}, _ func(s
 		}
 		return Reply{Code: "card_changed", SDKCode: -61}, nil
 	}
-	return Reply{OK: true, Data: json.RawMessage(`"signed-cms"`)}, nil
+	return Reply{OK: true, Data: json.RawMessage(`"signed-cms"`), SignerCertificate: f.certificate}, nil
 }
 func (f *fakeBackend) Close() { f.closed = true }
 func testModule(t *testing.T) *Module {
@@ -443,5 +444,44 @@ func TestTDXFilenameWithoutFile(t *testing.T) {
 		if response.Code != http.StatusOK || result.Filename != expected {
 			t.Fatalf("unexpected response: %d %s", response.Code, response.Body.String())
 		}
+	}
+}
+
+func TestSigningPreservesPinnedCertificateInStoredResult(t *testing.T) {
+	m := testModule(t)
+	seed(t, m.store, "certificate-job", testRequest(), 1)
+	f := &fakeBackend{open: Reply{OK: true, Data: json.RawMessage(`{"cnp":"","cid":"cid"}`)}, certificate: "DER-CARD-CERTIFICATE"}
+	m.factory = func(context.Context, string, Settings) (backend, error) { return f, nil }
+	m.run(context.Background(), "certificate-job")
+	var payload []byte
+	if err := m.store.db.QueryRow(`SELECT result FROM items WHERE job=? AND n=0`, "certificate-job").Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	var result map[string]interface{}
+	if err := m.store.open(payload, "certificate-job:result:0", &result); err != nil {
+		t.Fatal(err)
+	}
+	if result["signature"] != "signed-cms" || result["signer_certificate"] != "DER-CARD-CERTIFICATE" {
+		t.Fatalf("lost signature certificate: %#v", result)
+	}
+	job, err := m.store.job("certificate-job", "owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	m.reportHTTP(w, httptest.NewRequest("GET", "/api/ecard/jobs/certificate-job/report", nil), "owner", job)
+	var report struct {
+		Response struct {
+			Data []struct {
+				Signature   string `json:"signature"`
+				Certificate string `json:"signer_certificate"`
+			} `json:"data"`
+		} `json:"response"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if w.Code != 200 || len(report.Response.Data) != 1 || report.Response.Data[0].Certificate != "DER-CARD-CERTIFICATE" || report.Response.Data[0].Signature != "signed-cms" {
+		t.Fatalf("certificate missing from public report: %s", w.Body.String())
 	}
 }

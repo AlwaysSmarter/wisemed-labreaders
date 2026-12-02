@@ -703,3 +703,16 @@ Evidence points to deployed CNAS binding/contract or server-side request process
 - Backend1.3 local pornit19120, toate52 exemple live model2, UI clinic mixt Scurt general/Ficat Detaliat trecut cu aprobare și mobil. Release-uri macOS/Linux/Windows și instalatoare locale verificate fără secrete/publicare. Checkpointul WORK_STATUS.md conține rezultatele finale și resume.
 - Agentul Flutter a finalizat proiectul separat: analyzer curat,18 teste trecute, test liveGo1.3 și smokeChromium same-origin autentificat trecute. Web demo/producție și dist/wisemed-ai-web-1.0.0.zip generate; capturi mobile/workspace inspectate de părinte. Păstrează sursele și vezi README/docs/VALIDATION.md.
 - Native mobile/desktop artifacts NOT built successfully: disk exhausted atAndroid extraction; iOS18.2 platform missing; macOS deployment fixed11 but no final rebuild due disk. Android native source versions aligned to deps. Niciun APK/IPA/macOS final nu este declarat; operator must provide disk/SDK/device then native builds/physical QA. Numai intermediarii proprii au fost curățați; fișierele utilizatorului, sursele și livrabilele finale păstrate. No licenses/signing/publication performed.
+
+### 2026-12-02 — certificat CMS pentru verificarea în backend WiseMED
+
+`ECardHost.Sign` returnează în envelope `signer_certificate` (X.509 DER Base64),
+exact `PinnedCertificate.RawData` verificat față de card. `ecard.Reply` păstrează
+câmpul, iar workerul îl persistă per item alături de `signature` fără schimbarea
+tipului vechi al semnăturii. Raportul compact îl transmite în `response.data`.
+Motiv: SDK-ul vendor poate construi CMS fără certificate (`ASN1Helper.BuildSignedData`),
+iar backendul WiseMED verifică acum CMS și octeții textului cu PHP OpenSSL.
+Necesită rebuild Go și ECardHost pentru rapoarte noi; nu alterează rapoarte vechi
+și nu reexecută semnături. Testul Go acoperă păstrarea în stocare și raport public.
+Verificarea hostului este legată de certificatul cardului; nu echivalează cu
+validarea lanțului/revocării CNAS sau acceptarea raportării.
