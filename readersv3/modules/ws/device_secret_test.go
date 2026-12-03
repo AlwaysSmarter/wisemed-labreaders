@@ -124,6 +124,20 @@ func TestDeviceSecretJWTPrecedence(t *testing.T) {
 			if len(parts) != 3 {
 				t.Fatal("invalid JWT")
 			}
+			payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			var claims struct {
+				Iat int64 `json:"iat"`
+				Exp int64 `json:"exp"`
+			}
+			if err := json.Unmarshal(payload, &claims); err != nil {
+				t.Fatal(err)
+			}
+			if claims.Exp-claims.Iat != 86400 {
+				t.Fatalf("JWT lifetime: %d", claims.Exp-claims.Iat)
+			}
 			mac := hmac.New(sha256.New, []byte(tc.want))
 			mac.Write([]byte(parts[0] + "." + parts[1]))
 			if parts[2] != base64.RawURLEncoding.EncodeToString(mac.Sum(nil)) {

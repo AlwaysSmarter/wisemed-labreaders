@@ -55,6 +55,9 @@ func compactOperationReport(full map[string]interface{}) map[string]interface{} 
 		"response": response, "events": compactEvents(finalGroup["events"]),
 		"errors": compactErrors(finalGroup["errors"], response), "other_sdks": others,
 	}
+	if timing, ok := full["timing"]; ok {
+		out["timing"] = timing
+	}
 	if pin, ok := full["pin_request"]; ok {
 		out["pin_request"] = pin
 	}

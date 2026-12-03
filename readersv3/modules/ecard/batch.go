@@ -144,6 +144,7 @@ func (m *Module) batch(w http.ResponseWriter, r *http.Request, owner string) {
 		fail(w, 500, errors.New("batch storage failed"))
 		return
 	}
+	m.queuedAt.Store(id, time.Now())
 	m.queue <- id
 	m.mu.Unlock()
 	m.awaitBatch(w, r, owner, id, async)

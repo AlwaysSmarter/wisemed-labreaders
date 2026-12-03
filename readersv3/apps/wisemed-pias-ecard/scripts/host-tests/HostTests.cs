@@ -5,6 +5,7 @@ using System.Reflection;
 using System.IO;
 // Test-only serializer shim: the production host is still compiled against net48.
 namespace System.Web.Script.Serialization {public class JavaScriptSerializer {public int MaxJsonLength{get;set;}public int RecursionLimit{get;set;}public string Serialize(object o)=>System.Text.Json.JsonSerializer.Serialize(o);public T Deserialize<T>(string s)=>System.Text.Json.JsonSerializer.Deserialize<T>(s);public object Deserialize(string s,Type t)=>System.Text.Json.JsonSerializer.Deserialize(s,t);}}
+public static class IPAddressUM { public static string Address { get { return "127.0.0.1"; } } }
 public enum CoduriCampuriCard{A1,C1}
 public enum CoduriRaspunsOperatieCamp{OK=0,Denied=-1}
 public enum CoduriRaspunsOperatieCard{OK=0,ERR_AUTENTIFICARE=-11,ERR_TOKEN_LIPSA=-1,ERR_TOKEN_INVALID=-2,ERR_TOKEN_RESETAT=-12,ERR_UM_TOKEN=-27,ERR_UM_INDISPONIBILA=-29,ERR_UM_PROCESARE=-44,ERR_INVALID_PIN=-14,ERR_UM_STARE_CARD_INVALIDA=-5}
@@ -15,12 +16,32 @@ public class AdminData{public Camp NumarAsigurat{get;set;}=new Camp{Cod=CoduriCa
 public class CardData{public AdminData DateAdministrative{get;set;}=new AdminData();}
 public class Profile{public int ProfilCard{get;set;}=2;}
 public class TerminalData{public string TerminalId{get;set;}="test-terminal";public List<Profile> Profile{get;set;}=new List<Profile>{new Profile()};}
-public class FakeManager{public int TemplatePreparations;public void EnsureCardTemplate(){TemplatePreparations++;}public string EditarePeTerminal{get;set;}="AUTENTIFICARE";public int? ProfilId{get;set;}public TerminalData TerminalData{get;set;}=new TerminalData();public IList RaspunsuriUMPentruOffline{get;set;}=new List<CoduriRaspunsOperatieCard>();public int CIDReads;
+public enum TipOperatieCard{SEMNARE_DIGITALA}
+public class FakeCTE{public string CardModel{get;set;}="EHC";}
+public class FakeApdu{public byte[] Data{get;set;}=new byte[]{1,2,3};}
+public class FakeEncoded{public byte[] GetDerEncoded(){return new byte[]{4};}public byte[] GetEncoded(){return new byte[]{5};}}
+public static class ASN1Helper{
+ public static object GetSignedAttributes(byte[] b,byte[] c){return new FakeEncoded();}
+ public static object BuildSignerInfo(object a,byte[] b,System.Security.Cryptography.X509Certificates.X509Certificate c,int hash,string alg){if(hash!=256||alg!="RSA")throw new Exception("wrong algorithm");return new object();}
+ public static object BuildSignedData(byte[] b,object s){return new FakeEncoded();}
+}
+public class FakeManager{
+ public FakeCTE CTE{get;}=new FakeCTE();public string StareCard{get;set;}="Activ";public string StareAutentificare{get;set;}="AUTENTIFICAT";
+ public int SignCalls,SelectCalls,HashCalls,AuthCalls,ValidationCode;public bool FailSign;
+ public int VerificaTerminal(bool enrolled){if(!enrolled)throw new Exception("enrollment skipped");return ValidationCode;}
+ public int VerificaCardValid(){return 0;}public int VerificaCardActivat(){return 0;}
+ public int Autentificare(bool pin){AuthCalls++;StareAutentificare="AUTENTIFICAT";return 0;}
+ private object SelectMF(){SelectCalls++;return new FakeApdu();}
+ private object MSERestore01(){return new FakeApdu();}
+ private object PSOHash(byte[] b){HashCalls++;return new FakeApdu();}
+ private object PSOComputeDigitalSignature(byte[] b){SignCalls++;if(FailSign)throw new Exception("transport lost after sign");return new FakeApdu();}
+ private int VerificaRaspunsApdu(TipOperatieCard op,object r){return 0;}
+public System.Security.Cryptography.X509Certificates.X509Certificate2 Certificat{get;set;}public int TemplatePreparations;public void EnsureCardTemplate(){TemplatePreparations++;}public string EditarePeTerminal{get;set;}="AUTENTIFICARE";public int? ProfilId{get;set;}public TerminalData TerminalData{get;set;}=new TerminalData();public IList RaspunsuriUMPentruOffline{get;set;}=new List<CoduriRaspunsOperatieCard>();public int CIDReads;
  private int CitesteDate(List<CoduriCampuriCard> fields,CardData data,Dictionary<CoduriCampuriCard,CoduriRaspunsOperatieCamp> results){CIDReads++;data.DateAdministrative.NumarAsigurat.Valoare="cid-test";results[CoduriCampuriCard.C1]=CoduriRaspunsOperatieCamp.OK;return 0;}}
-public class FakeSession{public FakeManager TerminalManager{get;set;}=new FakeManager();public string Token{get;set;}="token";public string StareAutentificare{get;set;}="AUTENTIFICAT";public bool TerminalConectat{get;set;}=true;public string StareCardInTerminal{get;set;}="CardInserat";public bool ChangeCard;public int Reads,Tokens;public bool Partial,Offline,WrongToken,AlwaysBad;public int FirstCode;
+public class FakeSession{private int MapEnum(int code){return code;}public FakeManager TerminalManager{get;set;}=new FakeManager();public string Token{get;set;}="token";public string StareAutentificare{get;set;}="AUTENTIFICAT";public bool TerminalConectat{get;set;}=true;public string StareCardInTerminal{get;set;}="CardInserat";public bool ChangeCard;public int Reads,Tokens;public bool Partial,Offline,WrongToken,AlwaysBad;public int FirstCode;
  public string ObtineToken(string cif,IdentificatorDrepturi rights){Tokens++;if(Offline)throw new Exception("unavailable");if(WrongToken)throw new Exception("wrong pin");return Token="new-token";}
  public int CitesteDate(string token,List<CoduriCampuriCard> fields,ref CardData data,ref Dictionary<CoduriCampuriCard,CoduriRaspunsOperatieCamp> results){Reads++;if(ChangeCard)typeof(ECardHost).GetField("Generation",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,1);foreach(var f in fields)results[f]=Partial?CoduriRaspunsOperatieCamp.Denied:CoduriRaspunsOperatieCamp.OK;return Reads==1||AlwaysBad?FirstCode:0;}
- public int CitesteCertificate(){return 0;}}
+ public int CertificateReads; public int CitesteCertificate(){CertificateReads++;return 0;}}
 public enum TestCardState {CardInserat,CardRetras}
 public class InitializingSession:FakeSession {
  public event Action<TestCardState,CoduriRaspunsOperatieCard> DupaStareCardInTerminalSchimbata;
@@ -56,6 +77,72 @@ public class HostTests{
  static void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("PASS "+name);}
  static bool Fails(Action f){try{f();return false;}catch{return true;}}
  public static int Main(string[] args){
+ Setup();Set("SessionReady",true);Set("SessionContract",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(Contract()));Set("SessionCertificate","insured");Set("SessionGeneration",0);Set("Generation",1);
+ var resume=new Dictionary<string,object>{{"request",new Dictionary<string,object>{{"operation","sign"},{"contract",Contract()},{"certificate","insured"}}}};
+ Check(Fails(()=>Call("Resume",resume)),"resume rejects changed card before reading/signing");
+ Set("Generation",0);Set("SessionReady",false);Check(Fails(()=>Call("Resume",resume)),"resume rejects unprepared/old host session");
+ var retained=Setup();
+ using(var rsa=System.Security.Cryptography.RSA.Create(2048)){
+  var certReq=new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=fixture",rsa,System.Security.Cryptography.HashAlgorithmName.SHA256,System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+  using(var cert=certReq.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1),DateTimeOffset.UtcNow.AddDays(1))){
+   Set("PinnedCertificate",cert);
+   var cmsFixture=new System.Security.Cryptography.Pkcs.SignedCms(new System.Security.Cryptography.Pkcs.ContentInfo(new byte[]{1,2,3}),false);
+   cmsFixture.ComputeSignature(new System.Security.Cryptography.Pkcs.CmsSigner(cert));var goodCMS=cmsFixture.Encode();
+   Check((bool)Call("ValidateSignedCMS",goodCMS,new byte[]{1,2,3},false),"default validates genuine CMS signature");
+   Check(!(bool)Call("ValidateSignedCMS",goodCMS,new byte[]{1,2,3},true),"skipped verification is explicitly reported false");
+   var corruptCMS=(byte[])goodCMS.Clone();corruptCMS[corruptCMS.Length-1]^=1;
+   Check(Fails(()=>Call("ValidateSignedCMS",corruptCMS,new byte[]{1,2,3},false)),"default rejects corrupted signature");
+   Check(!(bool)Call("ValidateSignedCMS",corruptCMS,new byte[]{1,2,3},true),"opt-in skips only cryptographic check");
+   Check(Fails(()=>Call("ValidateSignedCMS",goodCMS,new byte[]{9},true)),"skipping crypto still rejects wrong signed content");
+   Check(Fails(()=>Call("ValidateSignedCMS",new byte[]{0},new byte[]{1},true)),"skipping crypto still rejects invalid CMS");
+   var fast=Setup();Set("SDKFingerprint","ceeedba57dfcbb96639095e9abcb935674ae4054b0e462064a01bdc092b40ce4");Set("PinnedCertificate",cert);Set("PinnedGeneration",0);
+   Check(((byte[])Call("SignWithCachedCertificate",new byte[]{7})).Length>0&&fast.TerminalManager.SignCalls==1&&fast.CertificateReads==0,"cached signing uses vendor helpers without rereading certificates");
+   fast.TerminalManager.StareAutentificare="NEAUTENTIFICAT";Call("SignWithCachedCertificate",new byte[]{7});Check(fast.TerminalManager.AuthCalls==1,"cached signing preserves conditional authentication");
+   int signedBefore=fast.TerminalManager.SignCalls;fast.TerminalManager.ValidationCode=-1;
+   Check(Fails(()=>Call("SignWithCachedCertificate",new byte[]{7}))&&fast.TerminalManager.SignCalls==signedBefore,"failed enrollment validation never signs");
+   fast.TerminalManager.ValidationCode=0;fast.TerminalManager.FailSign=true;
+   Check(Fails(()=>Call("SignWithCachedCertificate",new byte[]{7}))&&fast.TerminalManager.SignCalls==signedBefore+1,"failed signing is never retried or replayed");
+   fast.TerminalManager.FailSign=false;fast.TerminalManager.CTE.CardModel="RO_EID";
+   Check(Fails(()=>Call("SignWithCachedCertificate",new byte[]{7}))&&fast.TerminalManager.SignCalls==signedBefore+1,"cached signing rejects unsupported card before signing");
+   fast.TerminalManager.CTE.CardModel="EHC";Set("SDKFingerprint","unverified");Check(Fails(()=>Call("SignWithCachedCertificate",new byte[]{7})),"cached signing rejects unverified vendor binary");
+   Set("Session",retained);Set("PinnedCertificate",null);
+   retained.TerminalManager.Certificat=cert;Set("SessionReady",true);Set("SessionGeneration",0);Set("SessionCardHash",Call("CardFingerprint"));
+   var readRequest=new Dictionary<string,object>{{"operation","read"},{"contract",Contract()},{"certificate","insured"},{"fields",new object[]{"A1"}}};
+   var response=Call("Resume",new Dictionary<string,object>{{"request",readRequest}});
+   Check((bool)response.GetType().GetProperty("ok").GetValue(response)&&retained.Reads==1&&retained.Tokens==0,"resume prepares next read without reopening or reacquiring token");
+   Set("SessionCardHash","different-certificate");Check(Fails(()=>Call("Resume",new Dictionary<string,object>{{"request",readRequest}})),"resume rejects different certificate even with unchanged generation");
+  }
+ }
+ Set("SessionReady",false);
+ var optimized=Setup();
+ var sdkName=new AssemblyName("SigningSDKFixture"){Version=new Version(2,0,0,4)};
+ Set("SDK",System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(sdkName,System.Reflection.Emit.AssemblyBuilderAccess.Run));
+ Set("PinnedGeneration",0);Set("CachedSigningIdentity",new CardData());Set("CachedSigningGeneration",0);
+ Call("CheckPinnedCard");Call("CheckPinnedCard");
+ Check(optimized.CertificateReads==0,"SDK 2.0.0.4 avoids extra certificate reads around signatures");
+ Call("SigningIdentity");Check(optimized.Reads==0,"SDK 2.0.0.4 reuses identity for unchanged card");
+ optimized.StareCardInTerminal="CardRetras";Check(Fails(()=>Call("CheckPinnedCard")),"optimized signing rejects removed card");
+ optimized.StareCardInTerminal="CardInserat";optimized.TerminalConectat=false;Check(Fails(()=>Call("CheckPinnedCard")),"optimized signing rejects disconnected reader");
+ optimized.TerminalConectat=true;Set("Generation",1);Check(Fails(()=>Call("CheckPinnedCard")),"optimized signing rejects changed card generation");
+ Set("Generation",0);Set("WrapperMode",true);Check(Fails(()=>Call("CheckPinnedCard"))&&optimized.CertificateReads==1,"wrapper retains certificate continuity checks");
+ Set("CachedSigningIdentity",null);
+ Setup();var stagesOutput=new StringWriter();Set("Output",stagesOutput);Set("ActiveCommand",true);
+ var stageType=H.GetNestedType("SigningStageWriter",BindingFlags.NonPublic);
+ var stageWriter=(TextWriter)Activator.CreateInstance(stageType,true);
+ stageType.GetMethod("Begin").Invoke(null,null);
+ stageWriter.WriteLine("SDK-LOG[1] TerminalManager => SemneazaDate(byte[] secret-patient");
+ stageWriter.WriteLine("SDK-LOG[2] TerminalManager => SemneazaDate(...) -> tipCertificat: secret-cert");
+ stageWriter.WriteLine("SDK-LOG[3] TerminalManager => SemneazaDate(...) -> derEncoded secret-payload");
+ stageWriter.WriteLine("SDK-LOG[4] TerminalManager => SemneazaDate(...) -> PSOHash: 9000");
+ stageWriter.WriteLine("SDK-LOG[5] TerminalManager => SemneazaDate(...) -> PSOCDS: 9000");
+ stageType.GetMethod("End").Invoke(null,new object[]{true});
+ var measuredStages=stagesOutput.ToString();
+ Check(measuredStages.Contains("sdk_internal_interval.select_and_certificates")&&measuredStages.Contains("sdk_internal_interval.digital_signature_on_card")&&!measuredStages.Contains("secret-"),"internal SDK timing reports fixed stage names without vendor payloads");
+ stageWriter.WriteLine("secret-after-finish");Check(stagesOutput.ToString()==measuredStages,"SDK timing ignores logs outside signing interval");
+ var traceSession=Setup();var traceOutput=new StringWriter();Set("Output",traceOutput);Set("ActiveCommand",true);Set("CommandAction","sign");Set("CommandItem","item-2");Set("ItemIndex",2);Set("TracePhase","before_signature_card_check");
+ Call("Invoke",traceSession,"CitesteCertificate",new object[0]);Set("ActiveCommand",false);
+ var trace=traceOutput.ToString();Check(trace.Contains("sdk_method_started")&&trace.Contains("sdk_method_finished")&&trace.Contains("before_signature_card_check")&&trace.Contains("item_index")&&!trace.Contains("item-2")&&trace.Contains("AUTENTIFICAT")&&trace.Contains("host_session_id"),"trace correlates SDK phase, item, session and authentication state");
+
  Setup();var lateSession=new LateNotifyingSession{Offline=true};Set("Session",lateSession);Call("HookCardInitialization");
  Check(Fails(()=>Call("AttachPreparedCardNotifications"))&&lateSession.Notifications==0,"no insertion auto-authentication before token preparation");
  Call("AcquireToken",Contract());Check(lateSession.TerminalManager.TemplatePreparations==1,"card template detected before acquiring token without insertion subscription");Call("AttachPreparedCardNotifications");Call("AttachPreparedCardNotifications");Call("CompleteCardInitialization");

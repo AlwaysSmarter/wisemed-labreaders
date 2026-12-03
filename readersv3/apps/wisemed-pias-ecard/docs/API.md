@@ -875,3 +875,114 @@ independent semnătura criptografică și conținutul exact. Acest câmp nu cert
 în sine încrederea lanțului CNAS, revocarea OCSP/CRL ori acceptarea serviciului.
 Rapoartele vechi rămân lizibile, dar fără certificat în raport/CMS nu permit
 verificarea independentă completă. Actualizați atât aplicația Go cât și hostul.
+
+## Diagnostic PIN și sesiune SDK persistentă
+
+În „Biblioteci și terminal” puteți activa „Păstrează sesiunea SDK până la scoaterea
+cardului” (`keep_session_until_card_removed: true`, implicit `false`). Se aplică
+imediat după salvare. Pentru SDK-urile directe, inclusiv 2.0.0.4, procesul host și
+sesiunea autentificată pot fi reutilizate între joburi `read`, `certificates` și
+`sign`. Wrapperul CNAS păstrează ciclul de viață anterior. Un host vechi care nu
+anunță capabilitatea `session_reusable` nu este păstrat.
+
+Reutilizarea cere același utilizator, contract complet, rol de certificat, SDK și
+configurare, precum și continuitate PC/SC verificabilă. Monitorul verifică sesiunea
+inactivă o dată pe secundă; la retragere/reintroducere, deconectare sau monitor
+indisponibil o închide. Continuitatea este reverificată înainte de următorul job;
+hostul verifică generația cardului și certificatul, apoi revalidează identitatea
+pentru fiecare job de semnare. Schimbarea contextului, salvarea setărilor,
+operațiile de modificare, anularea și erorile închid sesiunea. Un resume eșuat nu
+reexecută automat operația și nu încearcă alt SDK. O sesiune păstrată rezervă
+cititorul pentru acest serviciu; pentru alte aplicații dezactivați opțiunea.
+PIN-ul tastat pe cititor nu este extras sau memorat de aplicație. Păstrarea
+sesiunii nu garantează că SDK-ul/cardul nu va solicita o nouă autentificare.
+
+Raportul complet al operației conține întotdeauna evenimentele de diagnostic;
+în fluxul live detaliat se văd la nivelul de debug 5:
+- `host_command_started`: sesiune host, număr comandă, acțiune și ID element.
+- `sdk_method_started` / `sdk_method_finished`: metodă SDK, durată și stare de
+  autentificare înainte/după; `returned_without_exception` indică doar revenirea
+  fără excepție, nu succesul codului de rezultat SDK.
+- `pin_browser_requested` și `pin_terminal_input_changed`: contextul solicitării
+  în browser sau schimbării modului de editare al tastaturii; `input_kind`
+  distinge autentificarea de schimbarea/resetarea PIN-ului.
+- `authentication_state_changed`: schimbarea stării SDK.
+- `session_retained`, `session_reused`, `session_closed`: decizia de păstrare și
+  motivul închiderii; reutilizarea leagă jobul anterior prin `previous_job`.
+
+Câmpurile `host_session_id`, `command_sequence`, `item_id`, `phase`, `stage` și
+`elapsed_ms` permit corelarea. Fazele `before_signature_card_check`, `sign_payload`
+și `after_signature_card_check` disting verificarea certificatului de semnare.
+Nu sunt înregistrate PIN-uri, tokenuri, argumente SDK sau APDU-uri brute.
+
+Analiza DLL-ului distribuit 2.0.0.4: `ComputeHash` solicită autentificare explicită
+când starea este `NEAUTENTIFICAT` sau `AUTENTIFICARE_ESUATA`; `CitesteCertificate`
+returnează certificatul din cache când acesta există. Prin urmare logul trebuie
+să identifice schimbarea stării, nu să presupună că fiecare citire de certificat
+produce un nou PIN. Comportamentul ACS ACR83U necesită validare pe dispozitiv.
+
+
+## Persistent fast signing setting
+
+`settings.fast_signing` (default false) is now authoritative. Enable “Semnare rapidă — reutilizează certificatul cardului de sănătate” in Settings and save. Applies immediately to subsequent compatible signing jobs, including WSM/WiseMED and Debug. No per-request checkbox is needed; a legacy request flag cannot enable the feature when the saved setting is off. Other SDKs and MAI use the standard path; the host still rejects unsupported health-card models or an unverified 2.0.0.4 binary. Settings cannot change during queued/running jobs.
+
+The optimized path uses vendor SHA256/RSA signing and CMS construction helpers, with identical input bytes. Every result is decoded with SignedCms, checked for exact content, and cryptographically verified against the pinned certificate before success. CMS remains decodable; signatures are not guaranteed byte-identical across invocations (e.g. signed attributes). The WS2 26-item test completed without signature errors. PIAS business acceptance is a separate validation not established by that local test.
+
+## Optional local cryptographic verification
+
+Saved setting `skip_signature_verification` defaults to false. When enabled explicitly, the host skips only SignerInfo.CheckSignature during signing; CMS decoding, exact signed-content comparison, one-signer constraint, signer identity and card continuity checks remain. Does not affect the separate `/sign/verify` endpoint. Applies to subsequent signing jobs through local API and WSM; worker overrides request-level preferences from saved settings.
+
+New host results and persisted signing items carry `signature_verified: true` when the check passed, or `false` when omitted. Missing on legacy hosts means not reported, never implicitly verified. `ok: true` alone must not be interpreted as cryptographic verification when this setting is enabled. Altered cryptographic signatures may be returned when verification is skipped; content/format mismatches still fail. CMS encoding and signing algorithm are unchanged.
+
+## Shared terminal PIN interaction
+
+Health capabilities: `shared_pin_requests`, `automatic_read_claim`,
+`cancel_operation` (boolean). Existing owner-scoped job/report APIs are unchanged.
+
+Authenticated users allowed to access this terminal may `GET /api/ecard/pin-requests`.
+The response is `{items:[{job,request_id,challenge,prompt,mode,reader}]}`; the array is
+empty when no input is pending. `mode` is `software` or `keypad`. This intentionally
+shares only the physical input interaction across authorized terminal clients,
+including local Debug, without sharing another owner's medical report.
+
+- `POST pin-requests/{job}/pin`: `{request_id,challenge,value}`. Only software input
+  accepts a value; exactly one concurrent submission succeeds. Stale input is 409.
+- `POST pin-requests/{job}/cancel`: `{request_id}` cancels the active request/job.
+- WSM `pin_required` / `pin_request_closed` are delivered to hardware subscribers,
+  irrespective of diagnostic verbosity. Both carry a non-secret `request_id`;
+  closure has a `reason`. No PIN or challenge is included in events or history.
+- Closing an interface in response to `pin_request_closed` must not send `/cancel`.
+  Poll the active list after reconnect and as fallback for lost WSM events.
+- Keypad events originate from the host's terminal input state, with explicit
+  `active` and `keypad` fields; keypad input is never requested in a software field.
+
+`POST operations` optionally accepts `auto_read_event` (the current global PC/SC
+insertion event ID). Only `read` accepts it. The first claim queues the read;
+identical requests by the same owner follow its job; other observers receive
+`{observed:true}` without a job/report ID. Local Debug defers to active WSM hardware
+subscribers. Expired insertion IDs return 409.
+
+`POST operations` also accepts `cancel:true` with the exact original operation ID,
+request and items. It cancels remaining work or durably creates an already-cancelled
+operation if submission has not arrived yet. Later submission of that UUID never
+executes it. Card removal cancels queued work and PIN input, invalidates remembered
+PIN/session state, and stops a signing batch after retaining any already-started
+signature's confirmed result. A transport failure during a signature may still
+produce `unknown`; it must not be blindly replayed.
+
+### Event delivery recovery and host cancellation
+
+`POST /api/ecard/events/subscribe` also returns `cursor` (the subscription boundary),
+`event_delivery` (`queued`, `unavailable`, or `unverified`) and
+`event_delivery_error`. The optional routing probe checks WSM's ACK, not browser
+processing. Consumers replay `GET /api/ecard/events?after=<cursor>` and deduplicate
+by event ID; renewal must not advance a consumer's replay cursor or skip missing
+messages. Old hardware states must not overwrite newer pushed states.
+
+The Go host bridge now requests SDK `Stop` through a private local control file
+before terminating ECardHost. The control file is independent of stdin, which may
+be blocked waiting for PIN. A 1500 ms termination fallback remains for unresponsive
+SDKs. This requires updating both the Go executable and ECardHost; a WiseMED JS
+update alone cannot reset the physical reader. A physical keypad removal test is
+still required to verify vendor/driver behavior; process termination alone does
+not establish that the reader display reset.

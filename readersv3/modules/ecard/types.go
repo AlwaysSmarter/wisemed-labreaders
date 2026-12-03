@@ -14,21 +14,24 @@ import (
 var sdkIDs = []string{"2.0.0.4", "cnas-wrapper-1.0.0.0", "2.0.0.3", "thinkit-1.3.1.4", "1.3.0.4", "1.3.0.2", "1.3.0.1", "1.2.0.1"}
 
 type Settings struct {
-	CEASOffline      bool     `json:"ceas_offline"`
-	SDKOrder         []string `json:"sdk_order"`
-	SDKRoot          string   `json:"sdk_root"`
-	HostDir          string   `json:"host_dir"`
-	StateDir         string   `json:"state_dir"`
-	Reader           string   `json:"reader_name"`
-	UMHost           string   `json:"um_host"`
-	UMPort           int      `json:"um_port"`
-	OperationTimeout int      `json:"operation_timeout_seconds"`
-	JobTimeout       int      `json:"job_timeout_seconds"`
-	MaxItems         int      `json:"max_items"`
-	MaxItemBytes     int      `json:"max_item_bytes"`
-	MaxJobBytes      int64    `json:"max_job_bytes"`
-	MaxJobs          int      `json:"max_jobs"`
-	RetentionHours   int      `json:"retention_hours"`
+	SkipSignatureVerification bool     `json:"skip_signature_verification"`
+	FastSigning               bool     `json:"fast_signing"`
+	KeepSession               bool     `json:"keep_session_until_card_removed"`
+	CEASOffline               bool     `json:"ceas_offline"`
+	SDKOrder                  []string `json:"sdk_order"`
+	SDKRoot                   string   `json:"sdk_root"`
+	HostDir                   string   `json:"host_dir"`
+	StateDir                  string   `json:"state_dir"`
+	Reader                    string   `json:"reader_name"`
+	UMHost                    string   `json:"um_host"`
+	UMPort                    int      `json:"um_port"`
+	OperationTimeout          int      `json:"operation_timeout_seconds"`
+	JobTimeout                int      `json:"job_timeout_seconds"`
+	MaxItems                  int      `json:"max_items"`
+	MaxItemBytes              int      `json:"max_item_bytes"`
+	MaxJobBytes               int64    `json:"max_job_bytes"`
+	MaxJobs                   int      `json:"max_jobs"`
+	RetentionHours            int      `json:"retention_hours"`
 }
 
 func readSettings(in map[string]interface{}) (Settings, error) {
@@ -103,18 +106,23 @@ func (c Contract) Validate() error {
 }
 
 type Request struct {
-	Expected    Identity        `json:"expected"`
-	Operation   string          `json:"operation"`
-	Contract    Contract        `json:"contract"`
-	Fields      []string        `json:"fields,omitempty"`
-	Data        json.RawMessage `json:"data,omitempty"`
-	CID         string          `json:"cid,omitempty"`
-	Certificate string          `json:"certificate,omitempty"` // insured or mai
-	Encoding    string          `json:"encoding,omitempty"`    // ascii (strict) or utf-8
-	Confirm     bool            `json:"confirm,omitempty"`
+	SkipSignatureVerification bool            `json:"skip_signature_verification,omitempty"`
+	ReuseSigningCertificate   bool            `json:"reuse_signing_certificate,omitempty"`
+	Expected                  Identity        `json:"expected"`
+	Operation                 string          `json:"operation"`
+	Contract                  Contract        `json:"contract"`
+	Fields                    []string        `json:"fields,omitempty"`
+	Data                      json.RawMessage `json:"data,omitempty"`
+	CID                       string          `json:"cid,omitempty"`
+	Certificate               string          `json:"certificate,omitempty"` // insured or mai
+	Encoding                  string          `json:"encoding,omitempty"`    // ascii (strict) or utf-8
+	Confirm                   bool            `json:"confirm,omitempty"`
 }
 
 func (r *Request) Validate() error {
+	if r.ReuseSigningCertificate && (r.Operation != "sign" || r.Certificate == "mai") {
+		return errors.New("certificate reuse requires health-card signing")
+	}
 	switch r.Operation {
 	case "readers", "status", "token", "read", "certificates", "sign", "activate", "change-pin", "reset-pin", "write", "enroll":
 	default:
@@ -176,6 +184,8 @@ type Job struct {
 	Error     string `json:"error,omitempty"`
 }
 type Reply struct {
+	SignatureVerified *bool           `json:"signature_verified,omitempty"`
+	SessionReusable   bool            `json:"session_reusable,omitempty"`
 	SignerCertificate string          `json:"signer_certificate,omitempty"`
 	InputKind         string          `json:"input_kind,omitempty"`
 	Diagnostics       json.RawMessage `json:"diagnostics,omitempty"`

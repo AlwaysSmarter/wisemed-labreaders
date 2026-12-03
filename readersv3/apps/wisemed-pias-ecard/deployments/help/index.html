@@ -707,4 +707,49 @@ identității destinației. Verificarea CMS nu validează înrolarea terminalulu
 Obținerea unui token online cu contractul original pe calculatorul nou verifică
 suplimentar autentificarea, dar acceptarea serviciului semnat se confirmă numai
 prin răspunsul CNAS la fluxul respectiv.
+
+## Diagnostic PIN și sesiune SDK persistentă
+
+În „Biblioteci și terminal” puteți activa „Păstrează sesiunea SDK până la scoaterea
+cardului” (`keep_session_until_card_removed: true`, implicit `false`). Se aplică
+imediat după salvare. Pentru SDK-urile directe, inclusiv 2.0.0.4, procesul host și
+sesiunea autentificată pot fi reutilizate între joburi `read`, `certificates` și
+`sign`. Wrapperul CNAS păstrează ciclul de viață anterior. Un host vechi care nu
+anunță capabilitatea `session_reusable` nu este păstrat.
+
+Reutilizarea cere același utilizator, contract complet, rol de certificat, SDK și
+configurare, precum și continuitate PC/SC verificabilă. Monitorul verifică sesiunea
+inactivă o dată pe secundă; la retragere/reintroducere, deconectare sau monitor
+indisponibil o închide. Continuitatea este reverificată înainte de următorul job;
+hostul verifică generația cardului și certificatul, apoi revalidează identitatea
+pentru fiecare job de semnare. Schimbarea contextului, salvarea setărilor,
+operațiile de modificare, anularea și erorile închid sesiunea. Un resume eșuat nu
+reexecută automat operația și nu încearcă alt SDK. O sesiune păstrată rezervă
+cititorul pentru acest serviciu; pentru alte aplicații dezactivați opțiunea.
+PIN-ul tastat pe cititor nu este extras sau memorat de aplicație. Păstrarea
+sesiunii nu garantează că SDK-ul/cardul nu va solicita o nouă autentificare.
+
+Raportul complet al operației conține întotdeauna evenimentele de diagnostic;
+în fluxul live detaliat se văd la nivelul de debug 5:
+- `host_command_started`: sesiune host, număr comandă, acțiune și ID element.
+- `sdk_method_started` / `sdk_method_finished`: metodă SDK, durată și stare de
+  autentificare înainte/după; `returned_without_exception` indică doar revenirea
+  fără excepție, nu succesul codului de rezultat SDK.
+- `pin_browser_requested` și `pin_terminal_input_changed`: contextul solicitării
+  în browser sau schimbării modului de editare al tastaturii; `input_kind`
+  distinge autentificarea de schimbarea/resetarea PIN-ului.
+- `authentication_state_changed`: schimbarea stării SDK.
+- `session_retained`, `session_reused`, `session_closed`: decizia de păstrare și
+  motivul închiderii; reutilizarea leagă jobul anterior prin `previous_job`.
+
+Câmpurile `host_session_id`, `command_sequence`, `item_id`, `phase`, `stage` și
+`elapsed_ms` permit corelarea. Fazele `before_signature_card_check`, `sign_payload`
+și `after_signature_card_check` disting verificarea certificatului de semnare.
+Nu sunt înregistrate PIN-uri, tokenuri, argumente SDK sau APDU-uri brute.
+
+Analiza DLL-ului distribuit 2.0.0.4: `ComputeHash` solicită autentificare explicită
+când starea este `NEAUTENTIFICAT` sau `AUTENTIFICARE_ESUATA`; `CitesteCertificate`
+returnează certificatul din cache când acesta există. Prin urmare logul trebuie
+să identifice schimbarea stării, nu să presupună că fiecare citire de certificat
+produce un nou PIN. Comportamentul ACS ACR83U necesită validare pe dispozitiv.
 </pre></html>

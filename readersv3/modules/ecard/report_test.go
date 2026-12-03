@@ -272,3 +272,25 @@ func TestWSMMinimalEventsUnlessVerbose(t *testing.T) {
 		}
 	}
 }
+
+func TestSubscriptionCursorExcludesHistoricalInsertions(t *testing.T) {
+	m := testModule(t)
+	m.emitEvent("", "", "pcsc", "card_inserted", map[string]string{"reader": "Reader"})
+	result, err := apibridge.Invoke(context.Background(), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { m.subscribeEvents(w, r, "wsm:tenant:a") }), apibridge.Principal{Subject: "a", TenantID: "tenant", ConnectionID: "browser"}, apibridge.Request{Method: "POST", Path: "/api/ecard/events/subscribe", Body: json.RawMessage(`{"hardware":true}`)})
+	if err != nil || result.Status != 200 {
+		t.Fatalf("subscribe: %v %+v", err, result)
+	}
+	raw, _ := json.Marshal(result.Body)
+	var response struct {
+		Cursor int64 `json:"cursor"`
+	}
+	if err = json.Unmarshal(raw, &response); err != nil || response.Cursor != 1 {
+		t.Fatalf("bad cursor: %s %v", raw, err)
+	}
+	m.emitEvent("", "", "pcsc", "card_removed", map[string]string{"reader": "Reader"})
+	w := httptest.NewRecorder()
+	m.events(w, httptest.NewRequest("GET", "/api/ecard/events?after=1", nil), "wsm:tenant:a")
+	if strings.Contains(w.Body.String(), "card_inserted") || !strings.Contains(w.Body.String(), "card_removed") {
+		t.Fatal(w.Body.String())
+	}
+}

@@ -33,29 +33,40 @@ type sessionGuard interface {
 	SessionIdentity(*http.Request) (string, bool, bool)
 }
 type activeJob struct {
-	owner     string
-	sdk       string
-	cachedPIN *operationPIN
-	cancel    context.CancelFunc
-	pin       chan string
-	prompt    string
-	challenge string
-	pinSeen   bool
+	signing       bool
+	stopAfterItem bool
+	owner         string
+	sdk           string
+	cachedPIN     *operationPIN
+	cancel        context.CancelFunc
+	pin           chan string
+	prompt        string
+	challenge     string
+	requestID     string
+	inputMode     string
+	reader        string
+	pinSeen       bool
 }
 type Module struct {
-	bus           eventBus
-	cardEpoch     atomic.Uint64
-	rememberedPIN cardPIN
-	continuity    func(string) (string, error)
-	rt            module.Runtime
-	guard         sessionGuard
-	settings      Settings
-	store         *store
-	mu            sync.Mutex // admission, upload, commit and PIN handoff
-	active        map[string]*activeJob
-	queue         chan string
-	ctx           context.Context
-	factory       func(context.Context, string, Settings) (backend, error)
+	autoReadJob    string
+	queuedAt       sync.Map
+	sessionMu      sync.Mutex
+	heldSession    *retainedSession
+	bus            eventBus
+	insertionEvent atomic.Int64
+	autoReadClaim  int64
+	cardEpoch      atomic.Uint64
+	rememberedPIN  cardPIN
+	continuity     func(string) (string, error)
+	rt             module.Runtime
+	guard          sessionGuard
+	settings       Settings
+	store          *store
+	mu             sync.Mutex // admission, upload, commit and PIN handoff
+	active         map[string]*activeJob
+	queue          chan string
+	ctx            context.Context
+	factory        func(context.Context, string, Settings) (backend, error)
 }
 
 func New() module.Module     { return &Module{} }
@@ -107,6 +118,7 @@ func (m *Module) Start(ctx context.Context) error {
 	m.ctx = ctx
 	m.mu.Unlock()
 	defer m.store.db.Close()
+	defer m.closeRetainedSession("shutdown")
 	stopMonitor := m.startEventMonitor(ctx)
 	defer stopMonitor()
 	defer m.rememberedPIN.clear()
@@ -213,6 +225,10 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/api/ecard/")
+	if path == "pin-requests" || strings.HasPrefix(path, "pin-requests/") {
+		m.pinRequests(w, r, path)
+		return
+	}
 	if path == "ui" && r.Method == "GET" {
 		b, _ := assets.ReadFile("ui/index.html")
 		respond(w, 200, map[string]string{"html": string(b)})
@@ -267,7 +283,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if path == "health" && r.Method == "GET" {
-		respond(w, 200, map[string]interface{}{"versions": m.versions(), "verbose_versions": m.verboseVersions(), "ok": true, "hardware_supported": runtime.GOOS == "windows", "sdk_order": m.settingsSnapshot().SDKOrder, "available_sdks": sdkIDs, "draft_scope": m.draftScope(owner), "batch_parallelism_per_card": 1})
+		respond(w, 200, map[string]interface{}{"versions": m.versions(), "verbose_versions": m.verboseVersions(), "ok": true, "hardware_supported": runtime.GOOS == "windows", "sdk_order": m.settingsSnapshot().SDKOrder, "available_sdks": sdkIDs, "draft_scope": m.draftScope(owner), "batch_parallelism_per_card": 1, "shared_pin_requests": true, "automatic_read_claim": true, "cancel_operation": true})
 		return
 	}
 	if strings.HasPrefix(path, "tdx/") {
@@ -403,11 +419,15 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, e)
 			return
 		}
+		m.queuedAt.Store(id, time.Now())
 		m.queue <- id
 		respond(w, 202, map[string]string{"id": id, "state": "queued"})
 	case suffix == "cancel" && r.Method == "POST":
 		if a := m.active[id]; a != nil {
-			a.cancel()
+			a.stopAfterItem = true
+			if !a.signing || a.requestID != "" {
+				a.cancel()
+			}
 		} else if j.State == "queued" || j.State == "uploading" {
 			if err := m.store.state(id, "cancelled", ""); err != nil {
 				fail(w, 500, err)
@@ -436,8 +456,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		}
 		select {
 		case a.pin <- p.Value:
-			a.challenge = ""
-			a.prompt = ""
+			m.closePINLocked(id, a, "submitted")
 			respond(w, 200, map[string]bool{"ok": true})
 		default:
 			fail(w, 409, errors.New("input already supplied"))

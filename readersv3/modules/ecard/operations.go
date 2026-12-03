@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,9 +18,11 @@ import (
 // Submit and queue atomically; retrying the same operation_id never replays it.
 func (m *Module) createOperation(w http.ResponseWriter, r *http.Request, owner string, admin bool) {
 	var in struct {
-		OperationID string  `json:"operation_id"`
-		Request     Request `json:"request"`
-		Items       []Item  `json:"items,omitempty"`
+		Cancel        bool    `json:"cancel,omitempty"`
+		OperationID   string  `json:"operation_id"`
+		AutoReadEvent int64   `json:"auto_read_event,omitempty"`
+		Request       Request `json:"request"`
+		Items         []Item  `json:"items,omitempty"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<20))
 	decoder.DisallowUnknownFields()
@@ -85,6 +88,38 @@ func (m *Module) createOperation(w http.ResponseWriter, r *http.Request, owner s
 	fingerprint := hex.EncodeToString(sum[:])
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if in.AutoReadEvent != 0 {
+		if in.Request.Operation != "read" || m.insertionEvent.Load() != in.AutoReadEvent {
+			fail(w, 409, errors.New("card insertion expired"))
+			return
+		}
+		if strings.HasPrefix(owner, "local:") {
+			m.bus.mu.Lock()
+			remote := false
+			for _, subscription := range m.bus.subscriptions {
+				if subscription.Hardware && subscription.Expires.After(time.Now()) {
+					remote = true
+					break
+				}
+			}
+			m.bus.mu.Unlock()
+			if remote {
+				respond(w, 200, map[string]bool{"observed": true})
+				return
+			}
+		}
+		if m.autoReadClaim == in.AutoReadEvent {
+			var existingOwner, existingHash string
+			if m.store.db.QueryRow(`SELECT owner,fingerprint FROM batch_keys WHERE id=?`, m.autoReadJob).Scan(&existingOwner, &existingHash) == nil && existingOwner == owner && existingHash == fingerprint {
+				if j, e := m.store.job(m.autoReadJob, owner); e == nil {
+					operationAccepted(w, j)
+					return
+				}
+			}
+			respond(w, 200, map[string]bool{"observed": true})
+			return
+		}
+	}
 	var oldOwner, oldHash string
 	err := m.store.db.QueryRow(`SELECT owner,fingerprint FROM batch_keys WHERE id=?`, in.OperationID).Scan(&oldOwner, &oldHash)
 	if err == nil {
@@ -96,6 +131,21 @@ func (m *Module) createOperation(w http.ResponseWriter, r *http.Request, owner s
 		if err != nil {
 			fail(w, 410, errors.New("operation expired or deleted; operation_id cannot be reused"))
 			return
+		}
+		if in.Cancel {
+			if a := m.active[in.OperationID]; a != nil {
+				a.stopAfterItem = true
+				if !a.signing || a.requestID != "" {
+					a.cancel()
+				}
+			} else if j.State == "queued" || j.State == "uploading" {
+				if err = m.store.state(in.OperationID, "cancelled", ""); err != nil {
+					fail(w, 500, err)
+					return
+				}
+				j.State = "cancelled"
+				m.emitEvent(owner, in.OperationID, "worker", "operation_finished", map[string]string{"state": "cancelled"})
+			}
 		}
 		operationAccepted(w, j)
 		return
@@ -109,7 +159,7 @@ func (m *Module) createOperation(w http.ResponseWriter, r *http.Request, owner s
 		fail(w, 500, err)
 		return
 	}
-	if count >= m.settings.MaxJobs || len(m.queue) == cap(m.queue) || m.ctx == nil || m.ctx.Err() != nil {
+	if !in.Cancel && (count >= m.settings.MaxJobs || len(m.queue) == cap(m.queue) || m.ctx == nil || m.ctx.Err() != nil) {
 		fail(w, 503, errors.New("job capacity unavailable"))
 		return
 	}
@@ -119,9 +169,13 @@ func (m *Module) createOperation(w http.ResponseWriter, r *http.Request, owner s
 		return
 	}
 	defer tx.Rollback()
+	state := "queued"
+	if in.Cancel {
+		state = "cancelled"
+	}
 	blob, err := m.store.seal(in.Request, in.OperationID)
 	if err == nil {
-		_, err = tx.Exec(`INSERT INTO jobs(id,owner,operation,state,total,bytes,created,request) VALUES(?,?,?,'queued',?,?,?,?)`, in.OperationID, owner, in.Request.Operation, len(in.Items), used, time.Now().Unix(), blob)
+		_, err = tx.Exec(`INSERT INTO jobs(id,owner,operation,state,total,bytes,created,request) VALUES(?,?,?,?,?,?,?,?)`, in.OperationID, owner, in.Request.Operation, state, len(in.Items), used, time.Now().Unix(), blob)
 	}
 	for n, item := range in.Items {
 		if err != nil {
@@ -142,7 +196,18 @@ func (m *Module) createOperation(w http.ResponseWriter, r *http.Request, owner s
 		fail(w, 500, errors.New("operation storage failed"))
 		return
 	}
+	if in.Cancel {
+		m.emitEvent(owner, in.OperationID, "worker", "operation_finished", map[string]string{"state": "cancelled"})
+		j, _ := m.store.job(in.OperationID, owner)
+		operationAccepted(w, j)
+		return
+	}
 	m.emitEvent(owner, in.OperationID, "worker", "operation_accepted", map[string]interface{}{"report_version": 1, "operation": in.Request.Operation})
+	m.queuedAt.Store(in.OperationID, time.Now())
+	if in.AutoReadEvent != 0 {
+		m.autoReadClaim = in.AutoReadEvent
+		m.autoReadJob = in.OperationID
+	}
 	m.queue <- in.OperationID
 	j, _ := m.store.job(in.OperationID, owner)
 	operationAccepted(w, j)

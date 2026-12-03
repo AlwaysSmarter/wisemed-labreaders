@@ -62,6 +62,12 @@ func TestPINReuseBetweenSDKsAndInvalidation(t *testing.T) {
 				}
 				return
 			}
+			if kind == "removed" || kind == "unavailable" {
+				if values[1] != "" {
+					t.Fatal("PIN requested after card removal")
+				}
+				return
+			}
 			expected := "1234"
 			if kind != "reuse" {
 				expected = "5678"
@@ -127,11 +133,13 @@ func TestPINAcrossOperations(t *testing.T) {
 				if n == 1 && (kind == "certificates" || kind == "write") {
 					req.Operation = kind
 				}
+				if n == 1 && kind == "removed" {
+					m.emitEvent("", "", "pcsc", "card_removed", nil)
+				}
 				seed(t, m.store, id, req, 0)
 				if n == 1 {
 					switch kind {
-					case "removed":
-						m.emitEvent("", "", "pcsc", "card_removed", nil)
+					case "removed": // removal happened before the next operation was admitted
 					case "reinserted":
 						stamp = "reader:3:atr"
 					case "owner":
@@ -270,6 +278,12 @@ func TestBatchPINRepeatedAuthenticationBeforeOpenReturns(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			defer cancel()
 			m.run(ctx, "batch")
+			if kind == "removed" {
+				if len(b.values) != 1 {
+					t.Fatalf("authentication continued after removal: %v", b.values)
+				}
+				return
+			}
 			expected := "1234"
 			if kind != "reuse" {
 				expected = "5678"

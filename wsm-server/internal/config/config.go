@@ -191,7 +191,7 @@ func (c *Config) Prepare(base string) error {
 		c.Security.Audience = "wsm-server"
 	}
 	if c.Security.MaxTokenTTLSeconds == 0 {
-		c.Security.MaxTokenTTLSeconds = 900
+		c.Security.MaxTokenTTLSeconds = 86400
 	}
 	if c.Security.MaxTokenTTLSeconds < 1 || c.Security.MaxTokenTTLSeconds > 86400 {
 		return errors.New("max_token_ttl_seconds must be 1..86400")

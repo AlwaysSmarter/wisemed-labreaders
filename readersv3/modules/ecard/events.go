@@ -15,13 +15,26 @@ import (
 
 func (m *Module) emitEvent(owner, job, source, kind string, data interface{}) {
 	if job == "" && source == "pcsc" && (kind == "card_removed" || kind == "card_inserted" || kind == "reader_disconnected" || kind == "monitor_unavailable") {
+		m.insertionEvent.Store(0)
 		m.cardEpoch.Add(1)
+		m.closeRetainedSession(kind)
 		m.rememberedPIN.clear()
 		m.mu.Lock()
-		for _, a := range m.active {
+		for id, a := range m.active {
+			waitingPIN := a.requestID != ""
+			m.closePINLocked(id, a, "card_changed")
+			if kind != "card_inserted" {
+				a.stopAfterItem = true
+				if a.cancel != nil && (!a.signing || waitingPIN) {
+					a.cancel()
+				}
+			}
 			if a.cachedPIN != nil {
 				a.cachedPIN.clear()
 			}
+		}
+		if kind != "card_inserted" {
+			_, _ = m.store.db.Exec(`UPDATE jobs SET state='cancelled' WHERE state='queued'`)
 		}
 		m.mu.Unlock()
 	}
@@ -91,6 +104,9 @@ func (m *Module) emitEvent(owner, job, source, kind string, data interface{}) {
 	}
 	visible := cleanHistory(safe).(map[string]interface{})
 	visible["id"] = eventID
+	if source == "pcsc" && job == "" && kind == "card_inserted" {
+		m.insertionEvent.Store(eventID)
+	}
 	m.publishEvent(owner, visible)
 	_, _ = m.store.db.Exec(`DELETE FROM events WHERE id <= (SELECT max(id)-5000 FROM events)`)
 }
@@ -169,6 +185,7 @@ func (m *Module) monitorReaders(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
+			m.checkRetainedSession()
 			current, e := readerPresence()
 			if e != nil {
 				if e.Error() != lastError {

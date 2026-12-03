@@ -10,11 +10,14 @@ import (
 
 func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		CEASOffline *bool    `json:"ceas_offline,omitempty"`
-		SDKOrder    []string `json:"sdk_order"`
-		Reader      string   `json:"reader_name"`
-		UMHost      string   `json:"um_host"`
-		UMPort      int      `json:"um_port"`
+		SkipSignatureVerification *bool    `json:"skip_signature_verification,omitempty"`
+		FastSigning               *bool    `json:"fast_signing,omitempty"`
+		KeepSession               *bool    `json:"keep_session_until_card_removed,omitempty"`
+		CEASOffline               *bool    `json:"ceas_offline,omitempty"`
+		SDKOrder                  []string `json:"sdk_order"`
+		Reader                    string   `json:"reader_name"`
+		UMHost                    string   `json:"um_host"`
+		UMPort                    int      `json:"um_port"`
 	}
 	if e := decode(w, r, &in); e != nil {
 		fail(w, 400, e)
@@ -43,6 +46,15 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 	if in.CEASOffline != nil {
 		next.CEASOffline = *in.CEASOffline
 	}
+	if in.KeepSession != nil {
+		next.KeepSession = *in.KeepSession
+	}
+	if in.FastSigning != nil {
+		next.FastSigning = *in.FastSigning
+	}
+	if in.SkipSignatureVerification != nil {
+		next.SkipSignatureVerification = *in.SkipSignatureVerification
+	}
 	firewallChanged := ceasFirewallChanged(m.settings, next)
 	if firewallChanged {
 		if e = applyCEASFirewall(r.Context(), next); e != nil {
@@ -66,6 +78,10 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, err)
 		return
 	}
+	m.closeRetainedSession("settings_changed")
+	m.settings.KeepSession = next.KeepSession
+	m.settings.FastSigning = next.FastSigning
+	m.settings.SkipSignatureVerification = next.SkipSignatureVerification
 	// Publish only editable fields after persistence, under the admission lock.
 	m.settings.CEASOffline = next.CEASOffline
 	m.settings.SDKOrder = append([]string(nil), in.SDKOrder...)

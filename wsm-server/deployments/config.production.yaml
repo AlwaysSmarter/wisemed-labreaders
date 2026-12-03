@@ -18,7 +18,7 @@ server:
   message_burst: 100
 security:
   audience: wsm-server
-  max_token_ttl_seconds: 900
+  max_token_ttl_seconds: 86400
   # Enable only if browser integration uses ?token=. Prefer the JWT subprotocol below.
   allow_query_token: false
   keys:

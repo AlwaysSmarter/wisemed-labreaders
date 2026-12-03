@@ -66,3 +66,21 @@ for(const remote of [false,true])test(`explicit token operation (${remote?'WSM':
  assert([...$('endpoint').options].some(o=>o.textContent.startsWith('Job: token')));
  }finally{dom.window.close()}
 });
+
+test('timing summary renders durations and stages without HTML interpretation',async()=>{
+ const {dom,$}=await setup();try{
+ dom.window.renderTiming({total_ms:1234,queue_ms:10,successful_items:21,input_observations:1,um_request_count:1,stages:[{stage:'<img src=x>',count:21,total_ms:600,max_ms:30,failed:0}]});
+ assert.match($('timing-summary').textContent,/1.234 s/);assert.match($('timing-summary').textContent,/21/);assert.equal($('timing-summary').querySelector('img'),null);
+ dom.window.renderTiming(null);assert.equal($('timing-summary').textContent,'');
+ }finally{dom.window.close()}
+});
+
+test('fast signing is a saved terminal setting, not a per-request switch',async()=>{
+ const {dom,calls,$}=await setup();try{
+ assert.equal($('fast-signing').checked,false);assert.equal($('reuse-signing-certificate'),null);
+ $('fast-signing').checked=true;assert.equal($('skip-signature-verification').checked,false);$('skip-signature-verification').checked=true;await $('save').onclick();
+ assert.equal(calls.find(c=>c.path==='settings'&&c.method==='PUT').body.skip_signature_verification,true);
+ assert.equal(calls.find(c=>c.path==='settings'&&c.method==='PUT').body.fast_signing,true);
+ $('operation').value='sign';assert.equal(dom.window.request().reuse_signing_certificate,undefined);
+ }finally{dom.window.close();}
+});

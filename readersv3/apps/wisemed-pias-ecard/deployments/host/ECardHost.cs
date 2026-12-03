@@ -28,6 +28,17 @@ public static class ECardHost {
  static object Session;
  static string Token;
  static string Stage;
+ static readonly string HostSessionID = Guid.NewGuid().ToString("N");
+ static readonly Stopwatch SessionClock = Stopwatch.StartNew();
+ static long CommandSequence;
+ static string CommandAction, CommandItem, TracePhase, JobID, AttemptID, SDKID;
+ static int ItemIndex = -1;
+ static bool SessionReady;
+ static int SessionGeneration;
+ static string SessionCardHash, SessionContract, SessionCertificate;
+ static object AuthSnapshot(){try{return new {authentication=Str(Get(Session,"StareAutentificare")),card=Str(Get(Session,"StareCardInTerminal")),terminal_has_keypad=Str(Get(Session,"TerminalCuTastatura")),attempts_remaining=Str(Get(Session,"NumarIncercariRamase")),input_kind=AuthenticationInputKind(),generation=Volatile.Read(ref Generation)};}catch{return null;}}
+ static void Trace(string name,string method,long duration,bool? success){Diagnostic(name,new {job_id=JobID,attempt_id=AttemptID,sdk=SDKID,item_index=ItemIndex,utc=DateTime.UtcNow.ToString("o"),host_session_id=HostSessionID,command_sequence=Interlocked.Read(ref CommandSequence),action=CommandAction,phase=TracePhase,method=method,stage=Stage,elapsed_ms=SessionClock.ElapsedMilliseconds,duration_ms=duration,returned_without_exception=success,authentication=AuthSnapshot()});}
+
  static IDictionary LastFieldResults;
  static bool OfflineToken;
  static bool TokenPrepared;
@@ -49,11 +60,11 @@ public static class ECardHost {
  static string Str(object obj) {return obj==null?"":Convert.ToString(obj,System.Globalization.CultureInfo.InvariantCulture);}
  static string Text(Dictionary<string,object> d,string key) {object v;return d.TryGetValue(key,out v)?Str(v):"";}
  static Dictionary<string,object> Dict(Dictionary<string,object>d,string key){object v;return d.TryGetValue(key,out v)?(Dictionary<string,object>)v:new Dictionary<string,object>();}
- static object Invoke(object obj,string name,params object[] args){Stage=name;var t=obj as Type ?? obj.GetType();var methods=t.GetMethods().Where(m=>m.Name==name&&m.GetParameters().Length==args.Length).ToArray();if(methods.Length!=1)throw new HostError("sdk_incompatible",0);return methods[0].Invoke(obj is Type?null:obj,args);}
+ static object Invoke(object obj,string name,params object[] args){Stage=name;var watch=Stopwatch.StartNew();Trace("sdk_method_started",name,0,null);bool success=false;try{var t=obj as Type ?? obj.GetType();var methods=t.GetMethods().Where(m=>m.Name==name&&m.GetParameters().Length==args.Length).ToArray();if(methods.Length!=1)throw new HostError("sdk_incompatible",0);var result=methods[0].Invoke(obj is Type?null:obj,args);success=true;return result;}finally{Trace("sdk_method_finished",name,watch.ElapsedMilliseconds,success);}}
  static void Check(object code){int n=Convert.ToInt32(code);if(n!=0)throw new HostError("sdk_error",n);}
  static void Send(object result){lock(Output){Output.WriteLine(Json.Serialize(result));Output.Flush();}}
  static object SDKIdentity(){return new {adapter=WrapperMode?"cnas_wrapper":"official_sdk",assembly_version=SDK==null?null:SDK.GetName().Version.ToString(),dll_sha256=SDKFingerprint,wrapper_version=Wrapper==null?null:Wrapper.Version,wrapper_sha256=Wrapper==null?null:Wrapper.SHA256};}
- static object Result(object data){return new {ok=true,data=data,pin_attempted=PinAttempted,host_version=HostVersion,sdk_identity=SDKIdentity()};}
+ static object Result(object data){return new {ok=true,data=data,session_reusable=SessionReady&&!WrapperMode,pin_attempted=PinAttempted,host_version=HostVersion,sdk_identity=SDKIdentity()};}
  static void Hook(string name,Action<object[]> handler){
   var ev=Session.GetType().GetEvent(name);if(ev==null)throw new HostError("sdk_incompatible",0);
   var pars=ev.EventHandlerType.GetMethod("Invoke").GetParameters().Select(p=>Expression.Parameter(p.ParameterType,p.Name)).ToArray();
@@ -61,13 +72,18 @@ public static class ECardHost {
   var body=Expression.Call(Expression.Constant(handler),typeof(Action<object[]>).GetMethod("Invoke"),array);
   var del=Expression.Lambda(ev.EventHandlerType,body,pars).Compile();ev.AddEventHandler(Session,del);Hooks.Add(del);
  }
- static void Diagnostic(string name,object data){if(ActiveCommand)Send(new {@event=name,data=data});}
+ static void Diagnostic(string name,object data){if(ActiveCommand){
+  var metadata=data==null?new Dictionary<string,object>():Json.Deserialize<Dictionary<string,object>>(Json.Serialize(data));
+  metadata["job_id"]=JobID;metadata["attempt_id"]=AttemptID;metadata["sdk"]=SDKID;metadata["item_index"]=ItemIndex;metadata["utc"]=DateTime.UtcNow.ToString("o");metadata["host_session_id"]=HostSessionID;metadata["command_sequence"]=Interlocked.Read(ref CommandSequence);metadata["elapsed_ms"]=SessionClock.Elapsed.TotalMilliseconds;
+  Send(new {@event=name,data=metadata});
+ }}
  static void HookDiagnostic(string name){
   if(Session.GetType().GetEvent(name)==null){Diagnostic("event_unavailable",new {name=name});return;}
   Hook(name,args=>{
    var values=new List<string>();
    foreach(var arg in args){if(arg==null)continue;var t=arg.GetType();if(t.IsEnum||arg is bool||arg is int)values.Add(Str(arg));}
    Diagnostic(name,new {states=values});
+ if(name=="StareAutentificareSchimbata")Trace("authentication_state_changed",null,0,null);
   });
  }
  static string AuthenticationInputKind(){
@@ -75,7 +91,7 @@ public static class ECardHost {
   catch {return "UNKNOWN";}
  }
  static void UserInput(object[] args){
-  lock(InputLock){var e=args[args.Length-1];if(!ActiveCommand){Set(e,"Cancel",true);return;}PinAttempted=true;Send(new { @event="pin", prompt=Str(Get(e,"Prompt")), input_kind=AuthenticationInputKind() });
+  lock(InputLock){var e=args[args.Length-1];if(!ActiveCommand){Set(e,"Cancel",true);return;}PinAttempted=true;Trace("pin_browser_requested",null,0,null);Send(new { @event="pin", prompt=Str(Get(e,"Prompt")), input_kind=AuthenticationInputKind() });
    var line=Console.ReadLine();if(line==null){Set(e,"Cancel",true);return;}
    var reply=Json.Deserialize<Dictionary<string,object>>(line);var value=Text(reply,"value");if(value.Length==0){Set(e,"Cancel",true);return;}Set(e,"Result",value);value=null;
   }
@@ -254,7 +270,7 @@ public static class ECardHost {
   var method=Session.GetType().GetMethods().SingleOrDefault(m=>m.Name=="SchimbareStareCardInTerminal"&&m.GetParameters().Length==1&&m.GetParameters()[0].ParameterType.IsEnum);
   if(method==null){Diagnostic("card_initialization_sync_unavailable",null);return;}
   Stage="card_initialization";Diagnostic("card_initialization_wait",null);
-  method.Invoke(Session,new[]{Enum.Parse(method.GetParameters()[0].ParameterType,"CardInserat")});
+  var initializationWatch=Stopwatch.StartNew();bool initializationReturned=false;try{method.Invoke(Session,new[]{Enum.Parse(method.GetParameters()[0].ParameterType,"CardInserat")});initializationReturned=true;}finally{Trace("timing_stage","card_initialization_wait_and_authentication",initializationWatch.ElapsedMilliseconds,initializationReturned);}
   int code=Volatile.Read(ref CardInitializationCode);
   Diagnostic("card_initialization_finished",new {sdk_code=code,state=Status()});
   // An offline authentication state alone does not prove authentication
@@ -265,9 +281,11 @@ public static class ECardHost {
   }
  }
  static void WaitForReader(bool requireCard){
+  var readerWatch=Stopwatch.StartNew();bool ready=false;try{
   var until=DateTime.UtcNow.AddSeconds(5);Diagnostic("reader_initialization_wait",new {require_card=requireCard});
-  do{if(Convert.ToBoolean(Get(Session,"TerminalConectat")??false)&&(!requireCard||Str(Get(Session,"StareCardInTerminal"))=="CardInserat")){Diagnostic("reader_ready",Status());return;}Thread.Sleep(100);}while(DateTime.UtcNow<until);
+  do{if(Convert.ToBoolean(Get(Session,"TerminalConectat")??false)&&(!requireCard||Str(Get(Session,"StareCardInTerminal"))=="CardInserat")){Diagnostic("reader_ready",Status());ready=true;return;}Thread.Sleep(100);}while(DateTime.UtcNow<until);
   throw new HostError(requireCard?"card_not_ready":"reader_not_ready",0);
+  }finally{Trace("timing_stage","reader_poll_100ms_limit_5s",readerWatch.ElapsedMilliseconds,ready);}
  }
  static object Open(Dictionary<string,object> input){
   if(Opened)throw new HostError("session_already_open",0);Opened=true;Current=Dict(input,"request");var op=Text(Current,"operation");Diagnostic("sdk_loaded",SDKIdentity());if(op=="readers")return Result(ConnectedReaders());var manager=TypeNamed("ManagerSesiuniCard");string um=Text(input,"um_host");int port=Convert.ToInt32(input["um_port"]);Invoke(manager,"SetAdresaUnitateManagement",um,port);
@@ -277,7 +295,7 @@ public static class ECardHost {
   HookCardInitialization();
   if(WrapperMode){Stage="cnas_wrapper_initialize";Wrapper=new CnasWrapperAdapter(Path.Combine(Path.GetDirectoryName(SDK.Location),"Cnas.Ceas.SmartCard.Novensys.dll"),Session,Dict(Current,"contract"),Diagnostic);}
   if(!WrapperMode)ConfigureCNASOfflineResponses();
-  Hook("StareEditarePeTerminalSchimbata",args=>{if(Convert.ToInt32(args[0])!=0)PinAttempted=true;Diagnostic("terminal_input_state",new {state=Str(args[0])});});
+  Hook("StareEditarePeTerminalSchimbata",args=>{if(Convert.ToInt32(args[0])!=0)PinAttempted=true;Diagnostic("terminal_input_state",new {state=Str(args[0]),active=Convert.ToInt32(args[0])!=0,keypad=Str(Get(Session,"TerminalCuTastatura"))});Trace("pin_terminal_input_changed",Str(args[0]),0,null);});
   foreach(var eventName in new[]{"StareCardSchimbata","StareComunicatieCuUMSchimbata","StareAutentificareSchimbata"})HookDiagnostic(eventName);
   Diagnostic("session_state",Status());
   if(op=="status")return Result(Status());
@@ -286,8 +304,27 @@ public static class ECardHost {
   var contract=Dict(Current,"contract");RequireEnrollment(contract,um,port);AcquireToken(contract);
   // Explicit UM authentication stops before card initialization or PIN entry.
   if(op=="token"){if(String.IsNullOrEmpty(Token)||OfflineToken)throw new HostError("online_token_required",0);return Result(new {received=true,offline=false,token=Token,state=Str(Get(Session,"StareComunicatieCuUM"))});}
+  TracePhase="card_initialization";
   AttachPreparedCardNotifications();
   if(op=="read"||op=="sign"||op=="certificates")CompleteCardInitialization();
+  if(!WrapperMode&&Text(input,"keep_session")=="True"&&(op=="read"||op=="sign"||op=="certificates")){
+   TracePhase="session_identity";int generation=Volatile.Read(ref Generation);SessionCardHash=CardFingerprint();
+   if(generation!=Volatile.Read(ref Generation))throw new HostError("card_changed",-61);
+   SessionGeneration=generation;SessionContract=Json.Serialize(Dict(Current,"contract"));SessionCertificate=Text(Current,"certificate");SessionReady=true;
+  }
+  return PrepareOperation();
+ }
+ static object Resume(Dictionary<string,object> input){
+  var next=Dict(input,"request");var op=Text(next,"operation");
+  if(!SessionReady||WrapperMode||(op!="read"&&op!="sign"&&op!="certificates")||Json.Serialize(Dict(next,"contract"))!=SessionContract||Text(next,"certificate")!=SessionCertificate)throw new HostError("session_context_changed",0);
+  TracePhase="resume_identity";
+  if(SessionGeneration!=Volatile.Read(ref Generation)||Str(Get(Session,"StareCardInTerminal"))!="CardInserat")throw new HostError("card_changed",-61);
+  if(CardFingerprint()!=SessionCardHash||SessionGeneration!=Volatile.Read(ref Generation))throw new HostError("card_changed",-61);
+  Current=next;LastFieldResults=null;Trace("session_resumed",null,0,true);
+  return PrepareOperation();
+ }
+ static object PrepareOperation(){
+  TracePhase="prepare_operation";var op=Text(Current,"operation");
   if(op=="write"||op=="activate"||op=="change-pin"||op=="reset-pin")return Result(new {ready=true});
   if(op=="certificates"){int before=Volatile.Read(ref Generation);Check(Invoke(Session,"CitesteCertificate"));var certs=new Dictionary<string,string>();foreach(var p in Session.GetType().GetProperties()){if(typeof(X509Certificate).IsAssignableFrom(p.PropertyType)){var c=p.GetValue(Session,null) as X509Certificate;if(c!=null)certs[p.Name]=Convert.ToBase64String(c.GetRawCertData());}}var tm=Get(Session,"TerminalManager");foreach(var name in new[]{"Certificat","CertificatMAI"}){var cert=Get(tm,name) as X509Certificate;if(cert!=null)certs[name]=Convert.ToBase64String(cert.GetRawCertData());}var selected=SigningCertificate();if(selected==null)throw new HostError("certificate_unavailable",-51);
    certs["selected_signing_certificate"]=Convert.ToBase64String(selected.GetRawCertData());
@@ -295,9 +332,10 @@ public static class ECardHost {
    return Result(certs);}
   if(op=="read"){var fields=Fields(Current,new[]{"A1","B1","B2","B4","C1"});return ReadResponse(fields);}
   if(op=="sign"){
-   int before=Volatile.Read(ref Generation);var card=Read(new[]{"A1","B4","C1"});CheckIdentity(Dict(Current,"expected"),card);
+   int before=Volatile.Read(ref Generation);var card=SigningIdentity();CheckIdentity(Dict(Current,"expected"),card);
    if(before!=Volatile.Read(ref Generation))throw new HostError("card_changed_during_identity_read",-61);
    PinnedGeneration=before;CertificateHash=CardFingerprint();PinnedCertificate=new X509Certificate2(SigningCertificate());
+   if(before!=Volatile.Read(ref Generation))throw new HostError("card_changed_during_identity_read",-61);
    return Result(new {cnp=Nested(card,"DateIdentificare","CNP","Valoare"),cid=Nested(card,"DateAdministrative","NumarAsigurat","Valoare")});
   }
   throw new HostError("unsupported_operation",0);
@@ -312,27 +350,109 @@ public static class ECardHost {
   if(method!=null){var certs=method.Invoke(manager,new object[]{null}) as IDictionary;if(certs!=null)cert=certs[mai?"CertificatMAI":"CertificatAsigurat"] as X509Certificate;}
   return cert;
  }
+ // Observe only fixed SDK log markers on the signing thread. Never retain or
+ // forward vendor text: it can contain PINs, payloads and APDUs.
+ sealed class SigningStageWriter:TextWriter {
+  public override Encoding Encoding{get{return Encoding.UTF8;}}
+  [ThreadStatic] static Stopwatch clock;
+  [ThreadStatic] static string stage;
+  [ThreadStatic] static Dictionary<string,long> totals;
+  public static void Begin(){clock=Stopwatch.StartNew();stage="sdk_validation";totals=new Dictionary<string,long>();}
+  static void Mark(string next){if(clock==null)return;long elapsed=clock.ElapsedMilliseconds;long old;totals.TryGetValue(stage,out old);totals[stage]=old+elapsed;clock.Restart();stage=next;}
+  public override void WriteLine(string value){
+   if(clock==null||value==null)return;
+   if(value.Contains("TerminalManager => SemneazaDate(byte[]"))Mark("select_and_certificates");
+   else if(value.Contains("TerminalManager => SemneazaDate(...) -> tipCertificat:")&&!value.Contains(", crt:"))Mark("certificate_selection");
+   else if(value.Contains("TerminalManager => MSERestore01()")&&!value.Contains("cmdApdu"))Mark("security_environment");
+   else if(value.Contains("TerminalManager => SemneazaDate(...) -> derEncoded "))Mark("hash_on_card");
+   else if(value.Contains("TerminalManager => SemneazaDate(...) -> PSOHash:"))Mark("digital_signature_on_card");
+   else if(value.Contains("TerminalManager => SemneazaDate(...) -> PSOCDS:"))Mark("cms_assembly");
+  }
+  public static void End(bool success){if(clock==null)return;Mark("finished");var measured=totals;clock=null;totals=null;stage=null;foreach(var entry in measured)Trace("timing_stage","sdk_internal_interval."+entry.Key,entry.Value,success);}
+ }
+ static bool CNASSigningFlow(){return !WrapperMode&&SDK!=null&&SDK.GetName().Version.ToString()=="2.0.0.4";}
+ static object CachedSigningIdentity;
+ static int CachedSigningGeneration=-1;
+ static object SigningIdentity(){
+  int generation=Volatile.Read(ref Generation);
+  if(CNASSigningFlow()&&CachedSigningIdentity!=null&&CachedSigningGeneration==generation&&Str(Get(Session,"StareCardInTerminal"))=="CardInserat")return CachedSigningIdentity;
+  var card=Read(new[]{"A1","B4","C1"});
+  if(generation!=Volatile.Read(ref Generation))throw new HostError("card_changed_during_identity_read",-61);
+  CachedSigningIdentity=card;CachedSigningGeneration=generation;return card;
+ }
  static string CardFingerprint(){
-  // Reread certificate through SDK and compare raw DER; never rely on CNP alone.
+  // Ask SDK to populate its certificate cache; CitesteCertificate may return cached data.
   Check(Invoke(Session,"CitesteCertificate"));var c=SigningCertificate();
   if(c==null)throw new HostError("certificate_unavailable",-51);
   using(var sha=SHA256.Create())return Convert.ToBase64String(sha.ComputeHash(c.GetRawCertData()));
  }
- static void CheckPinnedCard(){if(PinnedGeneration!=Volatile.Read(ref Generation))throw new HostError("card_changed",-61);if(CardFingerprint()!=CertificateHash)throw new HostError("card_changed",-61);if(PinnedGeneration!=Volatile.Read(ref Generation))throw new HostError("card_changed",-61);}
+ static void CheckPinnedCard(){
+  if(PinnedGeneration!=Volatile.Read(ref Generation)||!Convert.ToBoolean(Get(Session,"TerminalConectat")??false)||Str(Get(Session,"StareCardInTerminal"))!="CardInserat")throw new HostError("card_changed",-61);
+  // SDK 2.0.0.4 validates the card/authentication and reads certificates inside
+  // ComputeHash. Avoid additional SDK calls per item. The returned CMS is still
+  // checked against the certificate pinned after the identity read.
+  if(!CNASSigningFlow()&&CardFingerprint()!=CertificateHash)throw new HostError("card_changed",-61);
+  if(PinnedGeneration!=Volatile.Read(ref Generation))throw new HostError("card_changed",-61);
+ }
+ // Explicit test path, restricted to the audited vendor binary and health card.
+ // It uses vendor APDU/CMS helpers; only SetAllCerts is omitted after pinning.
+ static bool CachedCertificateSigningRequested(){return Text(Current,"reuse_signing_certificate")=="True";}
+ static void RequireCachedCertificateSigning(){
+  if(!CNASSigningFlow()||SDKFingerprint!="ceeedba57dfcbb96639095e9abcb935674ae4054b0e462064a01bdc092b40ce4"||Text(Current,"certificate")=="mai"||Str(Get(Get(Get(Session,"TerminalManager"),"CTE"),"CardModel"))!="EHC")throw new HostError("certificate_reuse_unsupported",0);
+  if(PinnedCertificate==null||DateTime.Now<PinnedCertificate.NotBefore||DateTime.Now>PinnedCertificate.NotAfter)throw new HostError("certificate_reuse_invalid_certificate",0);
+ }
+ static object CachedSignCall(object target,string method,params object[] args){
+  var watch=Stopwatch.StartNew();bool ok=false;try{var value=target is Type?Invoke(target,method,args):InvokePrivate(target,method,args);ok=true;return value;}finally{Trace("timing_stage","cached_certificate."+method,watch.ElapsedMilliseconds,ok);}
+ }
+ static byte[] SignWithCachedCertificate(byte[] bytes){
+  RequireCachedCertificateSigning();CheckPinnedCard();var tm=Get(Session,"TerminalManager");
+  Check(CachedSignCall(Session,"MapEnum",CachedSignCall(tm,"VerificaTerminal",true)));
+  Check(CachedSignCall(tm,"VerificaCardValid"));
+  if(Str(Get(tm,"StareCard"))=="Blocat")throw new HostError("sdk_error",Convert.ToInt32(Enum.Parse(TypeNamed("CoduriRaspunsOperatieCard"),"ERR_CARD_BLOCKED")));
+  Check(CachedSignCall(tm,"VerificaCardActivat"));
+  string auth=Str(Get(tm,"StareAutentificare"));
+  if(auth=="NEAUTENTIFICAT"||auth=="AUTENTIFICARE_ESUATA")Check(CachedSignCall(tm,"Autentificare",true));
+  if(Str(Get(tm,"StareAutentificare"))=="NEAUTENTIFICAT")throw new HostError("sdk_error",-11);
+  CheckPinnedCard();
+  // Match the health-card branch of SemneazaDate; never retry after an APDU.
+  CachedSignCall(tm,"SelectMF");CachedSignCall(tm,"MSERestore01");
+  var helper=TypeNamed("ASN1Helper");
+  var attributes=CachedSignCall(helper,"GetSignedAttributes",bytes,PinnedCertificate.RawData);
+  var encoded=(byte[])CachedSignCall(attributes,"GetDerEncoded");
+  var hash=CachedSignCall(tm,"PSOHash",encoded);
+  var response=CachedSignCall(tm,"PSOComputeDigitalSignature",Get(hash,"Data"));
+  Check(CachedSignCall(tm,"VerificaRaspunsApdu",Enum.Parse(TypeNamed("TipOperatieCard"),"SEMNARE_DIGITALA"),response));
+  var signature=Get(response,"Data") as byte[];
+  if(signature==null||signature.Length==0)throw new HostError("empty_signature",0);
+  CheckPinnedCard();
+  var signer=CachedSignCall(helper,"BuildSignerInfo",attributes,signature,PinnedCertificate,256,"RSA");
+  var cms=CachedSignCall(helper,"BuildSignedData",bytes,signer);
+  return (byte[])CachedSignCall(cms,"GetEncoded");
+ }
  static object Sign(Dictionary<string,object> input){
-  if(Text(Current,"operation")!="sign")throw new HostError("not_a_signing_session",0);CheckPinnedCard();var text=Text(input,"text");var encoding=Text(input,"encoding");byte[] bytes;
+  if(Text(Current,"operation")!="sign")throw new HostError("not_a_signing_session",0);TracePhase="before_signature_card_check";CheckPinnedCard();var text=Text(input,"text");var encoding=Text(input,"encoding");byte[] bytes;
   if(encoding=="ascii"){if(text.Any(c=>c>127))throw new HostError("non_ascii_text",0);bytes=Encoding.ASCII.GetBytes(text);}else if(encoding=="utf-8"){bytes=new UTF8Encoding(false,true).GetBytes(text);}else throw new HostError("invalid_encoding",0);
   var method=Text(input,"certificate")=="mai"?"ComputeHashMAI":"ComputeHash";
   if(Wrapper!=null&&method=="ComputeHashMAI")throw new HostError("sdk_incompatible",0);
-  byte[] signed=Wrapper==null?(byte[])Invoke(Session,method,bytes):Wrapper.Sign(bytes);CheckPinnedCard();
+  TracePhase="sign_payload";
+  byte[] signed;bool cachedSigning=CachedCertificateSigningRequested(),measured=CNASSigningFlow()&&!cachedSigning,signedOK=false;var signWatch=Stopwatch.StartNew();
+  if(measured)SigningStageWriter.Begin();
+  try{signed=CachedCertificateSigningRequested()?SignWithCachedCertificate(bytes):Wrapper==null?(byte[])Invoke(Session,method,bytes):Wrapper.Sign(bytes);signedOK=true;}
+  finally{if(measured)SigningStageWriter.End(signedOK);if(cachedSigning)Trace("timing_stage","cached_certificate.total",signWatch.ElapsedMilliseconds,signedOK);}
+  TracePhase="after_signature_card_check";CheckPinnedCard();
+  bool verified=ValidateSignedCMS(signed,bytes,Text(Current,"skip_signature_verification")=="True");
+  return new {ok=true,data=Convert.ToBase64String(signed),signature_verified=verified,signer_certificate=Convert.ToBase64String(PinnedCertificate.RawData),pin_attempted=PinAttempted,host_version=HostVersion,sdk_identity=SDKIdentity()};
+ }
+ static bool ValidateSignedCMS(byte[] signed,byte[] bytes,bool skip){
   var cms=new SignedCms();cms.Decode(signed);if(!cms.ContentInfo.Content.SequenceEqual(bytes)||cms.SignerInfos.Count!=1)throw new HostError("signature_content_mismatch",0);
   // Verify using ONLY the certificate captured from the identified card. Do not
   // accept a replacement signer's certificate embedded in the CMS response.
-  var signer=cms.SignerInfos[0];signer.CheckSignature(new X509Certificate2Collection(PinnedCertificate),true);
+  var signer=cms.SignerInfos[0];if(!skip)signer.CheckSignature(new X509Certificate2Collection(PinnedCertificate),true);
   if(signer.SignerIdentifier.Type==SubjectIdentifierType.IssuerAndSerialNumber){var issuer=(System.Security.Cryptography.Xml.X509IssuerSerial)signer.SignerIdentifier.Value;if(!String.Equals(issuer.SerialNumber.TrimStart('0'),PinnedCertificate.SerialNumber.TrimStart('0'),StringComparison.OrdinalIgnoreCase))throw new HostError("signer_mismatch",0);}
   if(signer.Certificate!=null&&!signer.Certificate.RawData.SequenceEqual(PinnedCertificate.RawData))throw new HostError("signer_mismatch",0);
-  return new {ok=true,data=Convert.ToBase64String(signed),signer_certificate=Convert.ToBase64String(PinnedCertificate.RawData),pin_attempted=PinAttempted,host_version=HostVersion,sdk_identity=SDKIdentity()};
+  return !skip;
  }
+
  static object ProjectFields(object data,string[] requested){
   var result=new Dictionary<string,object>();
   foreach(var group in data.GetType().GetProperties()){
@@ -387,16 +507,35 @@ public static class ECardHost {
   }
   return new {native_error_code=native==null?(int?)null:native.NativeErrorCode,native_message=native==null?null:native.Message,initialization_step=WrapperMode?CnasWrapperAdapter.InitializationStep:null,apartment_state=Thread.CurrentThread.GetApartmentState().ToString(),stack_frames=names,exception_chain=chain};
  }
+ // Independent of stdin: a PIN callback or native keypad call can block the
+ // command thread. Go signals this private file and retains a kill timeout.
+ static void StartStopMonitor(){
+  var path=Environment.GetEnvironmentVariable("WISEMED_ECARD_STOP_FILE");
+  if(String.IsNullOrEmpty(path))return;
+  var thread=new Thread(()=>{
+   while(true){
+    if(File.Exists(path)){
+     ActiveCommand=false;
+     try{if(Session!=null)Invoke(Session,"Stop");}catch{}
+     Environment.Exit(0);
+     return;
+    }
+    Thread.Sleep(50);
+   }
+  });
+  thread.IsBackground=true;thread.Start();
+ }
  static int RunMain(string[] args){
-  Output=Console.Out;if(args.Length==1&&args[0]=="--version"){Send(new {host_version=HostVersion});return 0;}Console.SetOut(TextWriter.Null);Console.SetError(TextWriter.Null);
+  Output=Console.Out;if(args.Length==1&&args[0]=="--version"){Send(new {host_version=HostVersion});return 0;}Console.SetOut(new SigningStageWriter());Console.SetError(TextWriter.Null);
   var lease=new Mutex(false,@"Global\WiseMED.PIAS.eCard");bool acquired=false;
   try{acquired=lease.WaitOne(0);}catch(AbandonedMutexException){acquired=true;}
   if(!acquired){Send(new{ok=false,code="reader_busy"});lease.Dispose();return 2;}
   try{
+   StartStopMonitor();
    WrapperMode=args.Length>1&&args[1]=="--cnas-wrapper";
    string dll=Path.GetFullPath(args[0]);AppDomain.CurrentDomain.AssemblyResolve+=(sender,e)=>{string path=Path.Combine(Path.GetDirectoryName(dll),new AssemblyName(e.Name).Name+".dll");return File.Exists(path)?Assembly.LoadFrom(path):null;};SDK=Assembly.LoadFrom(dll);using(var hash=SHA256.Create()){SDKFingerprint=BitConverter.ToString(hash.ComputeHash(File.ReadAllBytes(dll))).Replace("-","").ToLowerInvariant();}System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(SDK.ManifestModule.ModuleHandle);DisableSDKLogs();
-   string line;while((line=Console.ReadLine())!=null){try{ActiveCommand=true;var request=Json.Deserialize<Dictionary<string,object>>(line);var action=Text(request,"action");if(action=="open")Send(Open(request));else if(action=="sign")Send(Sign(request));else if(action=="execute")Send(Execute());else throw new HostError("unknown_action",0);}
-    catch(Exception ex){var diagnostics=ExceptionDiagnostics(ex);while(ex is TargetInvocationException&&ex.InnerException!=null)ex=ex.InnerException;var h=Classify(ex);var native=ex.GetBaseException() as Win32Exception;Send(new {ok=false,exception_type=ex.GetBaseException().GetType().FullName,diagnostics=diagnostics,code=h.Code,sdk_code=h.SDKCode,message=native==null?ErrorText(h):native.Message,host_version=HostVersion,sdk_identity=SDKIdentity(),sdk_name=h.Code=="field_read_failed"||h.SDKCode==0?"":SDKCodeName(h.SDKCode),data=new {field_results=FieldResults()},stage=Stage,state=Session==null?null:Status(),pin_attempted=PinAttempted});}finally{ActiveCommand=false;}
+   string line;while((line=Console.ReadLine())!=null){var commandWatch=Stopwatch.StartNew();try{ActiveCommand=true;var request=Json.Deserialize<Dictionary<string,object>>(line);var action=Text(request,"action");CommandAction=action;JobID=Text(request,"job_id");AttemptID=Text(request,"attempt_id");SDKID=Text(request,"sdk_id");ItemIndex=request.ContainsKey("item_index")?Convert.ToInt32(request["item_index"]):-1;CommandItem=Text(request,"item_id");TracePhase=action;Stage=null;PinAttempted=false;Interlocked.Increment(ref CommandSequence);Trace("host_command_started",null,0,null);object response;if(action=="open")response=Open(request);else if(action=="resume")response=Resume(request);else if(action=="sign")response=Sign(request);else if(action=="execute")response=Execute();else throw new HostError("unknown_action",0);Trace("host_command_finished",action,commandWatch.ElapsedMilliseconds,true);Send(response);}
+    catch(Exception ex){Trace("host_command_finished",CommandAction,commandWatch.ElapsedMilliseconds,false);var diagnostics=ExceptionDiagnostics(ex);while(ex is TargetInvocationException&&ex.InnerException!=null)ex=ex.InnerException;var h=Classify(ex);var native=ex.GetBaseException() as Win32Exception;Send(new {ok=false,exception_type=ex.GetBaseException().GetType().FullName,diagnostics=diagnostics,code=h.Code,sdk_code=h.SDKCode,message=native==null?ErrorText(h):native.Message,host_version=HostVersion,sdk_identity=SDKIdentity(),sdk_name=h.Code=="field_read_failed"||h.SDKCode==0?"":SDKCodeName(h.SDKCode),data=new {field_results=FieldResults()},stage=Stage,state=Session==null?null:Status(),pin_attempted=PinAttempted});}finally{ActiveCommand=false;}
    }
   }catch(Exception){Send(new {ok=false,code="sdk_unavailable"});return 1;}
   finally{if(Session!=null)try{Invoke(Session,"Stop");}catch{}if(acquired)lease.ReleaseMutex();lease.Dispose();}

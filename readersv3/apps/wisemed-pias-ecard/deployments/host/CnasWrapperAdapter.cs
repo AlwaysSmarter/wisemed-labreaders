@@ -88,11 +88,12 @@ internal sealed class CnasWrapperAdapter {
  static string Value(Dictionary<string,object> d,string key){object v;return d.TryGetValue(key,out v)?Convert.ToString(v):"";}
  static void Set(object o,string name,object value){o.GetType().GetProperty(name).SetValue(o,value,null);}
  public object Call(string name,params object[] args){
+  var watch=System.Diagnostics.Stopwatch.StartNew();
   diagnostic("cnas_wrapper_call_started",new {method=name,wrapper_version=Version});
   try{
-   for(var t=context.GetType();t!=null;t=t.BaseType){var methods=t.GetMethods(Members|BindingFlags.DeclaredOnly).Where(m=>m.Name==name&&m.GetParameters().Length==args.Length).ToArray();if(methods.Length==1){var result=methods[0].Invoke(context,args);diagnostic("cnas_wrapper_call_finished",new {method=name,wrapper_version=Version});return result;}}
+   for(var t=context.GetType();t!=null;t=t.BaseType){var methods=t.GetMethods(Members|BindingFlags.DeclaredOnly).Where(m=>m.Name==name&&m.GetParameters().Length==args.Length).ToArray();if(methods.Length==1){var result=methods[0].Invoke(context,args);diagnostic("cnas_wrapper_call_finished",new {method=name,wrapper_version=Version,duration_ms=watch.Elapsed.TotalMilliseconds,returned_without_exception=true});return result;}}
    throw new MissingMethodException(contextType.FullName,name);
-  }catch(Exception ex){diagnostic("cnas_wrapper_call_failed",new {method=name,wrapper_version=Version,exception_type=ex.GetBaseException().GetType().FullName});throw;}
+  }catch(Exception ex){diagnostic("cnas_wrapper_call_failed",new {method=name,wrapper_version=Version,duration_ms=watch.Elapsed.TotalMilliseconds,returned_without_exception=false,exception_type=ex.GetBaseException().GetType().FullName});throw;}
  }
  public string AcquireToken(){
   var token=Convert.ToString(Call("GetToken",credentials,provider,null,null));

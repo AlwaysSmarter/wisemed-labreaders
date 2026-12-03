@@ -11,7 +11,7 @@ server:
   # No tls block: certificate/private key are configured in Nginx.
 security:
   audience: wsm-server
-  max_token_ttl_seconds: 900
+  max_token_ttl_seconds: 86400
   allow_query_token: false
   keys:
     clinic-a-backend:

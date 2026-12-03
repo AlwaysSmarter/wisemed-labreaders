@@ -1,6 +1,7 @@
 package ecard
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -51,6 +52,23 @@ func (m *Module) subscribeEvents(w http.ResponseWriter, r *http.Request, owner s
 			return
 		}
 	}
+	delivery, deliveryError := "unverified", ""
+	if r.Method == "POST" && m.rt != nil {
+		if svc, ok := m.rt.Service("wisemed-ws-client"); ok {
+			if probe, ok := svc.(interface {
+				ProbeEventToConnection(context.Context, string) error
+			}); ok {
+				ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+				err := probe.ProbeEventToConnection(ctx, p.ConnectionID)
+				cancel()
+				delivery = "queued"
+				if err != nil {
+					delivery = "unavailable"
+					deliveryError = err.Error()
+				}
+			}
+		}
+	}
 	m.bus.mu.Lock()
 	defer m.bus.mu.Unlock()
 	if r.Method == "DELETE" {
@@ -88,9 +106,15 @@ func (m *Module) subscribeEvents(w http.ResponseWriter, r *http.Request, owner s
 		}
 		id = in.SubscriptionID
 	}
+	// Start replay at the subscription boundary, never replay historical insertions.
+	var cursor int64
+	if err := m.store.db.QueryRow(`SELECT COALESCE(MAX(id),0) FROM events`).Scan(&cursor); err != nil {
+		fail(w, 500, err)
+		return
+	}
 	expires := now.Add(30 * time.Minute)
 	m.bus.subscriptions[id] = eventSubscription{Owner: owner, Job: in.Job, Hardware: in.Hardware, Connection: p.ConnectionID, Expires: expires}
-	respond(w, 200, map[string]interface{}{"subscription_id": id, "expires_at": expires.UTC(), "event": "ecard.event", "replay_path": "/api/ecard/events", "report_path_template": "/api/ecard/jobs/{id}/report"})
+	respond(w, 200, map[string]interface{}{"subscription_id": id, "cursor": cursor, "event_delivery": delivery, "event_delivery_error": deliveryError, "expires_at": expires.UTC(), "event": "ecard.event", "replay_path": "/api/ecard/events", "report_path_template": "/api/ecard/jobs/{id}/report"})
 }
 
 // The existing utility logging setting controls both local live logs and WSM.
@@ -108,7 +132,7 @@ func minimalLiveEvent(event map[string]interface{}) bool {
 		return job == ""
 	}
 	switch event["event"] {
-	case "pin_required", "operation_finished", "operation_accepted", "session_state", "StareComunicatieCuUMSchimbata", "StareAutentificareSchimbata", "cnas_offline_token":
+	case "pin_request_closed", "pin_required", "operation_finished", "operation_accepted", "session_state", "StareComunicatieCuUMSchimbata", "StareAutentificareSchimbata", "cnas_offline_token":
 		return true
 	}
 	return false
@@ -141,8 +165,8 @@ func (m *Module) publishEvent(owner string, event map[string]interface{}) {
 			delete(m.bus.subscriptions, id)
 			continue
 		}
-		if owner == "" {
-			if s.Hardware {
+		if owner == "" || event["event"] == "pin_required" || event["event"] == "pin_request_closed" {
+			if s.Hardware || (owner != "" && s.Owner == owner && (s.Job == "" || s.Job == job)) {
 				connections[s.Connection] = true
 			}
 		} else if s.Owner == owner && (s.Job == "" || s.Job == job) {
@@ -152,14 +176,14 @@ func (m *Module) publishEvent(owner string, event map[string]interface{}) {
 	m.bus.mu.Unlock()
 	for connection := range connections {
 		payload := map[string]interface{}{"event": "ecard.event", "type": event["type"], "subtype": event["subtype"], "instance_id": m.rt.ReaderID(), "data": event}
-		if job != "" {
+		if job != "" && event["event"] != "pin_required" && event["event"] != "pin_request_closed" {
 			payload["report_path"] = "/api/ecard/jobs/" + job + "/report"
 		}
 		if event["event"] == "pin_required" && job != "" {
 			// Fetch the current, single-use challenge via the authenticated API;
 			// never persist it in the event history or replay an expired prompt.
-			payload["status_path"] = "/api/ecard/jobs/" + job
-			payload["reply_path"] = "/api/ecard/jobs/" + job + "/pin"
+			payload["status_path"] = "/api/ecard/pin-requests"
+			payload["reply_path"] = "/api/ecard/pin-requests/" + job + "/pin"
 			payload["reply_method"] = "POST"
 		}
 		if verbose && event["event"] == "operation_finished" {

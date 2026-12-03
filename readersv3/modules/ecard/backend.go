@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"time"
 )
 
 type backend interface {
@@ -24,6 +25,9 @@ type processBackend struct {
 	out       *bufio.Scanner
 	close     sync.Once
 	cancel    context.CancelFunc
+	stopOnce  sync.Once
+	stopDir   string
+	stopFile  string
 }
 
 func newBackend(parent context.Context, id string, s Settings) (backend, error) {
@@ -45,7 +49,19 @@ func newBackend(parent context.Context, id string, s Settings) (backend, error) 
 	}
 	cmd := exec.CommandContext(ctx, filepath.Join(s.HostDir, "ECardHost.exe"), args...)
 	cmd.Dir = s.HostDir
-	cmd.Env = append(os.Environ(), "CEAS_UM_LOCAL=0")
+	stopDir, e := os.MkdirTemp("", "wisemed-ecard-stop-")
+	if e != nil {
+		cancel()
+		return nil, e
+	}
+	started := false
+	defer func() {
+		if !started {
+			_ = os.RemoveAll(stopDir)
+		}
+	}()
+	stopFile := filepath.Join(stopDir, "stop")
+	cmd.Env = append(os.Environ(), "CEAS_UM_LOCAL=0", "WISEMED_ECARD_STOP_FILE="+stopFile)
 	in, e := cmd.StdinPipe()
 	if e != nil {
 		cancel()
@@ -61,16 +77,37 @@ func newBackend(parent context.Context, id string, s Settings) (backend, error) 
 		cancel()
 		return nil, e
 	}
-	p := &processBackend{cmd: cmd, in: in, out: bufio.NewScanner(out), cancel: cancel}
+	started = true
+	p := &processBackend{cmd: cmd, in: in, out: bufio.NewScanner(out), cancel: cancel, stopDir: stopDir, stopFile: stopFile}
 	p.out.Buffer(make([]byte, 65536), 2<<20)
 	return p, nil
 }
 func (p *processBackend) SetEventSink(sink func(Reply)) { p.eventSink = sink }
+
+// Ask the SDK to stop first, so a keypad operation can release its reader.
+// A stuck/native SDK still has a bounded fallback to process termination.
+func (p *processBackend) stop() {
+	p.stopOnce.Do(func() {
+		if p.stopFile == "" || os.WriteFile(p.stopFile, nil, 0600) != nil {
+			p.cancel()
+			return
+		}
+		time.AfterFunc(1500*time.Millisecond, p.cancel)
+	})
+}
 func (p *processBackend) Close() {
-	p.close.Do(func() { p.cancel(); _ = p.in.Close(); _ = p.cmd.Wait() })
+	p.close.Do(func() {
+		p.stop()
+		_ = p.in.Close()
+		_ = p.cmd.Wait()
+		p.cancel()
+		if p.stopDir != "" {
+			_ = os.RemoveAll(p.stopDir)
+		}
+	})
 }
 func (p *processBackend) Call(ctx context.Context, request map[string]interface{}, pin func(string) (string, error)) (Reply, error) {
-	stop := context.AfterFunc(ctx, p.cancel)
+	stop := context.AfterFunc(ctx, p.stop)
 	defer stop()
 	if e := json.NewEncoder(p.in).Encode(request); e != nil {
 		return Reply{}, errors.New("host_write_failed")

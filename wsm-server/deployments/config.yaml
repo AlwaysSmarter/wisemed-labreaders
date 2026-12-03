@@ -7,7 +7,7 @@ server:
   allow_insecure_http: true
 security:
   audience: wsm-server
-  max_token_ttl_seconds: 900
+  max_token_ttl_seconds: 86400
   keys:
     local-backend:
       tenant_id: wisemed-local

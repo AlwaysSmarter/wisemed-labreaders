@@ -256,6 +256,11 @@ func (m *Module) operationReport(owner string, j Job) (map[string]interface{}, e
 		final["error"] = j.Error
 	}
 	out := map[string]interface{}{"report_version": 1, "operation_id": j.ID, "job": j, "request": request, "complete": terminalState(j.State), "events_complete": started && (!terminalState(j.State) || finished), "final_response": final, "final_response_events": finalEvents, "sdk_responses": groups, "events": events}
+	for _, value := range events {
+		if event, ok := value.(map[string]interface{}); ok && event["event"] == "timing_summary" {
+			out["timing"] = event["data"]
+		}
+	}
 	if j.Operation == "sign" {
 		out["submitted_items"] = submitted
 		for _, g := range bySDK {

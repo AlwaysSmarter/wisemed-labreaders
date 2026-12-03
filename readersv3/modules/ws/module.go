@@ -502,6 +502,9 @@ func (m *Module) handleIncoming(msg Envelope) error {
 			msg.Payload = map[string]interface{}{"message": "No connected recipient (or insufficient routing permission)"}
 			return m.resolvePending(msg)
 		}
+		if msg.Payload["routed_type"] == "event" {
+			return m.resolvePending(msg)
+		}
 		return nil
 	case "reply", "error", "connections", "pong", "auth_refreshed":
 		return m.resolvePending(msg)
@@ -761,7 +764,7 @@ func (m *Module) accessToken(ctx context.Context, settings map[string]interface{
 		}
 		now := time.Now()
 		header, _ := json.Marshal(map[string]string{"alg": "HS256", "typ": "JWT", "kid": kid})
-		claims, _ := json.Marshal(map[string]interface{}{"tenant_id": tenant, "iss": issuer, "aud": firstNonEmpty(asString(settings["audience"]), "wsm-server"), "sub": firstNonEmpty(asString(settings["subject"]), m.rt.ReaderID()), "client_id": m.clientID(), "reader_id": m.rt.ReaderID(), "equipment_id": equipment, "role": m.clientRole(), "scopes": strings.FieldsFunc(firstNonEmpty(asString(settings["scopes"]), "route:reply,route:event,route:command,devices:debug,connections:read,server:status"), func(r rune) bool { return r == ',' || r == ' ' }), "iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix()})
+		claims, _ := json.Marshal(map[string]interface{}{"tenant_id": tenant, "iss": issuer, "aud": firstNonEmpty(asString(settings["audience"]), "wsm-server"), "sub": firstNonEmpty(asString(settings["subject"]), m.rt.ReaderID()), "client_id": m.clientID(), "reader_id": m.rt.ReaderID(), "equipment_id": equipment, "role": m.clientRole(), "scopes": strings.FieldsFunc(firstNonEmpty(asString(settings["scopes"]), "route:reply,route:event,route:command,devices:debug,connections:read,server:status"), func(r rune) bool { return r == ',' || r == ' ' }), "iat": now.Unix(), "exp": now.Add(24 * time.Hour).Unix()})
 		unsigned := base64.RawURLEncoding.EncodeToString(header) + "." + base64.RawURLEncoding.EncodeToString(claims)
 		mac := hmac.New(sha256.New, []byte(secret))
 		mac.Write([]byte(unsigned))

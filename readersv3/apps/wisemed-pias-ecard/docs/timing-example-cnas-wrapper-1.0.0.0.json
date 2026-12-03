@@ -1,0 +1,41 @@
+{
+  "fixture_only": true,
+  "note": "Exemplu sintetic de structură, nu măsurători pe WS2. Etapele se suprapun; nu se adună.",
+  "used_sdk": "cnas-wrapper-1.0.0.0",
+  "state": "completed",
+  "timing": {
+    "version": 1,
+    "queue_ms": 10,
+    "worker_ms": 120,
+    "total_ms": 130,
+    "successful_items": 2,
+    "input_observations": 1,
+    "um_request_count": 1,
+    "signature_calls": 2,
+    "signature_roundtrip_median_ms": 25,
+    "signature_roundtrip_max_ms": 30,
+    "stages": [
+      {
+        "stage": "cnas-wrapper-1.0.0.0 / host.cnas_wrapper_call_finished..ComputeHash",
+        "count": 2,
+        "total_ms": 40,
+        "max_ms": 25,
+        "failed": 0
+      },
+      {
+        "stage": "cnas-wrapper-1.0.0.0 / worker.sign_roundtrip",
+        "count": 2,
+        "total_ms": 50,
+        "max_ms": 30,
+        "failed": 0
+      },
+      {
+        "stage": "cnas-wrapper-1.0.0.0 / worker.persist_result",
+        "count": 2,
+        "total_ms": 2,
+        "max_ms": 1,
+        "failed": 0
+      }
+    ]
+  }
+}

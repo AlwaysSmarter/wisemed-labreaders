@@ -925,3 +925,14 @@ module/socket restart. WiseMED changeDebugVerbosity(level) updates selected peer
 first, then local console only on confirmation. Reader and WSM source changes
 are not deployed automatically. Queue overflow retains the connection but still
 reports delivery failure; persistence is not an unconditional delivery guarantee.
+
+### 2026-12-02 — WSM JWT lifetime requested as one day
+
+Browser issuer in WiseMED MP_wsm_WSMToken.php and readersv3 device_key issuer
+now use 86400 seconds. WSM default maximum and source deployment templates match.
+Existing runtime configs explicitly setting 900 must be updated before deploying
+the new issuers; otherwise daily tokens are rejected. Live config was not edited.
+Existing JWTs retain their original expiry; reconnect to obtain new tokens.
+Authentication refresh remains enabled. Token-file/external token-endpoint issuers
+remain responsible for their own expiry. Admin sessions and upstream API JWTs
+are unchanged.

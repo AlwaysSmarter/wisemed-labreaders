@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"wisemed-labreaders/readersv3/core/config"
 	"wisemed-labreaders/readersv3/core/module"
@@ -48,7 +49,7 @@ func TestSettingsApplyImmediatelyAndPersist(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.rt = settingsRuntime{path: path}
-	body := `{"sdk_order":["1.3.0.4","2.0.0.4"],"reader_name":"Gemalto USB Smart Card Reader 0","um_host":"testumceas.siui.ro","um_port":8443}`
+	body := `{"sdk_order":["1.3.0.4","2.0.0.4"],"reader_name":"Gemalto USB Smart Card Reader 0","um_host":"testumceas.siui.ro","um_port":8443,"keep_session_until_card_removed":true,"fast_signing":true,"skip_signature_verification":true}`
 	save := func() *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		m.saveSettings(w, httptest.NewRequest("PUT", "/api/ecard/settings", bytes.NewBufferString(body)))
@@ -90,8 +91,22 @@ func TestSettingsApplyImmediatelyAndPersist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.UMHost != active.UMHost || saved.OperationTimeout != 210 {
+	if !saved.SkipSignatureVerification || !active.SkipSignatureVerification || !saved.FastSigning || !active.FastSigning || !saved.KeepSession || !active.KeepSession || saved.UMHost != active.UMHost || saved.OperationTimeout != 210 {
 		t.Fatalf("persistence: %+v", saved)
+	}
+
+	body = strings.Replace(body, `"fast_signing":true`, `"fast_signing":false`, 1)
+	body = strings.Replace(body, `"skip_signature_verification":true`, `"skip_signature_verification":false`, 1)
+	if w := save(); w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+	cfg, err = config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err = readSettings(cfg.ModuleSettings("ecard"))
+	if err != nil || saved.SkipSignatureVerification || m.settingsSnapshot().SkipSignatureVerification || saved.FastSigning || m.settingsSnapshot().FastSigning {
+		t.Fatal("unchecking must persist and disable fast signing")
 	}
 	m.rt = settingsRuntime{path: filepath.Join(t.TempDir(), "missing.yaml")}
 	before := m.settingsSnapshot()
@@ -100,5 +115,26 @@ func TestSettingsApplyImmediatelyAndPersist(t *testing.T) {
 	}
 	if m.settings.UMHost != before.UMHost {
 		t.Fatal("failed save changed settings")
+	}
+}
+
+func TestFastSigningSettingIsAuthoritative(t *testing.T) {
+	defaults, err := readSettings(nil)
+	if err != nil || defaults.SkipSignatureVerification || defaults.FastSigning {
+		t.Fatal("fast signing must default off")
+	}
+	for _, tc := range []struct {
+		enabled                     bool
+		operation, sdk, certificate string
+		want                        bool
+	}{
+		{false, "sign", "2.0.0.4", "insured", false}, {true, "sign", "2.0.0.4", "insured", true},
+		{true, "sign", "1.3.0.4", "insured", false}, {true, "sign", "cnas-wrapper-1.0.0.0", "insured", false},
+		{true, "sign", "2.0.0.4", "mai", false}, {true, "read", "2.0.0.4", "insured", false},
+	} {
+		r := Request{Operation: tc.operation, Certificate: tc.certificate, ReuseSigningCertificate: true}
+		if got := useFastSigning(Settings{FastSigning: tc.enabled}, r, tc.sdk); got != tc.want {
+			t.Errorf("%+v: %v", tc, got)
+		}
 	}
 }
