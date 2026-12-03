@@ -243,7 +243,7 @@ func (m *Module) run(parent context.Context, id string) {
 		previousSDK := currentSDK
 		currentSDK = sdk
 		req.ReuseSigningCertificate = useFastSigning(settings, req, sdk)
-		req.SkipSignatureVerification = settings.SkipSignatureVerification && req.Operation == "sign"
+		req.SkipSignatureVerification = settings.SkipSignatureVerification && req.Operation == "sign" && req.Certificate != "mai"
 		timing.mu.Lock()
 		timing.sdk = sdk
 		timing.attempt = id + ":" + strconv.Itoa(index+1)

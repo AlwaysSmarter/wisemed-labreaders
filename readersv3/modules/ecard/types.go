@@ -120,7 +120,12 @@ type Request struct {
 }
 
 func (r *Request) Validate() error {
-	if r.ReuseSigningCertificate && (r.Operation != "sign" || r.Certificate == "mai") {
+	// Health-card optimizations must not prevent the standard identity-card flow.
+	if r.Certificate == "mai" {
+		r.ReuseSigningCertificate = false
+		r.SkipSignatureVerification = false
+	}
+	if r.ReuseSigningCertificate && r.Operation != "sign" {
 		return errors.New("certificate reuse requires health-card signing")
 	}
 	switch r.Operation {

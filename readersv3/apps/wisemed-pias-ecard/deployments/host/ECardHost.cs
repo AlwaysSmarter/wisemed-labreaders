@@ -396,7 +396,9 @@ public static class ECardHost {
  }
  // Explicit test path, restricted to the audited vendor binary and health card.
  // It uses vendor APDU/CMS helpers; only SetAllCerts is omitted after pinning.
- static bool CachedCertificateSigningRequested(){return Text(Current,"reuse_signing_certificate")=="True";}
+ static bool HealthCardSigning(){return Text(Current,"certificate")!="mai"&&Str(Get(Get(Get(Session,"TerminalManager"),"CTE"),"CardModel"))=="EHC";}
+ static bool CachedCertificateSigningRequested(){return Text(Current,"reuse_signing_certificate")=="True"&&HealthCardSigning();}
+ static bool SkipSignatureVerificationRequested(){return Text(Current,"skip_signature_verification")=="True"&&HealthCardSigning();}
  static void RequireCachedCertificateSigning(){
   if(!CNASSigningFlow()||SDKFingerprint!="ceeedba57dfcbb96639095e9abcb935674ae4054b0e462064a01bdc092b40ce4"||Text(Current,"certificate")=="mai"||Str(Get(Get(Get(Session,"TerminalManager"),"CTE"),"CardModel"))!="EHC")throw new HostError("certificate_reuse_unsupported",0);
   if(PinnedCertificate==null||DateTime.Now<PinnedCertificate.NotBefore||DateTime.Now>PinnedCertificate.NotAfter)throw new HostError("certificate_reuse_invalid_certificate",0);
@@ -437,10 +439,10 @@ public static class ECardHost {
   TracePhase="sign_payload";
   byte[] signed;bool cachedSigning=CachedCertificateSigningRequested(),measured=CNASSigningFlow()&&!cachedSigning,signedOK=false;var signWatch=Stopwatch.StartNew();
   if(measured)SigningStageWriter.Begin();
-  try{signed=CachedCertificateSigningRequested()?SignWithCachedCertificate(bytes):Wrapper==null?(byte[])Invoke(Session,method,bytes):Wrapper.Sign(bytes);signedOK=true;}
+  try{signed=cachedSigning?SignWithCachedCertificate(bytes):Wrapper==null?(byte[])Invoke(Session,method,bytes):Wrapper.Sign(bytes);signedOK=true;}
   finally{if(measured)SigningStageWriter.End(signedOK);if(cachedSigning)Trace("timing_stage","cached_certificate.total",signWatch.ElapsedMilliseconds,signedOK);}
   TracePhase="after_signature_card_check";CheckPinnedCard();
-  bool verified=ValidateSignedCMS(signed,bytes,Text(Current,"skip_signature_verification")=="True");
+  bool verified=ValidateSignedCMS(signed,bytes,SkipSignatureVerificationRequested());
   return new {ok=true,data=Convert.ToBase64String(signed),signature_verified=verified,signer_certificate=Convert.ToBase64String(PinnedCertificate.RawData),pin_attempted=PinAttempted,host_version=HostVersion,sdk_identity=SDKIdentity()};
  }
  static bool ValidateSignedCMS(byte[] signed,byte[] bytes,bool skip){

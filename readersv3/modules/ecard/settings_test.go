@@ -138,3 +138,17 @@ func TestFastSigningSettingIsAuthoritative(t *testing.T) {
 		}
 	}
 }
+
+func TestMAISigningIgnoresHealthCardOptimizationFlags(t *testing.T) {
+	r := testRequest()
+	r.Operation = "sign"
+	r.Certificate = "mai"
+	r.ReuseSigningCertificate = true
+	r.SkipSignatureVerification = true
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if r.ReuseSigningCertificate || r.SkipSignatureVerification {
+		t.Fatal("MAI retained health-card optimizations")
+	}
+}

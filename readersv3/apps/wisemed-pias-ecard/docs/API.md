@@ -986,3 +986,12 @@ SDKs. This requires updating both the Go executable and ECardHost; a WiseMED JS
 update alone cannot reset the physical reader. A physical keypad removal test is
 still required to verify vendor/driver behavior; process termination alone does
 not establish that the reader display reset.
+
+### Identity-card signing and health-card optimizations
+
+The host selects certificate reuse only for an actual EHC card and a non-MAI
+certificate. A CI (including RO_EID) uses the standard SDK signing method even
+when `reuse_signing_certificate` is enabled. `skip_signature_verification` is
+also ignored for CI/MAI, retaining full CMS verification. Selection happens before
+signing; errors after signing starts never trigger a second signing attempt.
+Explicit MAI requests normalize both optimization flags off at API validation.

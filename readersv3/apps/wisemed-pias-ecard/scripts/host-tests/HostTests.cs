@@ -103,6 +103,15 @@ public class HostTests{
    fast.TerminalManager.ValidationCode=0;fast.TerminalManager.FailSign=true;
    Check(Fails(()=>Call("SignWithCachedCertificate",new byte[]{7}))&&fast.TerminalManager.SignCalls==signedBefore+1,"failed signing is never retried or replayed");
    fast.TerminalManager.FailSign=false;fast.TerminalManager.CTE.CardModel="RO_EID";
+   var optimizedRequest=new Dictionary<string,object>{{"operation","sign"},{"certificate","insured"},{"reuse_signing_certificate",true},{"skip_signature_verification",true}};
+   Set("Current",optimizedRequest);
+   Check(!(bool)Call("CachedCertificateSigningRequested")&&!(bool)Call("SkipSignatureVerificationRequested"),"CI automatically selects standard signing with full verification despite health-card options");
+   fast.TerminalManager.CTE.CardModel="EHC";
+   Check((bool)Call("CachedCertificateSigningRequested")&&(bool)Call("SkipSignatureVerificationRequested"),"health-card options remain available for EHC");
+   optimizedRequest["certificate"]="mai";
+   Check(!(bool)Call("CachedCertificateSigningRequested")&&!(bool)Call("SkipSignatureVerificationRequested"),"MAI signing excludes health-card optimizations");
+   optimizedRequest["certificate"]="insured";fast.TerminalManager.CTE.CardModel="RO_EID";
+
    Check(Fails(()=>Call("SignWithCachedCertificate",new byte[]{7}))&&fast.TerminalManager.SignCalls==signedBefore+1,"cached signing rejects unsupported card before signing");
    fast.TerminalManager.CTE.CardModel="EHC";Set("SDKFingerprint","unverified");Check(Fails(()=>Call("SignWithCachedCertificate",new byte[]{7})),"cached signing rejects unverified vendor binary");
    Set("Session",retained);Set("PinnedCertificate",null);
