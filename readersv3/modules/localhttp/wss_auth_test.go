@@ -32,7 +32,7 @@ func TestBridgeUsesExistingSessionAndActor(t *testing.T) {
 }
 func TestOrdinaryLocalUserCannotDelegateRuntimeWSSPrivileges(t *testing.T) {
 	m := &Module{rt: identityRuntimeStub{store: &identityStoreStub{}}, sessions: map[string]session{"ordinary": {Username: "ordinary", UserType: 1, ExpiresAt: time.Now().Add(time.Hour)}}}
-	for _, path := range []string{"/api/wss/open", "/api/wss/bridge", "/api/wss/debug", "/api/wss/settings", "/api/wss/control"} {
+	for _, path := range []string{"/api/wss/register", "/api/wss/time-sync", "/api/wss/open", "/api/wss/bridge", "/api/wss/debug", "/api/wss/settings", "/api/wss/control"} {
 		req := httptest.NewRequest("POST", path, strings.NewReader(`{}`))
 		req.Header.Set("Content-Type", "application/json")
 		req.AddCookie(&http.Cookie{Name: legacySessionCookieName, Value: "ordinary"})

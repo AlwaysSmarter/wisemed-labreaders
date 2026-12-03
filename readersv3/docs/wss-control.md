@@ -81,3 +81,30 @@ Reconectare acum afișează un loader și este blocat simultan în Settings → 
 ## WiseMED AI
 
 Utilitarul `wisemed-ai` folosește clientul și autorizarea comune, plus mapping clinic explicit per tenant/subiect. API JSON: `/api/wisemed-ai/v1/`. Nu acordă drepturi clinice din `api:admin` sau headere HTTP. Evenimentele start/progress/result sunt țintite exclusiv către conexiunea atestată a apelantului și nu conțin PHI; sesiunea HTTP folosește SSE. Configurarea completă este disponibilă și în cabinetul AI pentru administratorul instanței. Detalii și limite: [README WiseMED AI](../apps/wisemed-ai/README.md).
+
+## Sincronizarea orei și înregistrare WSM supervizată
+
+Toate aplicațiile cu modulele comune `wisemed-ws` și `local-http` au în Setări →
+WSM butoanele **Sincronizează ora** și **Înregistrează în WSM (pending)**.
+Necesită administratorul aplicației și acces local la interfață; aceste două
+operații nu pot fi delegate prin adaptorul WSS remote.
+
+Sincronizarea rulează pe calculatorul aplicației, nu în browser:
+- Windows: pornește Windows Time, folosește ierarhia domeniului dacă PC-ul este
+  membru AD, altfel `time.windows.com`, apoi solicită resincronizarea.
+- Linux: chrony (`makestep`/`waitsync`) când este disponibil; altfel systemd-timesyncd.
+- macOS: activează network time și execută `sntp -sS time.apple.com`.
+
+Operația este limitată în timp și nu cere automat elevare. Fără drepturi OS sau
+NTP disponibil, arată rezultatul și comenzile de rulat ca administrator. În Docker,
+sincronizați hostul. După succes solicită reconectarea WSM pentru un JWT nou.
+Nu modifică fusul orar și nu dezactivează verificarea temporală a tokenurilor.
+
+Pentru înregistrare, configurați WiseMED API și inițializați echipamentul, apoi
+completați URL WSS și drepturile dorite. ID client gol folosește ID-ul aplicației
+din identitate. Butonul salvează URL/ID client/CA/drepturi și solicită o cheie
+pending, apoi salvează automat datele primite. Secretul este write-only în UI.
+Adminul WSM aprobă cu `key <equipment-id> activate` și poate revoca accesul cu
+`key <equipment-id> inactivate`. Cheile vechi nu sunt regenerate automat.
+Actualizați atât WSM cât și executabilele readerelor/utilitarelor; actualizarea
+containerului update-server singură nu instalează aceste funcții în aplicații.

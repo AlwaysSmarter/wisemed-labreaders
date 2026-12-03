@@ -65,7 +65,7 @@ func TestExplicitJSONNullDiffersFromEmptyResponse(t *testing.T) {
 func TestRejectedRequestsNeverInvoke(t *testing.T) {
 	handler := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Fatal("invalid bridge request reached handler") })
 	p := Principal{Subject: "u", TenantID: "t"}
-	for _, path := range []string{"https://evil/api/test", "//evil/api/test", "/", "/app.js", "/api/../app.js", "/api/wss/bridge", "/api/wss/open", "/api/wss/debug", "/api/session/login"} {
+	for _, path := range []string{"https://evil/api/test", "//evil/api/test", "/", "/app.js", "/api/../app.js", "/api/wss/register", "/api/wss/time-sync", "/api/wss/bridge", "/api/wss/open", "/api/wss/debug", "/api/session/login"} {
 		if _, e := Invoke(context.Background(), handler, p, Request{Method: "GET", Path: path}); e == nil {
 			t.Error(path)
 		}

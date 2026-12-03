@@ -716,3 +716,14 @@ Necesită rebuild Go și ECardHost pentru rapoarte noi; nu alterează rapoarte v
 și nu reexecută semnături. Testul Go acoperă păstrarea în stocare și raport public.
 Verificarea hostului este legată de certificatul cardului; nu echivalează cu
 validarea lanțului/revocării CNAS sau acceptarea raportării.
+
+### 2026-12-03 — shared WSM setup
+
+All common local-http/wisemed-ws clients now expose OS time synchronization and
+supervised device registration in WSM settings. Windows handles AD vs standalone,
+Linux chrony/systemd and macOS network time; failures expose fixed administrator
+commands without privilege elevation. Enrollment signs a dedicated body-bound JWT
+with cfg_wisemed_key, uses initialized echipament_id and client_id fallback to
+runtime ReaderID, saves returned pending device_key credentials write-only, and
+requires WSM admin activation. Remote WSS API delegation excludes both operations.
+Existing credentials/runtime configs are preserved; deployed apps require rebuild.

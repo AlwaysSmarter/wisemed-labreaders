@@ -7189,7 +7189,7 @@ function wssScopeOptions() {
     [
         "route:event",
         "Trimite evenimente către alți clienți din tenant.",
-        "Permite publicarea evenimentelor fără o comandă prealabilă. Readerele pot publica numai pe propriile topicuri results:<reader_id> și logs:<reader_id>. Serviciile respectă regulile destinației, inclusiv route:broadcast pentru topicuri.",
+        "Permite publicarea evenimentelor fără o comandă prealabilă. Readerele pot trimite notificări către o conexiune explicită sau publica pe propriile topicuri results:<reader_id> și logs:<reader_id>. Serviciile respectă regulile destinației, inclusiv route:broadcast pentru topicuri.",
         "Readerul reader-1 publică un rezultat pe topicul results:reader-1."
     ],
     [
@@ -7291,7 +7291,7 @@ function renderWSSPanel() {
         <div class="wss-grid">${wssScopeOptions().map(([scope, label, description, example], index) => `<div class="wss-permission"><label class="wss-check" for="wss-permission-${index}"><input id="wss-permission-${index}" type="checkbox" data-wss-scope value="${scope}" aria-describedby="wss-permission-help-${index}"><span>${index + 1}. ${label}<small class="wss-permission-code">${scope}</small></span></label><details class="wss-permission-info"><summary aria-label="Informații despre ${label}" title="Explicație și exemplu">i</summary><div id="wss-permission-help-${index}" class="wss-permission-help"><p>${description}</p><p><strong>Exemplu:</strong> ${example}</p></div></details></div>`).join("")}</div>
       </fieldset>
       <p class="small muted wss-wide" data-wss-auth="token_file token_endpoint">Permisiunile sunt stabilite în JWT de emitentul acestuia.</p>
-      <div class="wss-wide orders-buttons"><button type="submit">Salvează și aplică</button></div>
+      <div class="wss-wide orders-buttons"><button type="submit">Salvează și aplică</button><button type="button" id="wss-register">Înregistrează în WSM (pending)</button><button type="button" id="wss-time-sync">Sincronizează ora</button></div><pre id="wss-setup-result" class="wss-wide wss-json" aria-live="polite"></pre>
     </form>
     <div class="orders-buttons wss-toolbar"><button data-wss-control="disconnect" type="button">Deconectare</button><button data-wss-control="reconnect" type="button">Reconectare acum</button></div>
     <div id="wss-debug-content">
@@ -7322,6 +7322,28 @@ function renderWSSPanel() {
     wssNotice("Configurarea și comenzile WSS necesită un cont administrator. Starea conexiunii rămâne vizibilă.", true);
   }
   const settingsForm = panel.querySelector("#wss-settings-form");
+  if (window.WSM_REMOTE) {
+    panel.querySelector("#wss-register").hidden = true;
+    panel.querySelector("#wss-time-sync").hidden = true;
+  }
+  panel.querySelector("#wss-time-sync").addEventListener("click", event => wssBusy(event.currentTarget, async () => {
+    const response = await api("/api/wss/time-sync", {method:"POST", body:"{}"});
+    const result = response.data;
+    panel.querySelector("#wss-setup-result").textContent = `${result.ok ? "Sincronizare reușită" : "Sincronizare neconfirmată"} (${result.os})\n${result.output}\n\n${result.commands}`;
+    if (result.ok) await wssControl("reconnect");
+  }));
+  panel.querySelector("#wss-register").addEventListener("click", event => wssBusy(event.currentTarget, async () => {
+    const form = settingsForm;
+    const scopes = Array.from(form.querySelectorAll("[data-wss-scope]:checked"), field => field.value).join(",");
+    if (!scopes) throw new Error("Selectează cel puțin o permisiune WSS.");
+    await api("/api/wss/settings", {method:"PUT", body:JSON.stringify({enabled:form.elements.enabled.checked, url:form.elements.url.value.trim(), client_id:form.elements.client_id.value.trim(), ca_file:form.elements.ca_file.value.trim(), scopes})});
+    const response = await api("/api/wss/register", {method:"POST", body:"{}"});
+    panel.querySelector("#wss-setup-result").textContent = `Cheie ${response.data.key_id}: PENDING. Administratorul WSM poate activa accesul cu: key ${response.data.equipment_id} activate`;
+    form.elements.namedItem("device_secret").value = "";
+    delete form.dataset.loaded;
+    await loadWSSStatus();
+    wssNotice("Datele WSM au fost salvate. Așteaptă activarea de către administrator.", true);
+  }));
   settingsForm.elements.namedItem("auth_mode").addEventListener("change", () => syncWSSAuthFields(settingsForm));
   syncWSSAuthFields(settingsForm);
   panel.querySelector("#wss-settings-form").addEventListener("submit", async event => {

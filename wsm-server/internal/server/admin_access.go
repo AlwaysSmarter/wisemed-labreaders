@@ -39,7 +39,7 @@ func browserView(c *config.Config, id string) map[string]interface{} {
 		"label": browser.Label, "origin": browser.Origin, "managed": managed,
 		"issuer": c.Tenants[key.TenantID].Issuer, "audience": c.Security.Audience,
 		"allowed_origins": c.Tenants[key.TenantID].AllowedOrigins,
-		"roles":           key.Roles, "scopes": key.Scopes, "secret_masked": maskCredential(key.Secret), "disabled": key.Disabled}
+		"roles":           key.Roles, "scopes": key.Scopes, "secret_masked": maskCredential(key.Secret), "disabled": key.Disabled, "key_state": key.AccessState()}
 }
 func (s *Server) adminBrowsers(w http.ResponseWriter, r *http.Request) {
 	c, sess, ok := s.requireAdmin(w, r, false)
@@ -58,7 +58,12 @@ func (s *Server) adminBrowsers(w http.ResponseWriter, r *http.Request) {
 
 // Called under the gate; only publish credentials after durable registry persistence.
 func (s *Server) persistAccess(w http.ResponseWriter, c *config.Config, registry config.Registry) *config.Config {
-	next, err := c.WithAccess(registry)
+	base, err := c.WithDevices(registry.Devices)
+	if err != nil {
+		adminError(w, 400, err.Error())
+		return nil
+	}
+	next, err := base.WithAccess(registry)
 	if err != nil {
 		adminError(w, 400, err.Error())
 		return nil
@@ -204,6 +209,7 @@ func (s *Server) adminChangeBrowser(w http.ResponseWriter, r *http.Request) {
 	secret := ""
 	if r.Method == "DELETE" {
 		delete(registry.Browsers, id)
+		delete(registry.KeyStates, id)
 	} else {
 		if in.Scopes != nil {
 			browser.Scopes = *in.Scopes

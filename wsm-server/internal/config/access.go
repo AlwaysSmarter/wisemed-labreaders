@@ -26,14 +26,15 @@ type TenantSettings struct {
 	APIKey  *string `yaml:"api_key,omitempty" json:"-"`
 }
 type Registry struct {
-	Tenants  map[string]TenantSettings `yaml:"tenant_settings,omitempty"`
-	Devices  map[string]Device         `yaml:"devices"`
-	Browsers map[string]Browser        `yaml:"browsers,omitempty"`
-	Origins  map[string][]string       `yaml:"tenant_origins,omitempty"`
+	KeyStates map[string]string         `yaml:"key_states,omitempty"`
+	Tenants   map[string]TenantSettings `yaml:"tenant_settings,omitempty"`
+	Devices   map[string]Device         `yaml:"devices"`
+	Browsers  map[string]Browser        `yaml:"browsers,omitempty"`
+	Origins   map[string][]string       `yaml:"tenant_origins,omitempty"`
 }
 
 func ReadRegistry(path string) (Registry, error) {
-	out := Registry{Tenants: map[string]TenantSettings{}, Devices: map[string]Device{}, Browsers: map[string]Browser{}, Origins: map[string][]string{}}
+	out := Registry{KeyStates: map[string]string{}, Tenants: map[string]TenantSettings{}, Devices: map[string]Device{}, Browsers: map[string]Browser{}, Origins: map[string][]string{}}
 	if path == "" {
 		return out, nil
 	}
@@ -61,6 +62,9 @@ func ReadRegistry(path string) (Registry, error) {
 	if decoder.Decode(&extra) != io.EOF {
 		return out, errors.New("device registry must contain one document")
 	}
+	if out.KeyStates == nil {
+		out.KeyStates = map[string]string{}
+	}
 	if out.Tenants == nil {
 		out.Tenants = map[string]TenantSettings{}
 	}
@@ -84,6 +88,13 @@ func BrowserScopes() []string {
 }
 func (c *Config) WithAccess(registry Registry) (*Config, error) {
 	next := *c
+	next.KeyStates = map[string]string{}
+	for id, state := range registry.KeyStates {
+		if state != "active" && state != "inactive" && state != "pending" {
+			return nil, errors.New("invalid key state")
+		}
+		next.KeyStates[id] = state
+	}
 	next.Security = c.Security
 	next.Security.Keys = map[string]Key{}
 	for id, key := range c.Security.Keys {
@@ -159,6 +170,10 @@ func (c *Config) WithAccess(registry Registry) (*Config, error) {
 		browser.Scopes = slices.Clone(browser.Scopes)
 		next.Browsers[id] = browser
 		next.Security.Keys[id] = Key{TenantID: browser.TenantID, Secret: browser.Secret, Roles: []string{"browser", "service"}, Scopes: slices.Clone(browser.Scopes)}
+	}
+	for id, key := range next.Security.Keys {
+		key.State = next.KeyStates[id]
+		next.Security.Keys[id] = key
 	}
 	secrets := map[string]string{}
 	for _, key := range next.Security.Keys {

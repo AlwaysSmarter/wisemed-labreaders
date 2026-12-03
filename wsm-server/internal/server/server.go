@@ -21,19 +21,21 @@ import (
 )
 
 type Server struct {
-	logs           *logstore.Store
-	admin          adminState
-	authEpoch      uint64
-	ticketMu       sync.Mutex
-	tickets        map[string]controlTicket
-	gate           sync.RWMutex // Serializes reload against admission and message dispatch.
-	cfg            *config.Config
-	hub            *Hub
-	activeMu       sync.Mutex
-	active         map[*Connection]bool // Includes sockets awaiting hello.
-	reserved       map[string]int
-	stopping       bool
-	upstreamClient *http.Client
+	enrollmentMu     sync.Mutex
+	enrollmentWindow loginWindow
+	logs             *logstore.Store
+	admin            adminState
+	authEpoch        uint64
+	ticketMu         sync.Mutex
+	tickets          map[string]controlTicket
+	gate             sync.RWMutex // Serializes reload against admission and message dispatch.
+	cfg              *config.Config
+	hub              *Hub
+	activeMu         sync.Mutex
+	active           map[*Connection]bool // Includes sockets awaiting hello.
+	reserved         map[string]int
+	stopping         bool
+	upstreamClient   *http.Client
 }
 
 func New(cfg *config.Config) *Server {

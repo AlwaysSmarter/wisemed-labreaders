@@ -3,3 +3,8 @@
 .log-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:10px}.log-toolbar label{min-width:180px}#log-content{max-height:480px;min-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#081117;border:1px solid var(--line);border-radius:8px;padding:16px;font:12px/1.6 ui-monospace,monospace}#logs-panel{margin-top:28px}
 
 #message-feed{max-height:480px;overflow:auto}#message-feed pre{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.key-state { font-weight: 700; }
+.key-state-active { color: #22c55e; }
+.key-state-pending { color: #f59e0b; }
+.key-state-inactive { color: #ef4444; }

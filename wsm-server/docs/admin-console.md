@@ -376,3 +376,59 @@ UI-ul semnalează oprirea și pierderea posibilă de mesaje; reluarea se face pr
 (răspunsul include `X-Accel-Buffering: no`). API: GET `clients`, POST
 `clients/action`, GET `messages` și GET `messages/stream`, sub `/admin/api/`,
 cu aceeași sesiune administrativă; acțiunile POST necesită Origin și CSRF.
+
+## Starea cheilor și înregistrarea din reader/utilitar
+
+`devices` / `list` și `browsers` afișează starea cheii separat de conexiune:
+verde `ACTIVE`, portocaliu `PENDING`, roșu `INACTIVE`. Cheile existente fără stare
+explicită rămân active (cu excepția celor `disabled` în YAML).
+
+- `key <equipment-id sau key-id> activate`: aprobă/ reactivează accesul.
+- `key <equipment-id sau key-id> inactivate`: blochează accesul fără ștergerea cheii.
+- `key <equipment-id>`: păstrează afișarea datelor și secretului echipamentului.
+
+Comenzile sunt cele ale consolei administrative WSM autentificate prin WiseMED.
+Sunt limitate la tenantul administratorului. ID-urile ambigue sunt refuzate;
+folosiți ID-ul exact al cheii. O cheie dezactivată explicit în YAML trebuie
+reactivată în YAML și reîncărcată înainte de activarea din consolă.
+Dezactivarea invalidează tichetele și reconectează conexiunile tenantului pentru
+revocare imediată; celelalte chei active se pot reconecta normal.
+`pending` poate fi creat numai prin endpointul de înregistrare, nu prin CLI.
+Stările se păstrează în `security.device_keys_file`, inclusiv după restart.
+
+### Înregistrare supervizată
+
+În setările WSM ale aplicației, completați serverul WSS și permisiunile solicitate,
+apoi apăsați **Înregistrează în WSM (pending)**. ID client gol folosește reader ID.
+Echipamentul trebuie inițializat prin WiseMED; cheia API WiseMED a aplicației
+și cea configurată în WSM pentru tenant trebuie să coincidă. Cheia API trebuie
+să identifice un singur tenant. Nu copiați cheia master WSM în reader.
+
+Aplicația primește și salvează local tenant, key ID, issuer, audience, subject,
+client ID, permisiuni și secretul nou; autentificarea devine `device_key`.
+Secretul nu este returnat browserului local sau expus în liste/loguri.
+Administratorul verifică `devices`, apoi `rights <equipment-id>` dacă este nevoie,
+și execută `key <equipment-id> activate`. Reconectarea automată încearcă din nou
+la 30 de secunde; se poate folosi și butonul Reconectare.
+
+Înregistrarea repetată pentru același equipment ID este refuzată, fără rotație
+sau reactivare implicită. Dacă răspunsul se pierde ori salvarea locală eșuează,
+adminul poate recupera datele cu `key <equipment-id>`. Nu ștergeți o cheie activă
+pentru a repeta înregistrarea. Crearea manuală prin `add` rămâne activă implicit.
+
+### Contract HTTP
+
+`POST /api/enrollment`, JSON: `reader_id`, `equipment_id`, `client_id` (opțional,
+implicit reader_id), `scopes` (listă din catalogul de drepturi WSM).
+`Authorization: Bearer <JWT HS256>` semnat cu cheia API WiseMED a tenantului.
+JWT-ul dedicat are `aud=wsm-enrollment`, `sub=reader_id`, `iat`, `exp` (maximum
+5 minute) și `body_sha256` (SHA-256 hex al octeților exacți din corpul cererii).
+WSM deduce tenantul din cheia verificată; cheile API comune mai multor tenanturi
+sunt refuzate. Un JWT obișnuit WiseMED sau WSS nu este acceptat aici.
+
+Răspuns 201: `device` (identitate și `key_state=pending`), `secret`,
+`auth_mode=device_key`. 401: JWT/ceas/cheie invalidă; 409: echipament deja
+înregistrat; 429: limita de înregistrări (60 solicitări/minut global, maximum
+100 chei pending/tenant). Registrul se persistă înaintea răspunsului.
+Endpointul trebuie publicat prin HTTPS, ca WSS; proxy-ul trebuie să trimită
+și `/api/enrollment` către WSM. Clientul verifică TLS/CA și refuză redirecturile.

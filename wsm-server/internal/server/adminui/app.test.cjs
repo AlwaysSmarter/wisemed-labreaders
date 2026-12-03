@@ -85,3 +85,9 @@ test('client operations and subscription grammar',()=>{
  for(const bad of ['kick','kick '+id+' extra','message '+id,'clients extra','messages subscribe','messages subscribe secret','messages list extra'])assert.throws(()=>parseCommand(bad));
  const h=new CommandHistory({getItem:()=>null,setItem:()=>{}},'test');h.add('message '+id+' private');assert.deepEqual(h.entries,[]);
 });
+
+test('key state accepts only explicit admin activation or inactivation',()=>{
+ assert.deepEqual(parseCommand('key 42 activate'),{command:'key-state',id:'42',state:'active'});
+ assert.deepEqual(parseCommand('key web-key inactivate'),{command:'key-state',id:'web-key',state:'inactive'});
+ for(const c of ['key 42 pending','key 42 activate extra','key ../bad activate'])assert.throws(()=>parseCommand(c));
+});

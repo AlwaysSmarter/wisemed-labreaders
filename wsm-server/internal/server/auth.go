@@ -113,6 +113,12 @@ func authenticate(cfg *config.Config, r *http.Request, queryAllowed bool) (*Auth
 	if err != nil || token == nil || !token.Valid {
 		return nil, authDenied("invalid_credentials", "JWT absent, invalid, expirat sau semnat cu o cheie necunoscută/inactivă. Verifică data/ora, key_id și secretul; recopiază datele din key <equipment-id> în consola WSM. Pentru token_file/token_endpoint obține un JWT nou.")
 	}
+	if selected.State == "pending" {
+		return nil, authDenied("key_pending", "Cheia așteaptă activarea de către administratorul WSM: key <equipment-id> activate.")
+	}
+	if selected.State == "inactive" {
+		return nil, authDenied("key_inactive", "Cheia este inactivă. Contactați administratorul WSM.")
+	}
 	tenant := cfg.Tenants[selected.TenantID]
 	if claims.TenantID != selected.TenantID {
 		return nil, authDenied("tenant_mismatch", "tenant_id nu corespunde cheii. Copiază Tenant din key <equipment-id>; după redenumirea tenantului actualizează bridge-ul/emitentul JWT.")
@@ -131,6 +137,9 @@ func authenticate(cfg *config.Config, r *http.Request, queryAllowed bool) (*Auth
 	}
 	if len(claims.Scopes) == 0 {
 		return nil, authDenied("scopes_required", "JWT nu conține permisiuni. Citește rights <equipment-id> și configurează scopes în bridge/emitentul JWT.")
+	}
+	if selected.ClientID != "" && selected.ClientID != claims.ClientID {
+		return nil, authDenied("client_id_mismatch", "ID client diferit de cel înregistrat.")
 	}
 	if selected.Subject != "" && claims.Subject != selected.Subject {
 		return nil, authDenied("subject_mismatch", "Subiectul JWT (sub) nu corespunde cheii. Copiază Subiect JWT din key <equipment-id> în bridge/emitentul JWT.")

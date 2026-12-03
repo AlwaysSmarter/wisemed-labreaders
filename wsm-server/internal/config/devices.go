@@ -32,6 +32,7 @@ func (a Admin) Origins() []string {
 // Device records belong to the separate writable registry, never the master config.
 // JSON serialization intentionally excludes the stored secret.
 type Device struct {
+	ClientID    string    `yaml:"client_id,omitempty" json:"client_id"`
 	TenantID    string    `yaml:"tenant_id" json:"tenant_id"`
 	EquipmentID string    `yaml:"equipment_id" json:"equipment_id"`
 	ReaderID    string    `yaml:"reader_id,omitempty" json:"reader_id"`
@@ -146,6 +147,7 @@ func (c *Config) RefreshDevices() error {
 	if err != nil {
 		return err
 	}
+	c.KeyStates = next.KeyStates
 	c.Security = next.Security
 	c.Devices = next.Devices
 	c.Browsers = next.Browsers
@@ -169,7 +171,7 @@ func (c *Config) WithDevices(devices map[string]Device) (*Config, error) {
 	}
 	seen := map[string]bool{}
 	for id, d := range devices {
-		if !ValidID(id) || !ValidID(d.TenantID) || !ValidID(d.EquipmentID) || !ValidID(d.Subject) || (d.ReaderID != "" && !ValidID(d.ReaderID)) || len(d.Secret) < 32 || strings.TrimSpace(d.Secret) != d.Secret {
+		if !ValidID(id) || !ValidID(d.TenantID) || !ValidID(d.EquipmentID) || !ValidID(d.Subject) || (d.ClientID != "" && !ValidID(d.ClientID)) || (d.ReaderID != "" && !ValidID(d.ReaderID)) || len(d.Secret) < 32 || strings.TrimSpace(d.Secret) != d.Secret {
 			return nil, errors.New("invalid generated device identity or secret")
 		}
 		if _, exists := next.Security.Keys[id]; exists {
@@ -191,7 +193,7 @@ func (c *Config) WithDevices(devices map[string]Device) (*Config, error) {
 			d.Scopes = &scopes
 		}
 		next.Devices[id] = d
-		next.Security.Keys[id] = Key{TenantID: d.TenantID, EquipmentID: d.EquipmentID, ReaderID: d.ReaderID, Subject: d.Subject, Secret: d.Secret, Roles: []string{"reader", "service"}, Scopes: d.EffectiveScopes()}
+		next.Security.Keys[id] = Key{State: c.KeyStates[id], ClientID: d.ClientID, TenantID: d.TenantID, EquipmentID: d.EquipmentID, ReaderID: d.ReaderID, Subject: d.Subject, Secret: d.Secret, Roles: []string{"reader", "service"}, Scopes: d.EffectiveScopes()}
 	}
 	secrets := map[string]string{}
 	for _, key := range next.Security.Keys {
@@ -209,6 +211,11 @@ func WriteDevices(path string, devices map[string]Device) error {
 	registry, err := ReadRegistry(path)
 	if err != nil {
 		return err
+	}
+	for id := range registry.Devices {
+		if _, exists := devices[id]; !exists {
+			delete(registry.KeyStates, id)
+		}
 	}
 	registry.Devices = devices
 	return WriteRegistry(path, registry)

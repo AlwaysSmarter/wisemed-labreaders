@@ -936,3 +936,18 @@ Existing JWTs retain their original expiry; reconnect to obtain new tokens.
 Authentication refresh remains enabled. Token-file/external token-endpoint issuers
 remain responsible for their own expiry. Admin sessions and upstream API JWTs
 are unchanged.
+
+### 2026-12-03 — supervised enrollment and key states
+
+Added POST /api/enrollment with dedicated HS256 JWT signed by tenant WiseMED API
+key, aud=wsm-enrollment, sub=reader_id, iat/exp <=5m, exact-body SHA256 binding.
+Unique signing tenant is inferred; duplicate equipment never rotates/reveals keys.
+Durably generates pending keys with reader/equipment/client identity and requested
+validated scopes. API keys shared across tenants are rejected as ambiguous.
+Registry key_states persists active/pending/inactive overrides; pending is only
+created by enrollment. Admin CLI key <equipment-or-key-id> activate/inactivate
+is tenant/session/CSRF gated, and lists color key state separately from online.
+Inactive revokes tenant connections/tickets; YAML disabled remains a hard override.
+Shared reader UI/backend handles registration and OS time sync with admin command
+fallback; neither operation is allowed over the remote API bridge. No production
+config, credentials or running deployment were changed. See admin-console.md.

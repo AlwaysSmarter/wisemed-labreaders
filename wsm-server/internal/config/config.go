@@ -50,6 +50,8 @@ type Security struct {
 	Keys               map[string]Key `yaml:"keys"`
 }
 type Key struct {
+	State       string   `yaml:"-"`
+	ClientID    string   `yaml:"client_id,omitempty"`
 	Subject     string   `yaml:"subject"`
 	ReaderID    string   `yaml:"reader_id"`
 	EquipmentID string   `yaml:"equipment_id"`
@@ -74,6 +76,7 @@ type Tenant struct {
 	WiseMed        WiseMed  `yaml:"wisemed"`
 }
 type Config struct {
+	KeyStates      map[string]string         `yaml:"-"`
 	ManagedTenants map[string]TenantSettings `yaml:"-"`
 	Browsers       map[string]Browser        `yaml:"-"`
 	Admin          Admin                     `yaml:"admin"`

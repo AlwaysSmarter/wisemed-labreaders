@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"wisemed-labreaders/readersv3/modules/ws"
+	"wisemed-labreaders/readersv3/shared/timesync"
 )
 
 type wssControl interface {
@@ -66,6 +67,30 @@ func (m *Module) handleWSS(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	var result interface{}
 	switch r.URL.Path {
+	case "/api/wss/time-sync":
+		if r.Method != "POST" {
+			w.WriteHeader(405)
+			return
+		}
+		result = timesync.Run(ctx)
+	case "/api/wss/register":
+		if r.Method != "POST" {
+			w.WriteHeader(405)
+			return
+		}
+		registrar, ok := c.(interface {
+			RegisterDevice(context.Context) (map[string]interface{}, error)
+		})
+		if !ok {
+			fail(errors.New("Înregistrare indisponibilă"))
+			return
+		}
+		var err error
+		result, err = registrar.RegisterDevice(ctx)
+		if err != nil {
+			fail(err)
+			return
+		}
 	case "/api/wss/status":
 		if r.Method != "GET" {
 			w.WriteHeader(405)

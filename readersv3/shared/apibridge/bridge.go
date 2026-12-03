@@ -60,7 +60,7 @@ func Invoke(ctx context.Context, handler http.Handler, p Principal, in Request) 
 		return out, errors.New("only data API routes are supported")
 	}
 	// Do not recursively bridge via the debug forwarding endpoint or create cookies.
-	if strings.HasPrefix(u.Path, "/api/wss/bridge") || u.Path == "/api/wss/open" || u.Path == "/api/wss/debug" || u.Path == "/api/session/login" || u.Path == "/api/session/logout" {
+	if strings.HasPrefix(u.Path, "/api/wss/bridge") || u.Path == "/api/wss/register" || u.Path == "/api/wss/time-sync" || u.Path == "/api/wss/open" || u.Path == "/api/wss/debug" || u.Path == "/api/session/login" || u.Path == "/api/session/logout" {
 		return out, errors.New("route not available through WSS")
 	}
 	method := strings.ToUpper(in.Method)
