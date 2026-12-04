@@ -18,7 +18,8 @@ test('AI settings keep server and WSM, hiding laboratory navigation and fields',
   const state={aiMode:true};
   const ctx=scope(['applyWiseMEDAIUI'],{state,window:{},els:{readerSettingsForm:{elements:{namedItem:node}},settingsSubmenu:{},navSublinks:links},barcodeNavButton:node,document:{getElementById:node,querySelectorAll:()=>[node('transport'),node('results')]}});
   ctx.applyWiseMEDAIUI();
-  for(const id of ['overview','orders','qc','daily-details','analyzer-pill','result-sync-pill','analyzer_name','analyzer_code','db_name','sqlite_path','transport','results'])assert.equal(node(id).hidden,true,id);
+  assert.equal(node('analyzer_code').hidden,false,'WSM installation identity must remain editable');
+  for(const id of ['overview','orders','qc','daily-details','analyzer-pill','result-sync-pill','analyzer_name','db_name','sqlite_path','transport','results'])assert.equal(node(id).hidden,true,id);
   assert.deepEqual(links.map(link=>link.hidden),[false,false,true,true,true,true,true]);
   assert.equal(node('wisemed-ai-dashboard-nav').hidden,false);
   assert.equal(node('reader-eyebrow').textContent,'UTILITAR');

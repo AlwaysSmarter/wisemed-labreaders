@@ -128,3 +128,27 @@ func TestAdminMultipleOriginsConfiguration(t *testing.T) {
 		})
 	}
 }
+
+func TestExplicitClientBindingsUniqueIncludingStaticAndInactiveKeys(t *testing.T) {
+	c := &Config{Tenants: map[string]Tenant{"a": {}, "b": {}}, Security: Security{Keys: map[string]Key{"static": {TenantID: "a", ClientID: "adi", Disabled: true}}}}
+	d := Device{TenantID: "a", EquipmentID: "30", ReaderID: "ecard", ClientID: "adi", Subject: "device", Secret: strings.Repeat("d", 40)}
+	if _, err := c.WithDevices(map[string]Device{"device": d}); err == nil {
+		t.Fatal("duplicate static client accepted")
+	}
+	d.TenantID = "b"
+	if _, err := c.WithDevices(map[string]Device{"device": d}); err != nil {
+		t.Fatal(err)
+	}
+	d.TenantID = "a"
+	d.ClientID = ""
+	other := d
+	other.EquipmentID = "31"
+	other.Subject = "other"
+	if _, err := c.WithDevices(map[string]Device{"device": d, "other": other}); err != nil {
+		t.Fatal("legacy unbound keys should load", err)
+	}
+	c.Security.Keys["other-static"] = Key{TenantID: "a", ClientID: "adi"}
+	if _, err := c.WithDevices(nil); err == nil {
+		t.Fatal("duplicate static keys accepted")
+	}
+}

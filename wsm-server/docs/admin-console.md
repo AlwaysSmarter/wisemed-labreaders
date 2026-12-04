@@ -64,11 +64,12 @@ ale acelui tenant: autentifică-te din nou, folosind API-ul WiseMED actualizat.
 | Comandă | Efect |
 | --- | --- |
 | `help` | Afișează comenzile disponibile. |
-| `add 1` | Înregistrează ID-ul de echipament 1 și generează cheia sa WSS. |
-| `add 1 horiba-yumizen-h500-reader-v3` | Înregistrează și restricționează cheia la ID-ul readerului indicat. |
+| `add 30 wisemed-pias-ecard wisemed-pias-ecard-adi` | Creează cheia pentru tipul eCard și clientul unic al stației Adi. |
+| `add 1 horiba-yumizen-h500-reader-v3` | Creează cheia; `reader_id` și `client_id` sunt ambele `horiba-yumizen-h500-reader-v3`. |
 | `list` | Afișează aparatele înregistrate prin consolă în tenant, inclusiv cele offline. |
 | `key 1` | Afișează cheia aparatului 1 pentru copiere în reader/utilitar. |
 | `edit 1 horiba-yumizen-h500-reader-v3` | Adaugă sau înlocuiește restricția reader-id, păstrând cheia. |
+| `edit 30 wisemed-pias-ecard wisemed-pias-ecard-adi` | Schimbă tipul și/sau clientul, păstrând cheia; clientul trebuie să fie unic. |
 | `edit 1 --remove-reader` | Elimină restricția reader-id; tenantul și equipment_id rămân obligatorii. |
 | `delete 1` | Șterge înregistrarea WSS și revocă cheia aparatului. |
 | `rights 1` | Afișează drepturile numerotate, cu explicații și bife. |
@@ -209,9 +210,19 @@ instanță WSM activă pentru acest fișier.
 ## Modificare și ștergere
 
 `equipment_id` este ID-ul echipamentului din WiseMED (de exemplu `1`). `reader_id`
-este identificatorul text trimis de aplicație, de exemplu
+este tipul aplicației, comun tuturor instalărilor ei, de exemplu
 `horiba-yumizen-h500-reader-v3`, vizibil în rezumatul readerului. Nu este un ID
-numeric de tip echipament din WiseMED. Restricția opțională verifică exact acest text.
+numeric de tip echipament din WiseMED. Restricția verifică exact acest text.
+
+Creare: `add <equipment-id> <reader-id> [client-id]`. Tipul este obligatoriu;
+client_id omis devine reader_id. Pentru mai multe instalări ale aceluiași tip,
+alegeți client_id distincte. Un client_id explicit poate avea o singură cheie
+în tenant, inclusiv chei pending/inactive și chei statice. API-ul de înregistrare
+automată aplică aceeași regulă, fără a înlocui sau dezvălui cheia existentă.
+Cheile vechi cu client_id gol se încarcă fără modificare; puteți fixa identitatea
+cu `edit <equipment-id> <reader-id> <client-id>`, fără regenerarea secretului.
+Dacă un registru conține deja client_id explicite duplicate, încărcarea este
+refuzată; corectați identitățile înainte de actualizare. Nu se redenumesc automat.
 
 Modificarea reader-id păstrează secretul, ID-ul cheii și subiectul JWT. Conexiunile
 acelui aparat sunt închise pentru reautentificare; celelalte echipamente rămân
@@ -221,7 +232,8 @@ aparatului, dar nu șterge aparatul sau configurația lui din WiseMED/reader.
 
 API-ul consolei folosește sesiunea admin, Origin și X-CSRF-Token:
 - `PATCH /admin/api/devices/{keyID}` cu `{"reader_id":"identificator-text"}`;
-  `{"reader_id":""}` elimină restricția. La PATCH este necesar cel puțin unul dintre câmpurile reader_id și scopes.
+  `{"reader_id":""}` elimină restricția. La PATCH este necesar cel puțin unul dintre câmpurile reader_id, client_id și scopes.
+  `{"client_id":"statia-adi"}` fixează identitatea clientului; valoarea goală nu este permisă.
 - `DELETE /admin/api/devices/{keyID}` șterge accesul WSS.
 
 Comenzile consolei primesc equipment_id și rezolvă keyID din lista tenantului.
@@ -418,7 +430,7 @@ pentru a repeta înregistrarea. Crearea manuală prin `add` rămâne activă imp
 
 ### Contract HTTP
 
-`POST /api/enrollment`, JSON: `reader_id`, `equipment_id`, `client_id` (opțional,
+`POST /api/enrollment` refuză cu 409 un equipment_id sau client_id deja înregistrat în tenant. JSON: `reader_id`, `equipment_id`, `client_id` (opțional,
 implicit reader_id), `scopes` (listă din catalogul de drepturi WSM).
 `Authorization: Bearer <JWT HS256>` semnat cu cheia API WiseMED a tenantului.
 JWT-ul dedicat are `aud=wsm-enrollment`, `sub=reader_id`, `iat`, `exp` (maximum
@@ -432,3 +444,23 @@ Răspuns 201: `device` (identitate și `key_state=pending`), `secret`,
 100 chei pending/tenant). Registrul se persistă înaintea răspunsului.
 Endpointul trebuie publicat prin HTTPS, ca WSS; proxy-ul trebuie să trimită
 și `/api/enrollment` către WSM. Clientul verifică TLS/CA și refuză redirecturile.
+
+### Filtre pentru loguri (istoric și live)
+
+Deschideți `logs` sau `logs live`, apoi completați filtrele din panou:
+ID echipament (exact), tip/protocol sau client_type/client_id (exact, fără
+sensibilitate la majuscule), nume (fragment din numele echipamentului, label,
+reader_id sau client_id) și IP sursă (exact IPv4/IPv6). Filtrele se combină cu AND.
+Schimbarea filtrului reîncarcă ziua și păstrează modul live; resetarea le elimină.
+Căutarea filtrată parcurge ziua în pagini limitate, inclusiv pagini fără rezultate,
+iar afișajul păstrează ultimul MiB. Live continuă prin cursor și urmărește schimbarea
+zilei UTC când nu a fost selectată explicit o zi.
+
+API: `GET /admin/api/logs?equipment_id=42&equipment_type=sysmex&name=lab&ip=192.0.2.1&cursor=0`.
+Aceleași restricții de sesiune și tenant se aplică înaintea filtrării.
+Logurile noi ale conexiunilor includ identitatea, numele/tipul declarat și IP-ul
+peer observat de server. Numele și protocolul sunt metadate descriptive din hello,
+nu identități de autorizare. Readerele actualizate le trimit din configurația locală.
+Fișierele vechi nu pot recupera retroactiv câmpurile absente. În spatele NAT/proxy,
+IP-ul poate fi cel al gateway-ului; antetele Forwarded/X-Forwarded-For nu sunt
+acceptate ca sursă de identitate. Nu sunt înregistrate tokenuri sau corpuri medicale.

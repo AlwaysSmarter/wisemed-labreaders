@@ -132,9 +132,10 @@ Din rădăcina repository-ului, cu Docker pornit:
 
 Scriptul construiește implicit `linux/amd64` (pentru EC2 x86_64, inclusiv de pe
 Mac M2), încarcă imaginea local și exportă arhiva în `wsm-server/dist/docker/`.
-Versiunea este data și ora UTC `YYYYMMDD-HHMMSS`, fără commit Git, aceeași în
-binar, tagul Docker și numele arhivei. Exemplu: `wisemed-wsm:20260924-143000` și
-`wisemed-wsm-20260924-143000.tar.gz`. Output-ul scriptului afișează valorile exacte.
+Versiunea este `YYYYMMDD-HHMMSS-NNNNNN`: data/ora UTC și un număr de build
+incrementat automat, fără commit Git, aceeași în
+binar, tagul Docker și numele arhivei. Exemplu: `wisemed-wsm:20261204-143000-000001` și
+`wisemed-wsm-20261204-143000-000001.tar.gz`. Output-ul scriptului afișează valorile exacte.
 Arhivele nu includ configurații sau chei.
 
 Opțional: `WSM_DOCKER_PLATFORM=linux/arm64`, `WSM_DOCKER_IMAGE=registry/nume`,
@@ -144,7 +145,14 @@ reușesc. Scriptul refuză suprascrierea unei arhive cu aceeași versiune.
 
 Pe server: `sudo docker load -i <arhiva.tar.gz>`, apoi folosiți tagul afișat în
 comanda docker run. Verificare: `docker run --rm <imagine:versiune> --version`.
-Versiunea se afișează și în logul de pornire. Comanda simplă `docker build` nu
+Versiunea se afișează și în logul de pornire și în footerul consolei `/admin/`,
+inclusiv înainte de login. Footerul folosește versiunea executabilului servit,
+cu răspunsuri `no-store`. Contorul se păstrează în `.wsm-build-version` din
+directorul de export (implicit `~/dockers` pentru `make-wsm-docker.sh`),
+cu blocare pentru builduri simultane; arhivele existente permit recuperarea
+contorului. Păstrați fișierul între generări. Un build eșuat consumă numărul rezervat.
+Scriptul necesită Python 3 și rulează pe macOS/Linux. `update-wsm.sh` acceptă
+atât noul format, cât și arhivele vechi fără număr de build. Comanda simplă `docker build` nu
 alege automat tagul/arhiva; folosiți scriptul pentru întregul flux.
 
 Actualizare automată pe EC2: [update-wsm.sh — instalare, verificare și rollback](docs/docker-update.md).

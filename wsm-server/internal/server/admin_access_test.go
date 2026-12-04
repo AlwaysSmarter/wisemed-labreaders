@@ -83,7 +83,7 @@ func TestAdminBrowserLifecycleAndOrigins(t *testing.T) {
 		t.Fatal("origin not removed")
 	}
 	// Device writes must preserve managed access and origins in the shared registry.
-	call("POST", "/admin/api/devices", `{"equipment_id":"42"}`, 201)
+	call("POST", "/admin/api/devices", `{"equipment_id":"42","reader_id":"test-reader"}`, 201)
 	registry, err := config.ReadRegistry(c.Security.DeviceKeysFile)
 	if err != nil {
 		t.Fatal(err)

@@ -198,12 +198,12 @@
                     <p class="settings-section-kicker">Identitate</p>
                     <h4>Reader si aplicatie locala</h4>
                   </div>
-                  <p class="small muted">Datele de baza dupa care identifici rapid instanta si locatia ei.</p>
+                  <p class="small muted">Reader ID identifică tipul aplicației. Codul analizorului identifică instalarea și este Client ID-ul WSM.</p>
                 </div>
                 <div class="settings-section-grid">
                   <div class="two-col">
                     <label class="reader-settings-field">
-                      <span>Reader ID</span>
+                      <span>Tip aplicație (Reader ID)</span>
                       <input name="reader_id" type="text">
                     </label>
                     <label class="reader-settings-field">
@@ -217,7 +217,7 @@
                       <input name="analyzer_name" type="text">
                     </label>
                     <label class="reader-settings-field">
-                      <span>Cod analizor</span>
+                      <span>Cod analizor / Client ID WSM</span>
                       <input name="analyzer_code" type="text">
                     </label>
                   </div>
@@ -1318,6 +1318,7 @@ RES_FCAT = rezultatul brut al analitului cu cod FCAT"></textarea>
       </div>
     </section>
   </div>
+  <script src="/godex-capabilities.js"></script>
   <script src="/wss-remote.js"></script>
   <script type="module" src="/app.js"></script>
 </body>

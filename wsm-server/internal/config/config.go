@@ -241,6 +241,9 @@ func (c *Config) Prepare(base string) error {
 		}
 		c.Tenants[id] = t
 	}
+	if err := validateClientKeys(c.Security.Keys); err != nil {
+		return err
+	}
 	seen := map[string]string{}
 	active := 0
 	for kid, k := range c.Security.Keys {

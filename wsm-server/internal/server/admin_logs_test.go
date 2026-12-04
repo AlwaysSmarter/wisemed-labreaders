@@ -61,3 +61,30 @@ func TestLogLoginRequiresMinusOne(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminLogFilters(t *testing.T) {
+	s, _ := adminFixture(t, `{"user_type":-1,"token":"LOGIN"}`)
+	store, err := logstore.New(t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	s.SetLogStore(store)
+	store.Write([]byte("tenant=a equipment_id=42 equipment_type=sysmex equipment_name=Lab remote_ip=192.0.2.1\ntenant=a equipment_id=43 equipment_type=sysmex equipment_name=Other remote_ip=192.0.2.2\ntenant=b equipment_id=42 equipment_type=sysmex equipment_name=PRIVATE remote_ip=192.0.2.1\n"))
+	cookie, _ := loginAdmin(t, s, "a")
+	w := adminCall(s, "GET", "/admin/api/logs?equipment_id=42&equipment_type=sysmex&name=lab&ip=192.0.2.1&cursor=0", "", cookie, "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "equipment_name=Lab") || strings.Contains(w.Body.String(), "Other") || strings.Contains(w.Body.String(), "PRIVATE") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
+func TestConnectionLogMetadata(t *testing.T) {
+	c := &Connection{ConnectionInfo: ConnectionInfo{TenantID: "a", ID: "conn", EquipmentID: "42", EquipmentType: "sysmex", EquipmentName: "Lab\nWest", RemoteIP: "192.0.2.1"}}
+	line := connectionLogFields(c)
+	if strings.Contains(line, "\n") {
+		t.Fatal("log injection", line)
+	}
+	if !(logstore.Filter{EquipmentID: "42", EquipmentType: "sysmex", Name: "Lab\nWest", IP: "192.0.2.1"}).Match(line) {
+		t.Fatal(line)
+	}
+}

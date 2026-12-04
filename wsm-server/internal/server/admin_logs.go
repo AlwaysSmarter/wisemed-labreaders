@@ -3,6 +3,8 @@ package server
 import (
 	"net/http"
 	"strconv"
+	"strings"
+	"wisemed-labreaders/serverlast/wsm-server/internal/logstore"
 )
 
 func (s *Server) adminLogDates(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +50,9 @@ func (s *Server) adminLogs(w http.ResponseWriter, r *http.Request) {
 	if previous := r.URL.Query().Get("cursor_date"); previous != "" && previous != day {
 		cursor = 0
 	}
-	page, err := s.logs.Read(day, cursor, sess.TenantID)
+	q := r.URL.Query()
+	filter := logstore.Filter{EquipmentID: strings.TrimSpace(q.Get("equipment_id")), EquipmentType: strings.TrimSpace(q.Get("equipment_type")), Name: strings.TrimSpace(q.Get("name")), IP: strings.TrimSpace(q.Get("ip"))}
+	page, err := s.logs.Read(day, cursor, sess.TenantID, filter)
 	if err != nil {
 		adminError(w, 400, "cannot read log; use a valid YYYY-MM-DD date")
 		return

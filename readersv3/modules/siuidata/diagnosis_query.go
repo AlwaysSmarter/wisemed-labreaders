@@ -147,10 +147,26 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 		args = append(args, f["code"])
 		where = append(where, fmt.Sprintf("n.code=ANY($%d::text[])", len(args)))
 	}
+	qAlternatives := []string{}
 	for _, q := range f["q"] {
-		args = append(args, likePattern(q))
-		where = append(where, fmt.Sprintf("(n.normalized LIKE $%d OR lower(n.code) LIKE $%d)", len(args), len(args)))
+		words := strings.Fields(q)
+		if len(words) > 8 {
+			failure(w, 400, "at most 8 search words per value")
+			return
+		}
+		required := []string{}
+		for _, word := range words {
+			args = append(args, likePattern(word))
+			required = append(required, fmt.Sprintf("(n.normalized LIKE $%d OR lower(n.code) LIKE $%d)", len(args), len(args)))
+		}
+		if len(required) > 0 {
+			qAlternatives = append(qAlternatives, "("+strings.Join(required, " AND ")+")")
+		}
 	}
+	if len(qAlternatives) > 0 {
+		where = append(where, "("+strings.Join(qAlternatives, " OR ")+")")
+	}
+
 	contextKey, column, self := "cim10Code", "cim10", "icd10"
 	if kind == "Cim10" {
 		contextKey, column, self = "icd10Code", "icd10", "cim10"
@@ -231,35 +247,26 @@ func diagnosisJSONRows(ctx context.Context, w http.ResponseWriter, db *pgxpool.P
 	listOutput(w, 200, result, total, meta)
 }
 
-// Reuses the existing CNAS graph. Absence of an explicit link means no result,
-// never a fallback to all medicines or a guessed therapeutic indication.
-func diagnosisMedicineClause(f queryFilters, args *[]any, where *[]string) error {
+// Build a small indexed restriction set once, then left-join it to medicines.
+// Medicines without any explicit diagnosis remain eligible, sorted last.
+func diagnosisMedicineClause(f queryFilters, args *[]any, where *[]string) (string, error) {
 	if len(f["icd10Code"])+len(f["cim10Code"]) == 0 {
 		if len(f["mappingStatus"])+len(f["minConfidence"])+len(f["relation"]) > 0 {
-			return fmt.Errorf("mapping options require icd10Code or cim10Code")
+			return "", fmt.Errorf("mapping options require icd10Code or cim10Code")
 		}
-		return nil
+		return "", nil
 	}
 	checks, e := diagnosisContextChecks(f, args)
 	if e != nil {
-		return e
+		return "", e
 	}
-	// Resolve the small explicit diagnosis→drug set first. Correlating the
-	// diagnosis lookup against every medicine scans tens of thousands of rows.
 	scoped := strings.ReplaceAll(checks, "(d.document->>'type')", "di.catalogue_type")
-	*where = append(*where, `(d.import_id,d.code) IN (
- SELECT dt.import_id,dt.drug_code FROM siui_data_drug_terms dt
- JOIN siui_data_imports di ON di.id=dt.import_id
- JOIN siui_data_diagnosis_nodes i ON i.kind='ICD10' AND i.code=COALESCE(dt.attributes->>'hgIcd10',dt.attributes->>'icd10')
- WHERE dt.import_id=ANY($1::uuid[]) AND (`+scoped+`)
- UNION
- SELECT d2.import_id,d2.code FROM siui_data_records ar
- JOIN siui_data_imports di ON di.id=ar.import_id
- JOIN siui_data_diagnosis_nodes i ON i.kind='ICD10' AND i.code=ar.attributes->>'icd10'
- JOIN siui_data_drugs d2 ON d2.import_id=ar.import_id AND d2.active_substance=siui_data_drug_fold(ar.attributes->>'activeSubstance')
- WHERE ar.import_id=ANY($1::uuid[]) AND ar.kind='ActSubstICD10' AND (`+scoped+`))`)
-
-	return nil
+	join := ` LEFT JOIN (SELECT de.import_id,de.drug_code,bool_or(i.code IS NOT NULL AND (` + scoped + `)) AS matched
+ FROM siui_data_drug_diagnoses de JOIN siui_data_imports di ON di.id=de.import_id
+ LEFT JOIN siui_data_diagnosis_nodes i ON i.kind='ICD10' AND i.code=de.icd10
+ WHERE de.import_id=ANY($1::uuid[]) GROUP BY de.import_id,de.drug_code) dx ON dx.import_id=d.import_id AND dx.drug_code=d.code`
+	*where = append(*where, "(dx.drug_code IS NULL OR dx.matched)")
+	return join, nil
 }
 
 func diagnosisContextChecks(f queryFilters, args *[]any) (string, error) {
@@ -286,10 +293,15 @@ func diagnosisFlatMedicineClause(f queryFilters, args *[]any, where *[]string, s
 	if e != nil {
 		return e
 	}
-	evidence := "COALESCE(t.attributes->>'hgIcd10',t.attributes->>'icd10')=i.code"
-	if simple {
-		evidence = "(" + evidence + " OR dg.value->'attributes'->>'icd10'=i.code)"
+	termCode := "COALESCE(NULLIF(t.attributes->>'hgIcd10',''),NULLIF(t.attributes->>'icd10',''))"
+	matches := func(code string) string {
+		return "(" + code + " IS NULL OR EXISTS(SELECT 1 FROM siui_data_diagnosis_nodes i WHERE i.kind='ICD10' AND (" + checks + ") AND i.code=" + code + "))"
 	}
-	*where = append(*where, "EXISTS(SELECT 1 FROM siui_data_diagnosis_nodes i WHERE i.kind='ICD10' AND ("+checks+") AND "+evidence+")")
+	predicate := matches(termCode)
+	if simple {
+		predicate += " AND " + matches("NULLIF(dg.value->'attributes'->>'icd10','')")
+	}
+	*where = append(*where, "(dx.drug_code IS NULL OR ("+predicate+"))")
+
 	return nil
 }

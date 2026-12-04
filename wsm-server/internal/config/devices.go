@@ -195,6 +195,9 @@ func (c *Config) WithDevices(devices map[string]Device) (*Config, error) {
 		next.Devices[id] = d
 		next.Security.Keys[id] = Key{State: c.KeyStates[id], ClientID: d.ClientID, TenantID: d.TenantID, EquipmentID: d.EquipmentID, ReaderID: d.ReaderID, Subject: d.Subject, Secret: d.Secret, Roles: []string{"reader", "service"}, Scopes: d.EffectiveScopes()}
 	}
+	if err := validateClientKeys(next.Security.Keys); err != nil {
+		return nil, err
+	}
 	secrets := map[string]string{}
 	for _, key := range next.Security.Keys {
 		if key.Secret == "" {
@@ -261,6 +264,26 @@ func WriteRegistry(path string, registry Registry) error {
 	if d, e := os.Open(dir); e == nil {
 		defer d.Close()
 		_ = d.Sync()
+	}
+	return nil
+}
+
+// Empty client bindings belong to legacy or multi-client issuer keys. Do not infer
+// their identity from reader_id: that field now denotes an application type.
+func validateClientKeys(keys map[string]Key) error {
+	seen := map[string]bool{}
+	for _, k := range keys {
+		if k.ClientID == "" {
+			continue
+		}
+		if !ValidID(k.ClientID) {
+			return errors.New("invalid key client_id")
+		}
+		id := k.TenantID + "\x00" + k.ClientID
+		if seen[id] {
+			return errors.New("duplicate client_id key in tenant")
+		}
+		seen[id] = true
 	}
 	return nil
 }

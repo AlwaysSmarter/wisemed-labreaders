@@ -108,3 +108,45 @@ Adminul WSM aprobă cu `key <equipment-id> activate` și poate revoca accesul cu
 `key <equipment-id> inactivate`. Cheile vechi nu sunt regenerate automat.
 Actualizați atât WSM cât și executabilele readerelor/utilitarelor; actualizarea
 containerului update-server singură nu instalează aceste funcții în aplicații.
+
+## Identități WSM comune tuturor readerelor și utilitarelor (2026-12-04)
+
+- `reader.id` din configurația aplicației devine `reader_id` în JWT, hello și
+  înregistrare: este tipul aplicației, de exemplu `siui-bridge` sau
+  `wisemed-pias-ecard`. Păstrați aceeași valoare pentru instalările aceluiași tip.
+- `reader.analyzer_code` din Identitate → Cod analizor devine client_id și
+  identifică instalarea în tenant. Dacă lipsește, se folosește reader.id.
+  Pentru o a doua instalare completați alt Cod analizor în Identitate înainte
+  de Înregistrează în WSM. Vechea setare modules.wisemed-ws.client_id este ignorată. Același client_id nu poate avea două chei explicite,
+  nici două conexiuni active. Regula include cheile pending/inactive.
+- `equipment_id` rămâne identitatea WiseMED, unică între conexiunile active.
+
+Exemplu pentru stația Adi:
+
+```yaml
+reader:
+  id: wisemed-pias-ecard
+  analyzer_code: wisemed-pias-ecard-adi
+```
+
+În consola centrală: `add 30 wisemed-pias-ecard wisemed-pias-ecard-adi`.
+Pentru cheia existentă: `edit 30 wisemed-pias-ecard wisemed-pias-ecard-adi`;
+secretul rămâne același. Schimbarea Codului analizorului necesită restart și trebuie reflectată în
+restricția cheii, altfel JWT este refuzat. Valorile operatorului nu sunt rescrise
+automat la actualizare. Dacă reader.id fusese personalizat pentru stație, reveniți
+la tipul aplicației și actualizați restricția reader_id a cheii corespunzător.
+
+Modulul comun `modules/ws` aplică aceleași identități tuturor aplicațiilor,
+inclusiv rolurilor service SIUI, în toate modurile de autentificare. Pentru
+`token_file` și `token_endpoint`, emitentul trebuie să includă aceleași valori
+reader_id/client_id/equipment_id ca aplicația. Lista din interfața WSM afișează
+separat tipul aplicației și clientul.
+
+Rutarea către `reader`/`readers` este către grupuri de tipuri și cere
+`route:broadcast`. Pentru o comandă individuală folosiți equipment_id sau
+connection_id; colectați separat răspunsurile când comanda are mai mulți destinatari.
+Topicurile `results:<reader_id>` și `logs:<reader_id>` sunt comune tipului;
+identificați stația prin metadatele sender_client_id/equipment_id.
+
+Actualizarea surselor necesită rebuild și distribuirea WSM și a aplicațiilor.
+Configurațiile, cheile și binarele instalate nu sunt schimbate automat.

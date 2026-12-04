@@ -10,7 +10,7 @@ import (
 const explorerSearchSchema = `
 CREATE OR REPLACE FUNCTION siui_data_catalogue_text(jsonb) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
- SELECT siui_data_drug_fold(jsonb_path_query_array($1,
+ SELECT public.siui_data_drug_fold(jsonb_path_query_array($1,
  'strict $.** ? (@.type() == "string" || @.type() == "number" || @.type() == "boolean")')::text)
 $$;
 CREATE INDEX IF NOT EXISTS siui_data_common_search ON siui_data_common_records

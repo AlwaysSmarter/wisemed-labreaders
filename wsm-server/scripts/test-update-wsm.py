@@ -10,7 +10,7 @@ import unittest
 SCRIPT = Path(__file__).resolve().parents[2] / 'update-wsm.sh'
 FAKE = r'''#!/usr/bin/env python3
 import sys,os,json,pathlib,gzip,shutil
-name=pathlib.Path(sys.argv[0]).name;a=sys.argv[1:];base=pathlib.Path(os.environ['TEST_DIR']);scenario=os.environ['SCENARIO']
+name=pathlib.Path(sys.argv[0]).name;a=sys.argv[1:];base=pathlib.Path(os.environ['TEST_DIR']);scenario=os.environ['SCENARIO'];version='20261204-143000-000042' if scenario=='numbered' else '20260924-160000'
 with (base/'calls').open('a') as f:f.write(json.dumps([name]+a)+'\n')
 p=base/'state.json';state=json.loads(p.read_text()) if p.exists() else {'wsm-server':{'running':True,'image':'old'}}
 def save():p.write_text(json.dumps(state))
@@ -20,8 +20,8 @@ if name=='git':
  if a[0]=='clone':
   (base/'ssh-command').write_text(os.environ['GIT_SSH_COMMAND'])
   d=pathlib.Path(a[-1]);d.mkdir();
-  with gzip.open(d/'wisemed-wsm-20260924-160000.tar.gz','wb') as f:f.write(b'fixture')
- elif 'ls-files' in a:sys.stdout.write('wisemed-wsm-20260924-160000.tar.gz\0')
+  with gzip.open(d/('wisemed-wsm-'+version+'.tar.gz'),'wb') as f:f.write(b'fixture')
+ elif 'ls-files' in a:sys.stdout.write('wisemed-wsm-'+version+'.tar.gz\0')
  sys.exit(0)
 if name=='curl':
  ok=state.get('wsm-server',{}).get('running',False)
@@ -41,7 +41,7 @@ if name=='docker':
    if 'Running' in field:print(str(state[n]['running']).lower())
    elif 'Image' in field:print('new' if scenario=='same' else state[n]['image'])
  elif a[0]=='run':
-  if '--version' in a:print('20260924-160000')
+  if '--version' in a:print(version)
   elif '-check-config' in a:sys.exit(1 if scenario=='invalid' else 0)
   elif '-d' in a:state[a[a.index('--name')+1]]={'running':True,'image':'new'};save()
  elif a[0]=='rename':state[a[2]]=state.pop(a[1]);save()
@@ -52,6 +52,12 @@ if name=='docker':
 '''
 
 class UpdateTests(unittest.TestCase):
+    def test_numbered_release(self):
+        result,state,calls=self.run_case("numbered")
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(state["wsm-server"],{"running":True,"image":"new"})
+        self.assertTrue(any("wisemed-wsm:20261204-143000-000042" in call for call in calls))
+
     def run_case(self, scenario):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td); bindir=p/'bin';bindir.mkdir()

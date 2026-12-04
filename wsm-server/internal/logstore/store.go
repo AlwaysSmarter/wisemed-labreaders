@@ -6,9 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -140,9 +143,57 @@ func visible(line, tenant string) bool {
 	return true
 }
 
-// Read uses byte cursors, bounds work per request and does not tail an open writer.
-// Negative cursor selects the most recent page; oversized lines are omitted.
-func (s *Store) Read(day string, cursor int64, tenant string) (Page, error) {
+// Filter combines equipment identity, descriptive metadata and peer IP with AND.
+type Filter struct{ EquipmentID, EquipmentType, Name, IP string }
+
+// Parse quoted logfmt values as a unit: labels may contain spaces or field-like text.
+var logFields = regexp.MustCompile(`(?:^|\s)([a-z_]+)=("(?:\\.|[^"\\])*"|[^\s]+)`)
+
+func (f Filter) Match(line string) bool {
+	if f == (Filter{}) {
+		return true
+	}
+	fields := map[string]string{}
+	for _, match := range logFields.FindAllStringSubmatch(line, -1) {
+		value := match[2]
+		if strings.HasPrefix(value, "\"") {
+			if decoded, err := strconv.Unquote(value); err == nil {
+				value = decoded
+			}
+		}
+		fields[match[1]] = value
+	}
+	equipment := fields["equipment_id"]
+	if equipment == "" {
+		equipment = fields["equipment"]
+	}
+	ip := fields["remote_ip"]
+	if ip == "" {
+		ip, _, _ = net.SplitHostPort(fields["peer"])
+	}
+	if f.EquipmentID != "" && equipment != f.EquipmentID {
+		return false
+	}
+	if f.IP != "" && ip != f.IP && !(net.ParseIP(ip) != nil && net.ParseIP(ip).Equal(net.ParseIP(f.IP))) {
+		return false
+	}
+	if f.EquipmentType != "" && !strings.EqualFold(fields["client_type"], f.EquipmentType) && !strings.EqualFold(fields["client_id"], f.EquipmentType) && !strings.EqualFold(fields["equipment_type"], f.EquipmentType) {
+		return false
+	}
+	if f.Name != "" {
+		found := false
+		for _, key := range []string{"equipment_name", "label", "reader_id", "client_id"} {
+			found = found || strings.Contains(strings.ToLower(fields[key]), strings.ToLower(f.Name))
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
+// Read uses bounded byte cursors; a negative cursor selects the most recent page.
+func (s *Store) Read(day string, cursor int64, tenant string, filters ...Filter) (Page, error) {
 	out := Page{Date: day, Today: s.Today(), Timezone: "UTC", Lines: []string{}}
 	if !validDate(day) || cursor < -1 {
 		return out, errors.New("invalid date or cursor")
@@ -209,7 +260,7 @@ func (s *Store) Read(day string, cursor int64, tenant string) (Page, error) {
 			partial = false
 			continue
 		}
-		if len(line) <= 64*1024 && visible(line, tenant) {
+		if len(line) <= 64*1024 && visible(line, tenant) && (len(filters) == 0 || filters[0].Match(line)) {
 			out.Lines = append(out.Lines, strings.TrimSuffix(line, "\n"))
 		}
 	}

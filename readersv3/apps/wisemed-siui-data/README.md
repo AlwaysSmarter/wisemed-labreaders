@@ -186,3 +186,5 @@ Nume suplimentare monitorizate: `NomenclatoareSpitale_YYYYMMDD.xml`, `Nomenclato
 ## Snapshot curent (schema v8)
 
 Se importă numai înregistrările valabile la data importului. Cele expirate, viitoare sau cu intervale inversate sunt excluse. Nomenclatoarele nu păstrează validFrom/validTo, coloane de valabilitate sau istoric de rânduri. La înlocuirea categoriei se șterg datele și proiecțiile versiunii precedente; istoricul versiunilor păstrează numai metadate. API-urile servesc direct snapshot-ul curent, fără atDate/includeInactive. Datele private de contracte ale clienților rămân un subsistem separat.
+
+Modulul **Mapare ICD10 ↔ CIM10** oferă propuneri locale/OpenAI, scoruri necalibrate, revizuire umană și audit. Căutările bidirecționale și filtrele de medicamente sunt documentate în [DIAGNOSIS-MAPPING.md](docs/DIAGNOSIS-MAPPING.md). Medicamentele fără asocieri de diagnostic rămân la finalul rezultatelor, cu celelalte filtre respectate.

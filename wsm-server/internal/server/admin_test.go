@@ -118,7 +118,7 @@ func TestAdminOriginCSRFSessionAndRate(t *testing.T) {
 			t.Fatalf("origin %q accepted", origin)
 		}
 	}
-	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42"}`, cookie, "wrong"); w.Code != 403 {
+	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42","reader_id":"local-reader"}`, cookie, "wrong"); w.Code != 403 {
 		t.Fatal("CSRF not checked")
 	}
 	if w := adminCall(s, "GET", "/admin/api/devices", "", nil, ""); w.Code != 401 {
@@ -137,7 +137,7 @@ func TestAdminOriginCSRFSessionAndRate(t *testing.T) {
 		s.admin.sessions[id] = v
 	}
 	s.admin.mu.Unlock()
-	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42"}`, cookie, csrf); w.Code != 401 {
+	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42","reader_id":"local-reader"}`, cookie, csrf); w.Code != 401 {
 		t.Fatal("expired session accepted")
 	}
 	cookie, _ = loginAdmin(t, s, "a")
@@ -165,7 +165,7 @@ func TestAdminDevicePersistenceRevealIsolationAndSocketRevocation(t *testing.T) 
 	s, c := adminFixture(t, `{"user_type":-1,"login_token":"TOKEN-PRIVATE"}`)
 	ca, csrfA := loginAdmin(t, s, "a")
 	cb, csrfB := loginAdmin(t, s, "b")
-	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42"}`, ca, csrfA)
+	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42","reader_id":"local-reader"}`, ca, csrfA)
 	if w.Code != 201 {
 		t.Fatal(w.Code, w.Body.String())
 	}
@@ -177,8 +177,8 @@ func TestAdminDevicePersistenceRevealIsolationAndSocketRevocation(t *testing.T) 
 		}
 		Secret string
 	}
-	if json.Unmarshal(w.Body.Bytes(), &created) != nil || len(created.Secret) < 32 || created.Device.ReaderID != "" {
-		t.Fatal("ID-only creation")
+	if json.Unmarshal(w.Body.Bytes(), &created) != nil || len(created.Secret) < 32 || created.Device.ReaderID != "local-reader" {
+		t.Fatal("reader type creation")
 	}
 	current := s.current()
 	key := current.Security.Keys[created.Device.KeyID]
@@ -213,7 +213,7 @@ func TestAdminDevicePersistenceRevealIsolationAndSocketRevocation(t *testing.T) 
 	if w := adminCall(s, "POST", "/admin/api/devices/key", `{"equipment_id":"a-key"}`, ca, csrfA); w.Code != 404 {
 		t.Fatal("master key revealed")
 	}
-	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42"}`, ca, csrfA); w.Code != 409 {
+	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42","reader_id":"local-reader"}`, ca, csrfA); w.Code != 409 {
 		t.Fatal("duplicate")
 	}
 	httpServer := httptest.NewTLSServer(s.routes())
@@ -259,7 +259,7 @@ func TestAdminDevicePersistenceRevealIsolationAndSocketRevocation(t *testing.T) 
 	if err != nil {
 		t.Fatal("issue ticket", err)
 	}
-	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"43"}`, ca, csrfA); w.Code != 201 {
+	if w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"43","reader_id":"local-reader","client_id":"second-reader"}`, ca, csrfA); w.Code != 201 {
 		t.Fatal("second create", w.Code, w.Body.String())
 	}
 	request := httptest.NewRequest("GET", "https://admin.example/ws", nil)
@@ -320,7 +320,7 @@ func TestAdminConcurrentCreatesRemainDurable(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			for retry := 0; retry < 30; retry++ {
-				w := adminCall(s, "POST", "/admin/api/devices", fmt.Sprintf(`{"equipment_id":"eq-%d"}`, i), cookie, csrf)
+				w := adminCall(s, "POST", "/admin/api/devices", fmt.Sprintf(`{"equipment_id":"eq-%d","reader_id":"test-reader","client_id":"client-%d"}`, i, i), cookie, csrf)
 				if w.Code == 201 {
 					return
 				}
@@ -347,7 +347,7 @@ func TestAdminPersistenceFailurePublishesNoKey(t *testing.T) {
 	c.Security.DeviceKeysFile = filepath.Join(blocker, "devices.yaml")
 	cookie, csrf := loginAdmin(t, s, "a")
 	before := len(s.current().Security.Keys)
-	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42"}`, cookie, csrf)
+	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42","reader_id":"local-reader"}`, cookie, csrf)
 	if w.Code != 500 || len(s.current().Security.Keys) != before || len(s.current().Devices) != 0 || strings.Contains(w.Body.String(), "secret") {
 		t.Fatalf("persistence failure leaked/published %d %s", w.Code, w.Body.String())
 	}
@@ -357,7 +357,7 @@ func TestAdminUpdateReaderBinding(t *testing.T) {
 	s, c := adminFixture(t, `{"user_type":-1,"login_token":"TOKEN-PRIVATE"}`)
 	ca, csrf := loginAdmin(t, s, "a")
 	cb, csrfB := loginAdmin(t, s, "b")
-	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42"}`, ca, csrf)
+	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"42","reader_id":"local-reader"}`, ca, csrf)
 	if w.Code != 201 {
 		t.Fatal(w.Code, w.Body.String())
 	}

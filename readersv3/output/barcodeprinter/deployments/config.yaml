@@ -22,6 +22,84 @@ modules:
         auth_password: admin
         auth_username: admin
         bcp_type: zebrazpl
+        ep_barcode__bcp_type: godexezpl
+        ep_barcode__othercfg_bc_widenarowr: "3.0"
+        ep_barcode__othercfg_label_gap: "3"
+        ep_barcode__othercfg_label_height: "25"
+        ep_barcode__othercfg_label_ox: "0"
+        ep_barcode__othercfg_label_oy: "0"
+        ep_barcode__othercfg_label_width: "50"
+        ep_barcode__othercfg_print_bcodeopt_b: "2"
+        ep_barcode__othercfg_print_bcodeopt_c: "N"
+        ep_barcode__othercfg_print_bcodeopt_cbm: F
+        ep_barcode__othercfg_print_bcodeopt_ccode: "000"
+        ep_barcode__othercfg_print_bcodeopt_cdm: "N"
+        ep_barcode__othercfg_print_bcodeopt_ce: "0"
+        ep_barcode__othercfg_print_bcodeopt_ctnwn: "3"
+        ep_barcode__othercfg_print_bcodeopt_d: "0"
+        ep_barcode__othercfg_print_bcodeopt_dma: "1"
+        ep_barcode__othercfg_print_bcodeopt_dme: ""
+        ep_barcode__othercfg_print_bcodeopt_dmf: "6"
+        ep_barcode__othercfg_print_bcodeopt_dmq: "200"
+        ep_barcode__othercfg_print_bcodeopt_e: "N"
+        ep_barcode__othercfg_print_bcodeopt_ec: Q
+        ep_barcode__othercfg_print_bcodeopt_f: "N"
+        ep_barcode__othercfg_print_bcodeopt_g: "N"
+        ep_barcode__othercfg_print_bcodeopt_gwc: "N"
+        ep_barcode__othercfg_print_bcodeopt_h: "70"
+        ep_barcode__othercfg_print_bcodeopt_m: "N"
+        ep_barcode__othercfg_print_bcodeopt_mv: "0"
+        ep_barcode__othercfg_print_bcodeopt_n: "1"
+        ep_barcode__othercfg_print_bcodeopt_nbw: "2"
+        ep_barcode__othercfg_print_bcodeopt_nmod: "0"
+        ep_barcode__othercfg_print_bcodeopt_o: "N"
+        ep_barcode__othercfg_print_bcodeopt_pct: "0"
+        ep_barcode__othercfg_print_bcodeopt_qm: "2"
+        ep_barcode__othercfg_print_bcodeopt_rc: "0"
+        ep_barcode__othercfg_print_bcodeopt_re: "0"
+        ep_barcode__othercfg_print_bcodeopt_rh: "10"
+        ep_barcode__othercfg_print_bcodeopt_s: "0"
+        ep_barcode__othercfg_print_bcodeopt_service: "000"
+        ep_barcode__othercfg_print_bcodeopt_sh: "1"
+        ep_barcode__othercfg_print_bcodeopt_sl: "0"
+        ep_barcode__othercfg_print_bcodeopt_sm: A
+        ep_barcode__othercfg_print_bcodeopt_ssc: A
+        ep_barcode__othercfg_print_bcodeopt_stc: B
+        ep_barcode__othercfg_print_bcodeopt_sw: "2"
+        ep_barcode__othercfg_print_bcodeopt_sym: "1"
+        ep_barcode__othercfg_print_bcodeopt_syn: "1"
+        ep_barcode__othercfg_print_bcodeopt_tr: "N"
+        ep_barcode__othercfg_print_bcodeopt_upsm: "2"
+        ep_barcode__othercfg_print_bcodeopt_w: "2"
+        ep_barcode__othercfg_print_bcodeopt_zip: "000000000"
+        ep_barcode__othercfg_print_bcodetxtf: D
+        ep_barcode__othercfg_print_bcodetxth: "6"
+        ep_barcode__othercfg_print_bcodetxto: "N"
+        ep_barcode__othercfg_print_bcodetxtw: "6"
+        ep_barcode__othercfg_print_bcodetxtx: "20"
+        ep_barcode__othercfg_print_bcodetxty: "40"
+        ep_barcode__othercfg_print_bcodex: "5"
+        ep_barcode__othercfg_print_bcodey: "5"
+        ep_barcode__othercfg_print_namef: B
+        ep_barcode__othercfg_print_nameh: "8"
+        ep_barcode__othercfg_print_nameo: "N"
+        ep_barcode__othercfg_print_namew: "6"
+        ep_barcode__othercfg_print_namex: "5"
+        ep_barcode__othercfg_print_namey: "17"
+        ep_barcode__othercfg_print_tubecode_boxc: B
+        ep_barcode__othercfg_print_tubecode_boxh: "3.8"
+        ep_barcode__othercfg_print_tubecode_boxr: "0"
+        ep_barcode__othercfg_print_tubecode_boxt: "1"
+        ep_barcode__othercfg_print_tubecode_boxw: "3.8"
+        ep_barcode__othercfg_print_tubecodef: B
+        ep_barcode__othercfg_print_tubecodeh: "6"
+        ep_barcode__othercfg_print_tubecodeo: "N"
+        ep_barcode__othercfg_print_tubecodew: "6"
+        ep_barcode__othercfg_print_tubecodex: "40"
+        ep_barcode__othercfg_print_tubecodey: "22"
+        ep_barcode__othercfg_printer_barcode: BC
+        ep_barcode__othercfg_printer_resolution: "200"
+        ep_barcode__othercfg_sel_printer: GODEX_DT2x
         ep_posta__pr_address_font_family: B
         ep_posta__pr_address_font_h: "38"
         ep_posta__pr_address_font_w: "28"
@@ -246,7 +324,7 @@ modules:
         cfg_wisemed_protocol: https
         cod_echipament: TGMURES1
         echipament_id: "159"
-        login_token: 1020-124608f947fd2fdb536162d07a531125
+        login_token: 1182-6607d779d62b147b112a04f389542086
         login_user_id: "1"
         nr_rackuri: "0"
         numar_serial_echipament: TGMURES1-001
@@ -256,9 +334,18 @@ modules:
         tip_de_echipament_id: "2"
         unitate_medicala_id: "19"
     wisemed-ws:
+        audience: wsm-server
+        auth_mode: device_key
+        ca_file: ""
         enabled: true
         heartbeat_ms: 15000
+        issuer: ""
+        key_id: ""
         reconnect_delay_ms: 5000
+        secret_file: ""
+        tenant_id: ""
+        token_file: ""
+        token_path: ""
         url: wss://wslocal.wisemed.eu/ws
 reader:
     analyzer_code: TGMURES1

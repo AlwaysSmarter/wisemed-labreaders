@@ -21,6 +21,7 @@ import (
 )
 
 type Server struct {
+	buildVersion     string
 	enrollmentMu     sync.Mutex
 	enrollmentWindow loginWindow
 	logs             *logstore.Store
@@ -154,7 +155,7 @@ func (s *Server) routes() http.Handler {
 				}
 			})
 		})
-		registerAdminUI(adminUI)
+		registerAdminUI(adminUI, s.buildVersion)
 	})
 	r.Get("/docmed-forms.js", s.controlAsset)
 	r.Get("/siui-invoice.js", s.controlAsset)
@@ -248,6 +249,10 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	conn := s.hub.NewConnection(ws, claims.TenantID, cfg.Server.SendQueueSize)
 	conn.Subject = claims.Subject
 	conn.EquipmentID = claims.EquipmentID
+	conn.ReaderID = claims.ReaderID
+	conn.ClientID = claims.ClientID
+	conn.ClientType = claims.Role
+	conn.Label = claims.Label
 	conn.RemoteIP, _, _ = net.SplitHostPort(r.RemoteAddr)
 	ctx, cancel := context.WithCancel(r.Context())
 	conn.cancel = cancel
@@ -297,7 +302,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 					reason = "hello_timeout"
 				}
 			}
-			log.Printf("ws disconnected tenant=%s connection=%s hello_completed=%t reason=%s", conn.TenantID, conn.ID, registered, reason)
+			log.Printf("ws disconnected %s hello_completed=%t reason=%s", connectionLogFields(conn), registered, reason)
 			return
 		}
 		now := time.Now()
@@ -327,22 +332,26 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		if !registered {
 			if msg.Type != "hello" {
 				s.gate.RUnlock()
-				log.Printf("ws rejected tenant=%s connection=%s reason=hello_required", conn.TenantID, conn.ID)
+				log.Printf("ws rejected %s reason=hello_required", connectionLogFields(conn))
 				policyClose(ws, "hello required")
 				return
 			}
 			hello, e := decodeHello(msg)
+			// Legacy control UI sends a fixed label; the single-use ticket owns identity.
+			if claims.ControlEquipmentID != "" && hello.ClientID == "control" {
+				hello.ClientID = claims.ClientID
+			}
 			if e != nil || validateHelloAgainstClaims(hello, claims) != nil {
 				s.gate.RUnlock()
-				log.Printf("ws rejected tenant=%s connection=%s reason=hello_identity_denied", conn.TenantID, conn.ID)
+				log.Printf("ws rejected %s reason=hello_identity_denied", connectionLogFields(conn))
 				policyClose(ws, "hello identity denied")
 				return
 			}
 			hello.Label = claims.Label
 			if !s.hub.Register(conn, hello) {
 				s.gate.RUnlock()
-				log.Printf("ws rejected tenant=%s connection=%s reason=identity_already_connected", conn.TenantID, conn.ID)
-				policyClose(ws, "reader identity already connected")
+				log.Printf("ws rejected %s reason=identity_already_connected", connectionLogFields(conn))
+				policyClose(ws, "client_id or equipment_id already connected")
 				return
 			}
 			registered = true
@@ -350,7 +359,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			s.hub.send(conn, Envelope{Type: "hello_ack", Payload: map[string]interface{}{"connection_id": conn.ID, "tenant_id": conn.TenantID, "equipment_id": conn.EquipmentID, "client_type": conn.ClientType, "client_id": conn.ClientID, "reader_id": conn.ReaderID, "subject": conn.Subject, "expires_at": claims.ExpiresAt.Time, "auth_refresh": true}})
 			s.hub.Broadcast(conn.TenantID, presence(conn, "connected"))
 			s.gate.RUnlock()
-			log.Printf("ws connected tenant=%s connection=%s role=%s", conn.TenantID, conn.ID, conn.ClientType)
+			log.Printf("ws connected %s", connectionLogFields(conn))
 			continue
 		}
 		s.hub.Touch(conn.ID)
@@ -377,6 +386,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if err := authorizeMessage(claims, msg); err != nil {
+			log.Printf("ws rejected %s reason=forbidden", connectionLogFields(conn))
 			s.hub.send(conn, errorReply(msg, "forbidden", err.Error()))
 			s.gate.RUnlock()
 			continue
@@ -468,6 +478,9 @@ func authorizeMessage(c *AuthClaims, m Envelope) error {
 		if !c.Has("route:" + m.Type) {
 			return denied
 		}
+		if t.Mode == "reader" && !c.Has("route:broadcast") {
+			return denied
+		}
 		if c.Role == "reader" {
 			if m.Type == "command" && asString(m.Payload["command"]) == "api.request" && c.Has("api:invoke") && (t.Mode == "connection" || t.Mode == "equipment" || t.Mode == "reader") {
 				id := t.ConnectionID
@@ -515,7 +528,7 @@ func authorizeMessage(c *AuthClaims, m Envelope) error {
 				return nil
 			}
 		case "reader":
-			if config.ValidID(t.ReaderID) {
+			if config.ValidID(t.ReaderID) && c.Has("route:broadcast") {
 				return nil
 			}
 		case "self":
@@ -588,6 +601,9 @@ func (s *Server) dispatch(c *Connection, claims *AuthClaims, m Envelope, cfg *co
 		deliver.Payload["sender_subject"] = claims.Subject
 		deliver.Payload["sender_scopes"] = claims.Scopes
 		n := s.hub.Route(deliver, c)
+		if n == 0 {
+			log.Printf("ws delivery %s reason=no_recipient type=%q", connectionLogFields(c), m.Type)
+		}
 		response.Type = "command_ack"
 		response.Payload = map[string]interface{}{"routed_type": m.Type, "recipients": n, "target": m.Target, "delivery": "queued"}
 	}
@@ -634,3 +650,11 @@ func decodeHello(m Envelope) (HelloPayload, error) {
 	e = json.Unmarshal(b, &h)
 	return h, e
 }
+
+// Metadata only: never include credentials, medical bodies or arbitrary parser errors.
+func connectionLogFields(c *Connection) string {
+	return fmt.Sprintf("tenant=%s connection=%s equipment_id=%q client_type=%q client_id=%q reader_id=%q label=%q remote_ip=%q equipment_type=%q equipment_name=%q", c.TenantID, c.ID, c.EquipmentID, c.ClientType, c.ClientID, c.ReaderID, c.Label, c.RemoteIP, c.EquipmentType, c.EquipmentName)
+}
+
+// SetBuildVersion sets immutable release metadata before starting the server.
+func (s *Server) SetBuildVersion(version string) { s.buildVersion = version }

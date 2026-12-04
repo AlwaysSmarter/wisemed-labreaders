@@ -592,3 +592,20 @@ trebuie să păstreze identitatea clientului și drepturile între reînnoiri. D
 abonările la topicuri confirmate anterior. `callAPI(..., {ecardEvents:false})`
 este destinat adaptoarelor care gestionează deja automat abonarea eCard (precum
 piasecard.js), pentru a evita două abonări independente pe aceeași conexiune.
+
+### Tipul aplicației și identitatea instalării
+
+`readerID` (`reader_id`) este tipul aplicației și poate apărea la mai multe stații.
+`clientID` este unic între conexiunile active din tenant; `equipmentID` identifică
+echipamentul WiseMED. Pentru toate instalările unui tip:
+
+```javascript
+const bridges = (await objWSM.listClients())
+  .filter(client => client.readerID === 'siui-bridge');
+```
+
+`getClientsByType` își păstrează filtrul după rolul/tipul de transport `client_type`;
+folosiți filtrul readerID de mai sus pentru orice aplicație. `callAPI` primește o
+instalare selectată sau un array explicit pentru fan-out. Comenzile brute cu
+target `reader`/`readers` ajung la toate instalările tipurilor și necesită
+`route:broadcast`; pentru 1:1 folosiți equipment_id sau connection_id.

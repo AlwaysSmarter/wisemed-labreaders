@@ -75,12 +75,13 @@
               <h4>/barcode/print</h4>
               <p class="endpoint-note">Etichete barcode legacy, cu imprimanta si layout separat.</p>
               <div class="grid compact-grid">
-                <label>Printer type<input name="ep_barcode_legacy__bcp_type" value="zebrazpl"></label>
+                <label>Printer type<select name="ep_barcode_legacy__bcp_type"><option value="zebrazpl">Zebra ZPL</option><option value="godexezpl">GODEX DT2 / DT2x (EZPL)</option></select></label>
                 <label>Selected printer<select data-printer-select name="ep_barcode_legacy__othercfg_sel_printer"></select></label>
                 <label>Printer resolution (dpi)<input name="ep_barcode_legacy__othercfg_printer_resolution" type="number" value="200"></label>
-                <label>Barcode type<input name="ep_barcode_legacy__othercfg_printer_barcode" value="B3"></label>
+                <label>Barcode type<select name="ep_barcode_legacy__othercfg_printer_barcode"><option value="B3">Code 39</option><option value="B0">Aztec Barcode</option><option value="B1">Code 11</option><option value="B2">Interleaved 2 of 5</option><option value="B4">Code 49</option><option value="B5">Planet Code</option><option value="B7">PDF417</option><option value="B8">EAN-8</option><option value="B9">UPC-E8</option><option value="BA">Code 93</option><option value="BB">CODABLOCK</option><option value="BC">Code 128</option><option value="BD">UPS MaxiCode</option><option value="BE">EAN-13</option><option value="BF">MicroPDF417</option><option value="BI">Industrial 2 of 5</option><option value="BJ">Standard 2 of 5</option><option value="BK">ANSI Codabar</option><option value="BL">LOGMARS</option><option value="BM">MSI</option><option value="BO">Aztec 2</option><option value="BP">Plessey</option><option value="BQ">QR Code</option><option value="BR">GS1 Databar</option><option value="BS">UPC/EAN Extensions</option><option value="BT">TLC39</option><option value="BU">UPC-A</option><option value="BX">Data Matrix</option><option value="BZ">Postal Code</option></select></label>
                 <label>Label width (mm)<input name="ep_barcode_legacy__othercfg_label_width" value="50"></label>
                 <label>Label height (mm)<input name="ep_barcode_legacy__othercfg_label_height" value="25"></label>
+                <label>GODEX label gap (mm)<input name="ep_barcode_legacy__othercfg_label_gap" value="3"></label>
                 <label>Barcode X (mm)<input name="ep_barcode_legacy__othercfg_print_bcodex" value="5"></label>
                 <label>Barcode Y (mm)<input name="ep_barcode_legacy__othercfg_print_bcodey" value="5"></label>
                 <label>Barcode width<input name="ep_barcode_legacy__othercfg_print_bcodeopt_w" value="2"></label>
@@ -124,12 +125,13 @@
               <h4>/api/barcode/print</h4>
               <p class="endpoint-note">Etichete barcode JSON/API, cu setari independente de legacy.</p>
               <div class="grid compact-grid">
-                <label>Printer type<input name="ep_barcode_api__bcp_type" value="zebrazpl"></label>
+                <label>Printer type<select name="ep_barcode_api__bcp_type"><option value="zebrazpl">Zebra ZPL</option><option value="godexezpl">GODEX DT2 / DT2x (EZPL)</option></select></label>
                 <label>Selected printer<select data-printer-select name="ep_barcode_api__othercfg_sel_printer"></select></label>
                 <label>Printer resolution (dpi)<input name="ep_barcode_api__othercfg_printer_resolution" type="number" value="200"></label>
-                <label>Barcode type<input name="ep_barcode_api__othercfg_printer_barcode" value="B3"></label>
+                <label>Barcode type<select name="ep_barcode_api__othercfg_printer_barcode"><option value="B3">Code 39</option><option value="B0">Aztec Barcode</option><option value="B1">Code 11</option><option value="B2">Interleaved 2 of 5</option><option value="B4">Code 49</option><option value="B5">Planet Code</option><option value="B7">PDF417</option><option value="B8">EAN-8</option><option value="B9">UPC-E8</option><option value="BA">Code 93</option><option value="BB">CODABLOCK</option><option value="BC">Code 128</option><option value="BD">UPS MaxiCode</option><option value="BE">EAN-13</option><option value="BF">MicroPDF417</option><option value="BI">Industrial 2 of 5</option><option value="BJ">Standard 2 of 5</option><option value="BK">ANSI Codabar</option><option value="BL">LOGMARS</option><option value="BM">MSI</option><option value="BO">Aztec 2</option><option value="BP">Plessey</option><option value="BQ">QR Code</option><option value="BR">GS1 Databar</option><option value="BS">UPC/EAN Extensions</option><option value="BT">TLC39</option><option value="BU">UPC-A</option><option value="BX">Data Matrix</option><option value="BZ">Postal Code</option></select></label>
                 <label>Label width (mm)<input name="ep_barcode_api__othercfg_label_width" value="50"></label>
                 <label>Label height (mm)<input name="ep_barcode_api__othercfg_label_height" value="25"></label>
+                <label>GODEX label gap (mm)<input name="ep_barcode_api__othercfg_label_gap" value="3"></label>
                 <label>Barcode X (mm)<input name="ep_barcode_api__othercfg_print_bcodex" value="5"></label>
                 <label>Barcode Y (mm)<input name="ep_barcode_api__othercfg_print_bcodey" value="5"></label>
                 <label>Barcode width<input name="ep_barcode_api__othercfg_print_bcodeopt_w" value="2"></label>
@@ -266,6 +268,7 @@
     </main>
   </section>
 
+  <script src="/godex-capabilities.js"></script>
   <script src="/barcode/app.js"></script>
 </body>
 </html>

@@ -141,7 +141,7 @@ func TestProductionWSSReaderAPIAndReconnect(t *testing.T) {
 	port := probe.Addr().(*net.TCPAddr).Port
 	probe.Close()
 	scopes := []string{"route:reply", "route:event", "route:command", "devices:debug", "connections:read", "server:status", "api:invoke", "api:admin"}
-	cfg := &config.Config{Server: config.Server{Address: "127.0.0.1", Port: port, TLS: config.TLS{CertFile: certPath, KeyFile: keyPath}, MaxMessageBytes: 8 * 1024 * 1024}, Tenants: map[string]config.Tenant{"clinic": {Issuer: "issuer"}}, Security: config.Security{Keys: map[string]config.Key{"device": {TenantID: "clinic", SecretEnv: "DEVICE_KEY", Roles: []string{"reader"}, Scopes: scopes, ReaderID: "reader-one", EquipmentID: "42", Subject: "reader-one"}, "browser": {TenantID: "clinic", SecretEnv: "BROWSER_KEY", Roles: []string{"browser"}, Scopes: scopes}}}}
+	cfg := &config.Config{Server: config.Server{Address: "127.0.0.1", Port: port, TLS: config.TLS{CertFile: certPath, KeyFile: keyPath}, MaxMessageBytes: 8 * 1024 * 1024}, Tenants: map[string]config.Tenant{"clinic": {Issuer: "issuer"}}, Security: config.Security{Keys: map[string]config.Key{"device": {TenantID: "clinic", SecretEnv: "DEVICE_KEY", Roles: []string{"reader"}, Scopes: scopes, ReaderID: "reader-one", ClientID: "reader-station-one", EquipmentID: "42", Subject: "reader-one"}, "browser": {TenantID: "clinic", SecretEnv: "BROWSER_KEY", Roles: []string{"browser"}, Scopes: scopes}}}}
 	if e = cfg.Prepare(dir); e != nil {
 		t.Fatal(e)
 	}
@@ -173,7 +173,7 @@ func TestProductionWSSReaderAPIAndReconnect(t *testing.T) {
 		return r.StatusCode == 200
 	})
 	api := &api{secret: secret}
-	rt := &runtime{dir: dir, mux: http.NewServeMux(), services: map[string]interface{}{"wisemed-api": api}, settings: map[string]interface{}{"enabled": true, "url": "wss" + strings.TrimPrefix(base, "https") + "/ws", "key_id": "device", "tenant_id": "clinic", "issuer": "issuer", "ca_file": certPath, "scopes": strings.Join(scopes, ",")}}
+	rt := &runtime{dir: dir, mux: http.NewServeMux(), services: map[string]interface{}{"wisemed-api": api, "reader-config": map[string]interface{}{"analyzer_code": "reader-station-one"}}, settings: map[string]interface{}{"enabled": true, "url": "wss" + strings.TrimPrefix(base, "https") + "/ws", "key_id": "device", "client_id": "obsolete-override", "tenant_id": "clinic", "issuer": "issuer", "ca_file": certPath, "scopes": strings.Join(scopes, ",")}}
 	var mutations atomic.Int32
 	rt.mux.HandleFunc("/api/example", func(w http.ResponseWriter, r *http.Request) {
 		p, ok := apibridge.PrincipalFrom(r.Context())
@@ -202,7 +202,7 @@ func TestProductionWSSReaderAPIAndReconnect(t *testing.T) {
 		}
 	})
 	eventually(t, 3*time.Second, module.Connected)
-	if !api.initialized.Load() || module.Status()["equipment_id"] != "42" {
+	if !api.initialized.Load() || module.Status()["equipment_id"] != "42" || module.Status()["reader_id"] != "reader-one" || module.Status()["client_id"] != "reader-station-one" {
 		t.Fatal("API before WSS identity missing")
 	}
 	now := time.Now()

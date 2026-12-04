@@ -727,3 +727,12 @@ with cfg_wisemed_key, uses initialized echipament_id and client_id fallback to
 runtime ReaderID, saves returned pending device_key credentials write-only, and
 requires WSM admin activation. Remote WSS API delegation excludes both operations.
 Existing credentials/runtime configs are preserved; deployed apps require rebuild.
+
+## WSM identity sources (2026-12-04)
+
+Use the existing Identity fields for all readers/utilities: reader.id is the
+application type (WSM reader_id); reader.analyzer_code is the installation
+identity (WSM client_id, fallback reader.id only when empty). WSM settings show
+both read-only; obsolete modules.wisemed-ws.client_id must not override Identity.
+Keep analyzer_code visible in utility identity settings. Changes require restart
+and matching server key bindings, without automatic secret regeneration.

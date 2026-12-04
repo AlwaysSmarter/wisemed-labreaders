@@ -61,12 +61,12 @@ function parseCommand(input){
   return {command,numbers:[...new Set(args.map(Number))]};
  }
  if(command==='edit'){
-  if(args.length!==2||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(args[0])||(args[1]!=='--remove-reader'&&!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(args[1])))throw new Error('Format: edit <equipment-id> <reader-id> sau edit <equipment-id> --remove-reader.');
-  return {command,equipment_id:args[0],reader_id:args[1]==='--remove-reader'?'':args[1]};
+  if((args.length!==2&&args.length!==3)||(args[2]&&!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(args[2]))||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(args[0])||(args[1]!=='--remove-reader'&&!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(args[1])))throw new Error('Format: edit <equipment-id> <reader-id> [client-id] sau edit <equipment-id> --remove-reader.');
+  return {command,equipment_id:args[0],reader_id:args[1]==='--remove-reader'?'':args[1],...(args[2]?{client_id:args[2]}:{})};
  }
  if(command==='add'){
-  if(args.length<1||args.length>2||args.some(value=>!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(value)))throw new Error('Format: add <equipment-id> [reader-id]. ID-uri: litere, cifre, punct, _, : sau -; maximum 128 caractere.');
-  return {command,equipment_id:args[0],...(args[1]?{reader_id:args[1]}:{})};
+  if(args.length<2||args.length>3||args.some(value=>!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(value)))throw new Error('Format: add <equipment-id> <reader-id> [client-id]. ID-uri: litere, cifre, punct, _, : sau -; maximum 128 caractere.');
+  return {command,equipment_id:args[0],reader_id:args[1],client_id:args[2]||args[1]};
  }
  if(args.length)throw new Error('Această comandă nu primește argumente. Folosește help.');
  return {command};
@@ -98,7 +98,33 @@ function appendOutput(doc,host,text){
  const row=doc.createElement('pre');row.textContent=String(text);host.append(row);
  while(host.children.length>100)host.firstElementChild.remove();host.scrollTop=host.scrollHeight;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={parseCommand,appendOutput,permissionInfo,CommandHistory,historyKey};return;}
+// Keep log values as text nodes, including untrusted equipment names and markup.
+function appendLogLines(doc,host,lines){
+ const tokens=/^\d{4}[/-]\d{2}[/-]\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?|\b[a-z_]+=(?:"(?:\\.|[^"\\])*"|[^\s]+)|\b(?:rejected|disconnected|connected|ERROR|WARN|WARNING|FATAL)\b/g;
+ for(const line of lines){
+  const row=doc.createElement('span');row.className='log-line';
+  const text=String(line);let offset=0;
+  for(const match of text.matchAll(tokens)){
+   row.append(doc.createTextNode(text.slice(offset,match.index)));
+   const token=doc.createElement('span'),value=match[0],key=value.split('=',1)[0];
+   let kind='';
+   if(/^\d{4}[/-]/.test(value))kind='time';
+   else if(['remote_ip','peer','sender_ip','ip'].includes(key))kind='ip';
+   else if(['equipment_id','equipment','reader_id','client_id','connection','connection_id','tenant'].includes(key))kind='identity';
+   else if(['equipment_name','equipment_type','label','client_type','role'].includes(key))kind='metadata';
+   else if(key==='reason'||/^(rejected|ERROR|FATAL)$/.test(value))kind='error';
+   else if(/^(disconnected|WARN|WARNING)$/.test(value))kind='warning';
+   else if(value==='connected')kind='success';
+   token.className=kind?'log-'+kind:'log-field';token.textContent=value;row.append(token);
+   offset=match.index+value.length;
+  }
+  row.append(doc.createTextNode(text.slice(offset)+'\n'));host.append(row);
+ }
+ let size=host.textContent.length;
+ while(size>1024*1024&&host.firstChild){size-=host.firstChild.textContent.length;host.firstChild.remove();}
+ host.scrollTop=host.scrollHeight;
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={parseCommand,appendOutput,appendLogLines,permissionInfo,CommandHistory,historyKey};return;}
 const doc=root.document,$=id=>doc.getElementById(id);let csrf='',session=null,busy=false,rightsDraft=null,commandHistory=null;
 const logsState={generation:0,timer:null,controller:null,live:false,cursor:-1,cursorDate:'',date:'',timezone:'UTC'};
 const subscriptions=new Set();let messageStream=null;
@@ -177,14 +203,14 @@ async function readLogPage(){
  const controller=new AbortController();logsState.controller=controller;
  const query=new URLSearchParams({cursor:String(logsState.cursor),cursor_date:logsState.cursorDate});
  if(logsState.date)query.set('date',logsState.date);
+ for(const [key,value] of Object.entries(logsState.filters||{})){if(value)query.set(key,value);}
  try{
   const page=await api('logs?'+query,'GET',undefined,controller.signal);
   if(generation!==logsState.generation)return;
   if(logsState.cursorDate!==page.date)$('log-content').textContent='';
   logsState.cursor=page.cursor;logsState.cursorDate=page.date;
   if($('log-date').value!==page.date)fillLogDates(Array.from($('log-date').options).map(o=>o.value),page.date);
-  const text=page.lines.join('\n');
-  if(text){const content=$('log-content');content.textContent=(content.textContent+(content.textContent?'\n':'')+text).slice(-1024*1024);content.scrollTop=content.scrollHeight;}
+  if(page.lines.length)appendLogLines(doc,$('log-content'),page.lines);
   $('log-state').textContent=`${logsState.live?'Live · actualizare la 1s':'Instantaneu'} · ${page.date} · ${page.timezone}`;
   if(page.more||logsState.live)logsState.timer=setTimeout(()=>readLogPage(),page.more?0:1000);
  }catch(error){
@@ -194,8 +220,9 @@ async function readLogPage(){
 }
 async function openLogs(date='',live=false){
  stopLogs();const generation=logsState.generation;
+ logsState.filters=Object.fromEntries(Object.entries({equipment_id:'log-equipment-id',equipment_type:'log-equipment-type',name:'log-name',ip:'log-ip'}).map(([key,id])=>[key,$(id).value.trim()]));
  const data=await api('logs/dates');if(generation!==logsState.generation)return;
- logsState.date=date;logsState.live=live;logsState.cursor=-1;logsState.cursorDate='';
+ logsState.date=date;logsState.live=live;logsState.cursor=Object.values(logsState.filters).some(Boolean)?0:-1;logsState.cursorDate='';
  fillLogDates(data.dates,date||data.today);
  $('logs-panel').hidden=false;$('log-content').textContent='';$('log-live').textContent=live?'Oprește live':'În timp real';
  await readLogPage();
@@ -236,7 +263,7 @@ async function run(command){
  }
  if(parsed.command==='help'){
   output('clients [list] — conexiuni active\nkick <connection-id> — închide conexiunea\nreconnect <connection-id> — ws.reconnect pentru readere/utilitare\nmessage <connection-id> <text> — debug.message\nmessages list — tipuri și topicuri disponibile\nmessages subscriptions — abonamente curente\nmessages subscribe <filtru> [filtru ...] — pornește feed live\nmessages unsubscribe <filtru> [filtru ...] — elimină abonamente (all = toate)\nmessages clear — curăță feed-ul\nFiltre: all, command, reply, event, presence, topic:<nume>.');
-  output('logs [YYYY-MM-DD]              Loguri pentru ziua selectată (implicit azi UTC)\nlogs live [YYYY-MM-DD]         Urmărire în timp real\nlogs stop / logs dates        Oprește urmărirea / listează zilele\n\ntenant                         Setări tenant și cheie API mascată\ntenant edit                    Formular modificare issuer/API/cheie\norigin add/delete <https://origine>  Adaugă/șterge origine permisă\nbrowsers / browser list         Chei browser/backend (inclusiv YAML)\nbrowser add <key-id> <origine>  Generează cheia și permite originea\nbrowser edit <key-id> <origine> Modifică originea; păstrează cheia\nbrowser key <key-id>            Afișează separat cheia pentru PHP\nbrowser rotate <key-id>         Generează altă cheie și revocă accesul vechi\nbrowser rights <key-id>         Editează drepturile cu toggle/save\nbrowser delete <key-id>         Revocă cheia generată\n\ndevices / list                  Lista echipamentelor și starea online\nkey <ID> activate/inactivate    Activează/dezactivează cheia (equipment-id sau key-id)\nkey <equipment-id>              Afișează cheia echipamentului\nadd <equipment-id> [reader-id]   Creează cheia unui echipament (reader + service)\nedit <equipment-id> <reader-id>  Adaugă sau schimbă restricția reader-id\nedit <equipment-id> --remove-reader  Elimină restricția reader-id\ndelete <equipment-id>            Șterge accesul WSS și revocă cheia\nrights <equipment-id>            Afișează și editează drepturile\ntoggle <număr> [număr ...]       Bifează/debifează drepturile din lista rights\ninfo <număr> [număr ...]         Explicații și exemple pentru drepturile din lista rights\nsave / cancel                   Aplică / abandonează selecția drepturilor\nhistory                         Afișează istoricul comenzilor (↑/↓ pentru navigare)\nclear                           Curăță afișajul; păstrează istoricul comenzilor\nlogout                          Închide sesiunea\n\nEquipment ID = ID-ul echipamentului din WiseMED. Reader ID este opțional; completează-l numai dacă știi ID-ul intern exact al aplicației. Nu sunt acceptate comenzi de sistem.');return;
+  output('logs [YYYY-MM-DD]              Loguri pentru ziua selectată (implicit azi UTC)\nlogs live [YYYY-MM-DD]         Urmărire în timp real\nlogs stop / logs dates        Oprește urmărirea / listează zilele\n\ntenant                         Setări tenant și cheie API mascată\ntenant edit                    Formular modificare issuer/API/cheie\norigin add/delete <https://origine>  Adaugă/șterge origine permisă\nbrowsers / browser list         Chei browser/backend (inclusiv YAML)\nbrowser add <key-id> <origine>  Generează cheia și permite originea\nbrowser edit <key-id> <origine> Modifică originea; păstrează cheia\nbrowser key <key-id>            Afișează separat cheia pentru PHP\nbrowser rotate <key-id>         Generează altă cheie și revocă accesul vechi\nbrowser rights <key-id>         Editează drepturile cu toggle/save\nbrowser delete <key-id>         Revocă cheia generată\n\ndevices / list                  Lista echipamentelor și starea online\nkey <ID> activate/inactivate    Activează/dezactivează cheia (equipment-id sau key-id)\nkey <equipment-id>              Afișează cheia echipamentului\nadd <equipment-id> <reader-id> [client-id]   Creează cheia unui echipament (reader + service)\nedit <equipment-id> <reader-id> [client-id]  Adaugă sau schimbă restricția reader-id\nedit <equipment-id> --remove-reader  Elimină restricția reader-id\ndelete <equipment-id>            Șterge accesul WSS și revocă cheia\nrights <equipment-id>            Afișează și editează drepturile\ntoggle <număr> [număr ...]       Bifează/debifează drepturile din lista rights\ninfo <număr> [număr ...]         Explicații și exemple pentru drepturile din lista rights\nsave / cancel                   Aplică / abandonează selecția drepturilor\nhistory                         Afișează istoricul comenzilor (↑/↓ pentru navigare)\nclear                           Curăță afișajul; păstrează istoricul comenzilor\nlogout                          Închide sesiunea\n\nEquipment ID = ID-ul echipamentului din WiseMED. Reader ID = tipul aplicației. Client ID = identificator unic în tenant, implicit Reader ID; folosește un Client ID distinct pentru fiecare instalare. Nu sunt acceptate comenzi de sistem.');return;
  }
  if(parsed.command==='tenant'){
   const data=await api('tenant');
@@ -308,18 +335,18 @@ async function run(command){
  if(['edit','delete'].includes(parsed.command)){
   const listed=await api('devices');const device=(listed.devices||[]).find(item=>item.equipment_id===parsed.equipment_id);
   if(!device)throw new Error('Echipament neînregistrat în această instanță.');
-  await api('devices/'+encodeURIComponent(device.key_id),parsed.command==='edit'?'PATCH':'DELETE',parsed.command==='edit'?{reader_id:parsed.reader_id}:{});
+  await api('devices/'+encodeURIComponent(device.key_id),parsed.command==='edit'?'PATCH':'DELETE',parsed.command==='edit'?{reader_id:parsed.reader_id,...(parsed.client_id?{client_id:parsed.client_id}:{})}:{});
   if(rightsDraft?.key_id===device.key_id)rightsDraft=null;
-  output(parsed.command==='delete'?`Acces WSS șters pentru ${parsed.equipment_id}; cheia a fost revocată. Echipamentul din WiseMED nu este șters.`:`Echipament ${parsed.equipment_id} actualizat: reader-id ${parsed.reader_id||'neimpus'}. Cheia rămâne aceeași; conexiunea echipamentului se reautentifică.`);return;
+  output(parsed.command==='delete'?`Acces WSS șters pentru ${parsed.equipment_id}; cheia a fost revocată. Echipamentul din WiseMED nu este șters.`:`Echipament ${parsed.equipment_id} actualizat: reader-id ${parsed.reader_id||'neimpus'}, client-id ${parsed.client_id||device.client_id||'neimpus (cheie veche)'}. Cheia rămâne aceeași; conexiunea echipamentului se reautentifică.`);return;
  }
  const reveal=parsed.command==='key';
- const data=await api(reveal?'devices/key':'devices','POST',{equipment_id:parsed.equipment_id,...(parsed.reader_id?{reader_id:parsed.reader_id}:{})});
+ const data=await api(reveal?'devices/key':'devices','POST',{equipment_id:parsed.equipment_id,...(parsed.reader_id?{reader_id:parsed.reader_id,...(parsed.client_id?{client_id:parsed.client_id}:{})}:{})});
  if(!data.device||typeof data.secret!=='string'||!data.secret)throw new Error('Răspuns de provisionare incomplet. Verifică lista devices înainte de reîncercare.');
  const device=data.device;
  output(`${reveal?'Cheie solicitată pentru':'Echipament creat'}: ${device.equipment_id}. Cheia este afișată separat.`);
  $('secret-instructions').textContent='În reader: Settings → Debug WSS, autentificare Cheie echipament (JWT). Lipește cheia în câmpul Cheie WSS și apasă Salvează și aplică.';
  $('secret-title').textContent=reveal?'Cheia echipamentului':'Echipament creat';
- $('device-fields').textContent=[['Server WSS',`${root.location.protocol==='https:'?'wss:':'ws:'}//${root.location.host}/ws`],['Autentificare','device_key'],['Tenant',device.tenant_id],['ID cheie',device.key_id],['Subiect JWT',device.subject],['Emitent JWT',device.issuer],['Audiență JWT',device.audience],['Equipment ID',device.equipment_id],['Reader ID (opțional)',device.reader_id||'neimpus'],['Roluri JWT',Array.isArray(device.roles)?device.roles.join(','):device.roles||''],['Permisiuni',Array.isArray(device.scopes)?device.scopes.join(','):device.scopes||'']].map(([key,value])=>`${key}: ${value??''}`).join('\n');
+ $('device-fields').textContent=[['Server WSS',`${root.location.protocol==='https:'?'wss:':'ws:'}//${root.location.host}/ws`],['Autentificare','device_key'],['Tenant',device.tenant_id],['ID cheie',device.key_id],['Subiect JWT',device.subject],['Emitent JWT',device.issuer],['Audiență JWT',device.audience],['Equipment ID',device.equipment_id],['Reader ID / tip aplicație',device.reader_id||'neimpus'],['Client ID',device.client_id||'neimpus (cheie veche)'],['Roluri JWT',Array.isArray(device.roles)?device.roles.join(','):device.roles||''],['Permisiuni',Array.isArray(device.scopes)?device.scopes.join(','):device.scopes||'']].map(([key,value])=>`${key}: ${value??''}`).join('\n');
  $('device-secret').value=data.secret;$('secret-panel').hidden=false;data.secret='';
 }
 async function action(callback){if(busy)return;setBusy(true);try{await callback();}catch(error){notice(error.message);if(session)output("Eroare: "+error.message);}finally{setBusy(false);}}
@@ -344,6 +371,8 @@ $('copy-secret').addEventListener('click',()=>action(async()=>{if(!$('device-sec
 $('log-load').addEventListener('click',()=>action(()=>openLogs($('log-date').value,false)));
 $('log-date').addEventListener('change',()=>action(()=>openLogs($('log-date').value,logsState.live)));
 $('log-live').addEventListener('click',()=>action(async()=>{if(logsState.live){stopLogs();return;}await openLogs(logsState.date,true);}));
+for(const id of ['log-equipment-id','log-equipment-type','log-name','log-ip'])$(id).addEventListener('change',()=>action(()=>openLogs(logsState.date,logsState.live)));
+$('log-reset').addEventListener('click',()=>action(()=>{for(const id of ['log-equipment-id','log-equipment-type','log-name','log-ip'])$(id).value='';return openLogs(logsState.date,logsState.live);}));
 $('log-close').addEventListener('click',()=>stopLogs(true));
 $('tenant-form').addEventListener('submit',event=>{event.preventDefault();action(async()=>{
  const form=event.currentTarget;

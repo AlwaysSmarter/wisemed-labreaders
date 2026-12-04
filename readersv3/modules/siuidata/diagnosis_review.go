@@ -129,7 +129,7 @@ func (m *Module) diagnosisAdminHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 func saveDiagnosisLink(ctx context.Context, db *pgxpool.Pool, l diagnosisLink, actor string, human bool) (bool, error) {
-	if l.ICD10 == "" || l.CIM10 == "" || len(l.ICD10) > 128 || len(l.CIM10) > 128 || !validDiagnosisRelation(l.Relation) || l.Confidence < 0 || l.Confidence > 1 || strings.TrimSpace(l.Rationale) == "" || len(l.Rationale) > 4000 {
+	if l.ICD10 == "" || l.CIM10 == "" || len(l.ICD10) > 128 || len(l.CIM10) > 128 || !validDiagnosisRelation(l.Relation) || l.Confidence < 0 || l.Confidence > 1 || strings.TrimSpace(l.Rationale) == "" || strings.ContainsRune(l.Rationale, 0) || len(l.Rationale) > 4000 {
 		return false, fmt.Errorf("valid codes, relation, confidence 0..1 and rationale required")
 	}
 	tx, e := db.Begin(ctx)

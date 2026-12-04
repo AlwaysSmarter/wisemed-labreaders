@@ -99,7 +99,8 @@ to stderr/journal and omit credentials, query strings and medical message bodies
 Envelope: type, request_id, correlation_id, target, payload; the server stamps
 sender identity/tenant/scopes and transport metadata. Never trust caller-provided
 sender fields. IDs are bound at hello and cannot be changed by repeated hello.
-Only one reader connection per tenant+reader_id and tenant+equipment_id is allowed.
+Only one connection per tenant+client_id and nonempty tenant+equipment_id is allowed.
+reader_id denotes the application type and may repeat within a tenant.
 
 Targets include connection/reader/equipment, their explicit ID lists, client_type,
 topic, self and all. No target or legacy broadcast=true is rejected. List/broadcast
@@ -214,8 +215,8 @@ single-active-instance state, not shared horizontal scaling. Registry is secret
 material and excluded from image/Git. No master/backend keys are displayed.
 
 Creation generates a device key bound to tenant/equipment and a generated subject;
-reader_id binding is optional, so `add 1` works without knowing the runtime's
-reader_id. Reader JWT still must contain its real reader_id. Default generated
+New creation requires reader_id (application type), with optional client_id
+defaulting to reader_id. Legacy empty bindings remain readable. Reader JWT still must contain its real reader_id. Default generated
 permissions cover reply/event/diagnostics, not api:invoke/admin. Returned identity
 fields and secret are pasted into Debug WSS. `list` includes admin-managed devices
 (including offline), not arbitrary master/static keys, and never contains secrets;
@@ -951,3 +952,90 @@ Inactive revokes tenant connections/tickets; YAML disabled remains a hard overri
 Shared reader UI/backend handles registration and OS time sync with admin command
 fallback; neither operation is allowed over the remote API bridge. No production
 config, credentials or running deployment were changed. See admin-console.md.
+
+### 2026-12-04 — equipment log metadata and filtering
+
+Daily admin logs and live polling support combined equipment_id, equipment_type,
+name and ip query filters. Filtering precedes response serialization and preserves
+tenant access and bounded byte cursors. Filtered UI searches start at the beginning
+of the selected day; unfiltered views retain tail behavior. Changing filters cancels
+stale requests. Connection diagnostics include equipment, reader/client identity,
+label, peer IP, and optional equipment_type/equipment_name hello metadata. Shared
+reader transport sends protocol and configured label/analyzer name; these descriptive
+fields do not grant authorization. Older clients/files retain only existing fields.
+IP remains the socket peer, not an untrusted forwarded header. No runtime configs,
+installed binaries or services are updated by this source change.
+Local verification: WSM full `go test -race ./...`, targeted reader
+`go test -race ./modules/ws`, WSM `go vet ./...`, and 14 admin CLI Node tests
+passed. Added regression coverage for combined filters, tenant isolation, paging
+through nonmatching entries, live append, IPv6 equivalence and quoted metadata.
+No deployed/hardware verification was performed.
+
+### 2026-12-04 — application types and unique client identities
+
+reader_id now denotes an application type. Hub registration enforces tenant-local
+client_id and nonempty equipment_id uniqueness for every role. reader/readers
+routes fan out to all matching instances; reader requires route:broadcast even
+for privileged reader API/debug commands. Target equipment/connection for 1:1.
+Admin add requires equipment + reader type, optional final client ID defaults to
+reader type. Enrollment and admin creation reject duplicate client bindings,
+including pending/inactive/static keys. Config/registry validation rejects explicit
+duplicates; legacy empty bindings remain untouched. PATCH/edit supports client_id
+without rotating secret. Existing duplicate explicit bindings need operator repair
+before reload; no automatic renaming or credential migration.
+Control tickets use unique server-generated non-secret client IDs and accept old
+UI hello's control label. HTTP request mailboxes use unique IDs without occupying
+an equipment identity; routed sender claims remain authenticated originals.
+Shared reader WSM UI shows application type and distinct client identity, validates
+client ID edits, and retains client_id=reader.id fallback across all applications.
+Tests cover source deployment templates, JWTs, enrollment, duplicate sockets/keys,
+type group routing and broadcast authorization. Source changes require rebuilding
+and deploying server/readers; production runtime files were not changed.
+
+Local verification: WSM full go test -race ./... and go vet ./... passed;
+shared readers ws/config/runner/localhttp race tests and vet passed; all reader
+apps compiled via go build ./apps/.... Integration passed with distinct reader
+type/client ID, real TLS, control ticket and 30-second reconnect. Admin UI/SDK
+and shared UI/remote/DOM tests passed (jsdom installed only in temporary test
+prefix). Template identity tests cover all 32 WSM application templates.
+
+### 2026-12-04 — canonical identity sources correction
+
+Supersedes the separate editable WSM client setting above. Shared readers now
+take reader_id from Identity reader.id and client_id from Identity
+reader.analyzer_code (reader.id fallback only if empty). Legacy
+modules.wisemed-ws.client_id is ignored in status, JWT, hello and enrollment;
+WSS UI displays both values read-only. Old settings forms may only echo the
+canonical client ID, not change it. Enrollment validates returned client ID.
+Identity changes request full restart; analyzer code remains visible in utility
+settings. Local SIUI config's inverted fields were explicitly corrected to
+reader.id=siui-bridge, analyzer_code=siui-bridge-local, with a private backup.
+Server key bindings must match these values; no remote key was edited.
+
+Correction verified with shared ws/localhttp/config/runner race tests, all-app
+compilation, UI/DOM tests and real TLS/reconnect integration using analyzer_code
+with a deliberately conflicting obsolete WSM client setting. Rebuilt both local
+SIUI executables (root siui-bridge and bin/SIUI_Bridge), preserving backups; no
+running process was restarted. Local equipment ID is 23, requiring server binding
+edit 23 siui-bridge siui-bridge-local if it still carries the old reader type.
+
+Admin log viewer additionally highlights timestamps, IPs, identity fields,
+descriptive metadata and connection/error states, with a visible color legend.
+History and live pages share incremental DOM rendering using textContent/text
+nodes only, preserving literal log contents and the display size cap.
+
+### 2026-12-04 — visible release and incremental Docker builds
+
+Admin HTML footer shows the running binary's buildVersion, passed from main to
+Server before startup and HTML-escaped during no-store asset serving. Default
+unversioned development builds show dev. Docker release builder now reserves
+YYYYMMDD-HHMMSS-NNNNNN with a persistent, flock-protected .wsm-build-version in
+the export directory, recovering the maximum from existing archives and avoiding
+clock rollback. Failed builds consume their reservation. Root make-wsm-docker.sh
+continues delegating to this builder; its preexisting unreachable post-exec Git
+commands were not enabled. Updater accepts both old timestamps and numbered
+releases. No Docker build, publishing or production restart was performed.
+Local checks passed: server race tests and main compilation, footer escaping,
+two offline builder tests (wrapper/export consistency and concurrent archive
+recovery), six offline updater tests including numbered releases, shell syntax
+and git diff whitespace checks.

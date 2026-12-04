@@ -26,10 +26,12 @@ type Target struct {
 }
 
 type HelloPayload struct {
-	EquipmentID string `json:"equipment_id,omitempty"`
-	ClientType  string `json:"client_type"`
-	ClientID    string `json:"client_id"`
-	UserID      string `json:"user_id"`
-	ReaderID    string `json:"reader_id"`
-	Label       string `json:"label"`
+	EquipmentType string `json:"equipment_type,omitempty"`
+	EquipmentName string `json:"equipment_name,omitempty"`
+	EquipmentID   string `json:"equipment_id,omitempty"`
+	ClientType    string `json:"client_type"`
+	ClientID      string `json:"client_id"`
+	UserID        string `json:"user_id"`
+	ReaderID      string `json:"reader_id"`
+	Label         string `json:"label"`
 }

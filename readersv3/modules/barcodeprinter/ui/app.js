@@ -17,6 +17,7 @@ const barcodeFieldNames = [
   "othercfg_printer_barcode",
   "othercfg_label_width",
   "othercfg_label_height",
+  "othercfg_label_gap",
   "othercfg_print_bcodex",
   "othercfg_print_bcodey",
   "othercfg_print_bcodeopt_w",
@@ -94,6 +95,7 @@ const defaultSettings = {
   othercfg_printer_barcode: "B3",
   othercfg_label_width: "50",
   othercfg_label_height: "25",
+  othercfg_label_gap: "3",
   othercfg_print_bcodex: "5",
   othercfg_print_bcodey: "5",
   othercfg_print_bcodeopt_w: "2",
@@ -173,6 +175,25 @@ document.querySelectorAll("[data-test-profile]").forEach((btn) => {
   btn.addEventListener("click", () => onTestPrint(btn.dataset.testProfile));
 });
 endpointSelector.addEventListener("change", onEndpointSelectionChange);
+
+document.querySelectorAll('[name^="ep_barcode_legacy__"], [name^="ep_barcode_api__"]').forEach((el) => {
+  el.name = el.name.replace(/^ep_barcode_(legacy|api)__/, "ep_barcode__");
+  el.addEventListener("change", () => {
+    Array.from(form.elements).filter((other) => other.name === el.name).forEach((other) => { other.value = el.value; });
+  });
+});
+
+function applyGodexControls() {
+  document.querySelectorAll('[data-endpoint-profile^="barcode-"]').forEach(card => {
+    const controls = Array.from(card.querySelectorAll("[name]"));
+    const godex = controls.find(el => el.name.endsWith("__bcp_type"))?.value === "godexezpl";
+    const typeControl = controls.find(el => el.name.endsWith("__othercfg_printer_barcode"));
+    if (typeControl) GodexCapabilities.apply(typeControl, "othercfg_printer_barcode", typeControl.value, godex);
+    const type = typeControl?.value || "B3";
+    controls.forEach(control => GodexCapabilities.apply(control, control.name.split("__")[1], type, godex));
+  });
+}
+form.addEventListener("change", applyGodexControls);
 
 initDates();
 bootstrap();
@@ -271,11 +292,9 @@ async function loadSettings() {
     ...(barcodeData.settings || {}),
   });
   for (const [key, value] of Object.entries(settings)) {
-    const field = form.elements.namedItem(key);
-    if (field) {
-      field.value = value || "";
-    }
+    Array.from(form.elements).filter((field) => field.name === key).forEach((field) => { field.value = value || ""; });
   }
+  applyGodexControls();
 }
 
 async function saveSettings() {

@@ -139,7 +139,7 @@ func authenticate(cfg *config.Config, r *http.Request, queryAllowed bool) (*Auth
 		return nil, authDenied("scopes_required", "JWT nu conține permisiuni. Citește rights <equipment-id> și configurează scopes în bridge/emitentul JWT.")
 	}
 	if selected.ClientID != "" && selected.ClientID != claims.ClientID {
-		return nil, authDenied("client_id_mismatch", "ID client diferit de cel înregistrat.")
+		return nil, authDenied("client_id_mismatch", "Client ID diferit de cel înregistrat. Copiază client_id din key <equipment-id> în setările WSM ale aplicației; pentru schimbarea identității folosește edit <equipment-id> <reader-id> <client-id>.")
 	}
 	if selected.Subject != "" && claims.Subject != selected.Subject {
 		return nil, authDenied("subject_mismatch", "Subiectul JWT (sub) nu corespunde cheii. Copiază Subiect JWT din key <equipment-id> în bridge/emitentul JWT.")
@@ -175,6 +175,9 @@ func isSIUIServiceClientType(kind string) bool {
 }
 
 func validateHelloAgainstClaims(h HelloPayload, c *AuthClaims) error {
+	if len(h.EquipmentType) > 128 || len(h.EquipmentName) > 256 {
+		return errors.New("equipment metadata too long")
+	}
 	if c == nil || !(h.ClientType == c.Role || c.Role == "service" && isSIUIServiceClientType(h.ClientType)) || h.ClientID != c.ClientID || h.ReaderID != c.ReaderID || h.EquipmentID != "" && h.EquipmentID != c.EquipmentID || h.UserID != "" && h.UserID != c.Subject || h.Label != "" && h.Label != c.Label {
 		return errors.New("hello must match token identity")
 	}

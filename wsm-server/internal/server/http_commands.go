@@ -72,7 +72,7 @@ func (s *Server) commandHTTP(w http.ResponseWriter, r *http.Request) {
 	targetID := chi.URLParam(r, "id")
 	c := s.hub.NewConnection(nil, claims.TenantID, cfg.Server.SendQueueSize)
 	c.RemoteIP, _, _ = net.SplitHostPort(r.RemoteAddr)
-	c.Subject, c.EquipmentID = claims.Subject, claims.EquipmentID
+	c.Subject = claims.Subject // Request-scoped mailbox, not an equipment session.
 	m := Envelope{Type: "command", RequestID: c.ID, Target: &Target{Mode: "connection", ConnectionID: targetID}, Payload: map[string]interface{}{"command": in.Command, "args": in.Args}}
 	if authorizeMessage(claims, m) != nil {
 		fail(403, "forbidden", m.RequestID)
@@ -122,7 +122,7 @@ func (s *Server) commandHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		s.activeMu.Unlock()
 	}()
-	if !s.hub.Register(c, HelloPayload{ClientType: claims.Role, ClientID: claims.ClientID, ReaderID: claims.ReaderID, Label: claims.Label}) {
+	if !s.hub.Register(c, HelloPayload{ClientType: claims.Role, ClientID: "http-" + c.ID, Label: claims.Label}) {
 		s.gate.RUnlock()
 		fail(503, "registration_failed", m.RequestID)
 		return

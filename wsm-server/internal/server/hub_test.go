@@ -58,8 +58,8 @@ func TestHubDuplicateAndBackpressure(t *testing.T) {
 	h := NewHub()
 	c := hubClient(h, "a", "first", "reader", "r")
 	other := h.NewConnection(nil, "a", 1)
-	if h.Register(other, HelloPayload{ClientType: "reader", ClientID: "second", ReaderID: "r"}) {
-		t.Fatal("duplicate reader")
+	if h.Register(other, HelloPayload{ClientType: "reader", ClientID: "first", ReaderID: "other-type"}) {
+		t.Fatal("duplicate client")
 	}
 	if h.Register(c, HelloPayload{}) {
 		t.Fatal("duplicate hello")

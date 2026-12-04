@@ -272,8 +272,8 @@ func TestAuthorization(t *testing.T) {
 	}
 	b := claimsFor("a", "browser", "b")
 	b.Scopes = []string{"route:command"}
-	if authorizeMessage(&b, command("x", &Target{Mode: "reader", ReaderID: "r"})) != nil {
-		t.Fatal("single reader denied")
+	if authorizeMessage(&b, command("x", &Target{Mode: "equipment", EquipmentID: "r"})) != nil {
+		t.Fatal("single equipment denied")
 	}
 	if authorizeMessage(&b, command("x", &Target{Mode: "all"})) == nil {
 		t.Fatal("broadcast scope bypass")

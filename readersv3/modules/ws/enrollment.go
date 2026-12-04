@@ -22,6 +22,9 @@ import (
 // RegisterDevice requests a pending key. Secrets stay on the local backend and
 // are persisted via the same write-only settings path as manually entered keys.
 func (m *Module) RegisterDevice(ctx context.Context) (map[string]interface{}, error) {
+	if err := m.validateIdentity(); err != nil {
+		return nil, err
+	}
 	settings := m.settingsSnapshot()
 	u, e := url.Parse(strings.TrimSpace(asString(settings["url"])))
 	if e != nil || u.Scheme != "wss" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
@@ -114,10 +117,13 @@ func (m *Module) RegisterDevice(ctx context.Context) (map[string]interface{}, er
 		return nil, errors.New("Înregistrare WSM refuzată")
 	}
 	d := result.Device
+	if d.ClientID != m.clientID() {
+		return nil, errors.New("Client ID din răspunsul WSM nu corespunde Codului analizorului; cheia nu a fost salvată.")
+	}
 	if d.KeyState != "pending" || d.TenantID == "" || d.KeyID == "" || d.Subject == "" || d.Issuer == "" || d.Audience == "" || len(result.Secret) < 32 {
 		return nil, errors.New("Date WSM incomplete")
 	}
-	if e = m.SaveSettings(map[string]interface{}{"auth_mode": "device_key", "tenant_id": d.TenantID, "key_id": d.KeyID, "issuer": d.Issuer, "audience": d.Audience, "subject": d.Subject, "client_id": d.ClientID, "device_secret": result.Secret, "secret_file": "", "scopes": strings.Join(d.Scopes, ",")}); e != nil {
+	if e = m.SaveSettings(map[string]interface{}{"auth_mode": "device_key", "tenant_id": d.TenantID, "key_id": d.KeyID, "issuer": d.Issuer, "audience": d.Audience, "subject": d.Subject, "device_secret": result.Secret, "secret_file": "", "scopes": strings.Join(d.Scopes, ",")}); e != nil {
 		return nil, errors.New("Cheia este pending în WSM, dar salvarea locală a eșuat. Recuperați cheia din consola WSM cu key <equipment-id>.")
 	}
 	return map[string]interface{}{"key_state": "pending", "key_id": d.KeyID, "equipment_id": equipment}, nil

@@ -149,15 +149,21 @@ Răspuns:
 {"type":"hello_ack","payload":{"connection_id":"<id-generat>","tenant_id":"clinic-a","client_type":"reader","client_id":"reader-client-1","reader_id":"reader-1","subject":"reader-1","expires_at":"2026-09-22T12:05:00Z"}}
 ```
 
-Este permisă o singură conexiune reader înregistrată per `(tenant_id, reader_id)`
-și per `(tenant_id, equipment_id)`. Conexiunea duplicată este respinsă; același reader_id poate exista la alt tenant.
+Este permisă o singură conexiune înregistrată per `(tenant_id, client_id)`
+și per `(tenant_id, equipment_id)` nenul. Regula client_id se aplică și browserelor
+și serviciilor. `reader_id` reprezintă tipul aplicației și poate fi comun mai multor
+echipamente din același tenant. Cheile generate leagă client_id; valoarea implicită
+la creare este reader_id, iar alte instalări trebuie să aleagă un client_id distinct.
+Ferestrele de control primesc client_id unice emise de server. Comenzile HTTP
+folosesc cutii poștale interne temporare distincte, păstrând identitatea JWT a
+expeditorului în mesajul rutat.
 Mai multe sesiuni browser cu același client_id sunt permise, având connection_id
 separate. Connection_id este aleator și se schimbă la reconectare.
 
 ## Envelope și răspunsul de transport
 
 ```json
-{"type":"command","request_id":"req-unique-123","target":{"mode":"reader","reader_id":"reader-1"},"payload":{"command":"reader.status","args":{}}}
+{"type":"command","request_id":"req-unique-123","target":{"mode":"equipment","equipment_id":"42"},"payload":{"command":"reader.status","args":{}}}
 ```
 
 Câmpuri: `type`, `request_id`, `correlation_id`, `target`, `payload`, plus
@@ -174,7 +180,7 @@ Serverul adaugă/suprascrie în payload:
 După rutare, expeditorul primește:
 
 ```json
-{"type":"command_ack","request_id":"req-unique-123","correlation_id":"req-unique-123","payload":{"routed_type":"command","recipients":1,"target":{"mode":"reader","reader_id":"reader-1"},"delivery":"queued"}}
+{"type":"command_ack","request_id":"req-unique-123","correlation_id":"req-unique-123","payload":{"routed_type":"command","recipients":1,"target":{"mode":"equipment","equipment_id":"42"},"delivery":"queued"}}
 ```
 
 ACK-ul apare și pentru `reply`/`event`. `recipients` este numărul de conexiuni pentru
@@ -186,7 +192,10 @@ independent. Coada este FIFO per conexiune, fără ordine globală între expedi
 
 ## 1:1 și procesarea comenzii
 
-`target={"mode":"reader","reader_id":"reader-1"}` ajunge la readerul unic.
+`target={"mode":"reader","reader_id":"siui-bridge"}` ajunge la toate instanțele
+de acest tip din tenant și necesită `route:broadcast`, inclusiv pentru comenzile
+de diagnostic și API inițiate de un reader. Pentru o singură instalare, nu folosiți
+reader_id.
 Pentru ID-ul WiseMED, folosiți `{"mode":"equipment","equipment_id":"42"}`.
 Pentru o sesiune precisă, folosiți `{"mode":"connection","connection_id":"..."}`.
 
@@ -216,7 +225,8 @@ Hubul transportă payload-ul și nu implementează comenzile `orders.*`, `analyt
 | Țintă | Exemplu target | Destinatari în tenant |
 | --- | --- | --- |
 | Listă echipamente | `{"mode":"equipments","equipment_ids":["42","43"]}` | Echipamentele enumerate |
-| Listă readere | `{"mode":"readers","reader_ids":["reader-1","reader-2"]}` | Readerele enumerate |
+| Tip aplicație | `{"mode":"reader","reader_id":"siui-bridge"}` | Toate instalările de acest tip |
+| Listă tipuri aplicație | `{"mode":"readers","reader_ids":["reader-1","reader-2"]}` | Toate instalările tipurilor enumerate |
 | Listă conexiuni | `{"mode":"connections","connection_ids":["id1","id2"]}` | Sesiunile enumerate |
 | Tip client | `{"mode":"client_type","client_type":"reader"}` | Toate readerele |
 | Topic | `{"mode":"topic","topic":"results:reader-1"}` | Abonații topicului |

@@ -2,6 +2,7 @@ package siuidata
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/url"
 	"strings"
@@ -40,5 +41,26 @@ func TestCatalogueSearchAllFields(t *testing.T) {
 	status, data := apiCall(t, s, "GET", prefix+"nomenclatures/SickLeaveIndemnization?type=SICK&q="+url.QueryEscape(strings.Repeat("word ", 9)), "", nil)
 	if status != 400 {
 		t.Fatalf("unbounded query: %d %s", status, data)
+	}
+}
+
+func TestCatalogueSearchRestoreSearchPath(t *testing.T) {
+	m, _ := newTestModule(t, testPostgresSettings(t))
+	ctx := context.Background()
+	db, e := m.database(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	tx, e := db.Begin(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tx.Rollback(ctx)
+	if _, e = tx.Exec(ctx, `SET LOCAL search_path=''`); e != nil {
+		t.Fatal(e)
+	}
+	var value string
+	if e = tx.QueryRow(ctx, `SELECT public.siui_data_catalogue_text('{"name":"Știință"}'::jsonb)`).Scan(&value); e != nil || !strings.Contains(value, "stiinta") {
+		t.Fatalf("dump restore context: %q %v", value, e)
 	}
 }

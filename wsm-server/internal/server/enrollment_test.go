@@ -149,7 +149,7 @@ func TestBrowserKeyStateAndPersistenceFailure(t *testing.T) {
 func TestInactiveKeyClosesExistingSocket(t *testing.T) {
 	s, _ := adminFixture(t, `{"user_type":-1,"token":"LOGIN"}`)
 	cookie, csrf := loginAdmin(t, s, "a")
-	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"991"}`, cookie, csrf)
+	w := adminCall(s, "POST", "/admin/api/devices", `{"equipment_id":"991","reader_id":"reader-live"}`, cookie, csrf)
 	var created struct {
 		Device struct {
 			KeyID   string `json:"key_id"`

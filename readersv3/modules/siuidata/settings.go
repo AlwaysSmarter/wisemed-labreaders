@@ -13,30 +13,38 @@ import (
 )
 
 type settings struct {
-	AIAPIKey         string            `json:"ai_api_key"`
-	AIModel          string            `json:"ai_model"`
-	ClientJWTSecrets map[string]string `json:"client_jwt_secrets"`
-	JWTSecretEnv     string            `json:"jwt_secret_env"`
-	PGHost           string            `json:"postgres_host"`
-	PGPort           int               `json:"postgres_port"`
-	PGDatabase       string            `json:"postgres_database"`
-	PGUser           string            `json:"postgres_user"`
-	PGPassword       string            `json:"postgres_password"`
-	PGSSLMode        string            `json:"postgres_sslmode"`
-	PGRootCert       string            `json:"postgres_root_cert"`
-	PGMaxConns       int               `json:"postgres_max_conns"`
-	UploadDir        string            `json:"upload_dir"`
-	MaxUploadMiB     int64             `json:"max_upload_mib"`
-	MaxXMLMiB        int64             `json:"max_xml_mib"`
-	ImportMinutes    int               `json:"import_timeout_minutes"`
-	LocalDir         string            `json:"local_import_dir"`
-	LocalPollSeconds int               `json:"local_poll_seconds"`
+	AIWorkers         int               `json:"ai_workers"`
+	AIReasoningEffort string            `json:"ai_reasoning_effort"`
+	AIAPIKey          string            `json:"ai_api_key"`
+	AIModel           string            `json:"ai_model"`
+	ClientJWTSecrets  map[string]string `json:"client_jwt_secrets"`
+	JWTSecretEnv      string            `json:"jwt_secret_env"`
+	PGHost            string            `json:"postgres_host"`
+	PGPort            int               `json:"postgres_port"`
+	PGDatabase        string            `json:"postgres_database"`
+	PGUser            string            `json:"postgres_user"`
+	PGPassword        string            `json:"postgres_password"`
+	PGSSLMode         string            `json:"postgres_sslmode"`
+	PGRootCert        string            `json:"postgres_root_cert"`
+	PGMaxConns        int               `json:"postgres_max_conns"`
+	UploadDir         string            `json:"upload_dir"`
+	MaxUploadMiB      int64             `json:"max_upload_mib"`
+	MaxXMLMiB         int64             `json:"max_xml_mib"`
+	ImportMinutes     int               `json:"import_timeout_minutes"`
+	LocalDir          string            `json:"local_import_dir"`
+	LocalPollSeconds  int               `json:"local_poll_seconds"`
 }
 
 func defaultSettings() settings {
-	return settings{AIModel: "gpt-5-mini", JWTSecretEnv: "WISEMED_SIUI_DATA_JWT_SECRET", PGHost: "127.0.0.1", PGPort: 5432, PGSSLMode: "prefer", PGMaxConns: 20, UploadDir: "./catalogue-uploads", MaxUploadMiB: 4096, MaxXMLMiB: 16384, ImportMinutes: 120, LocalPollSeconds: 30}
+	return settings{AIWorkers: 4, AIReasoningEffort: "low", AIModel: "gpt-5-mini", JWTSecretEnv: "WISEMED_SIUI_DATA_JWT_SECRET", PGHost: "127.0.0.1", PGPort: 5432, PGSSLMode: "prefer", PGMaxConns: 20, UploadDir: "./catalogue-uploads", MaxUploadMiB: 4096, MaxXMLMiB: 16384, ImportMinutes: 120, LocalPollSeconds: 30}
 }
 func (c settings) validate() error {
+	if c.AIWorkers < 1 || c.AIWorkers > 8 {
+		return errors.New("AI workers must be 1..8")
+	}
+	if c.AIReasoningEffort != "low" && c.AIReasoningEffort != "medium" && c.AIReasoningEffort != "high" {
+		return errors.New("AI reasoning effort must be low, medium or high")
+	}
 	if len(c.AIAPIKey) > 4096 || len(c.AIModel) > 128 || strings.ContainsAny(c.AIModel, "\r\n") {
 		return errors.New("invalid AI configuration")
 	}

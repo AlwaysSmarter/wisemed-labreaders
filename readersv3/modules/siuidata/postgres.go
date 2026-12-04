@@ -115,6 +115,22 @@ func connectPostgres(ctx context.Context, c settings) (*pgxpool.Pool, error) {
 			break
 		}
 	}
+	if e == nil {
+		var locked bool
+		if e = conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(1936288117,420)`).Scan(&locked); e == nil && locked {
+			_, e = conn.Exec(ctx, `UPDATE siui_data_diagnosis_jobs SET status='interrupted',error='Worker stopped; start again to resume unprocessed codes',updated_at=now() WHERE status='running'`)
+			unlockCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			var released bool
+			unlockErr := conn.QueryRow(unlockCtx, `SELECT pg_advisory_unlock(1936288117,420)`).Scan(&released)
+			if unlockErr != nil || !released {
+				conn.Conn().Close(unlockCtx)
+				if e == nil {
+					e = unlockErr
+				}
+			}
+			cancel()
+		}
+	}
 	conn.Release()
 	if e != nil {
 		p.Close()
@@ -123,7 +139,7 @@ func connectPostgres(ctx context.Context, c settings) (*pgxpool.Pool, error) {
 	return p, nil
 }
 
-const latestSchemaVersion = 10
+const latestSchemaVersion = 12
 
 func readSchemaVersion(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -188,6 +204,19 @@ func ensurePostgresSchema(ctx context.Context, p *pgxpool.Pool) error {
 			return fmt.Errorf("migrate diagnosis mappings: %w", e)
 		}
 		if e = refreshDiagnosisNodes(ctx, tx); e != nil {
+			return e
+		}
+	}
+	if version < 11 {
+		if _, e = tx.Exec(ctx, diagnosisDrugSchema); e != nil {
+			return e
+		}
+		if e = refreshDiagnosisDrugEdges(ctx, tx); e != nil {
+			return e
+		}
+	}
+	if version < 12 {
+		if _, e = tx.Exec(ctx, explorerSearchSchema+`INSERT INTO siui_data_schema_version VALUES(12) ON CONFLICT DO NOTHING;`); e != nil {
 			return e
 		}
 	}

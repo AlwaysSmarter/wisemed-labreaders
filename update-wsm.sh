@@ -27,7 +27,7 @@ sudo chmod -R u+rwX "$wsm_root/state"
 set -Eeuo pipefail
 umask 077
 
-[[ $# -le 1 && ( $version == latest || $version =~ ^[0-9]{8}-[0-9]{6}$ ) ]] || { echo "Usage: $0 [latest|YYYYMMDD-HHMMSS]" >&2; exit 2; }
+[[ $# -le 1 && ( $version == latest || $version =~ ^[0-9]{8}-[0-9]{6}(-[0-9]{6,})?$ ) ]] || { echo "Usage: $0 [latest|YYYYMMDD-HHMMSS[-BUILD]]" >&2; exit 2; }
 [[ $port =~ ^[0-9]+$ && $health_timeout =~ ^[1-9][0-9]*$ && $root == /* ]] || { echo 'Invalid port, timeout or absolute data directory' >&2; exit 2; }
 for tool in git ssh docker curl flock python3 gzip; do command -v "$tool" >/dev/null || { echo "Install missing dependency: $tool" >&2; exit 1; }; done
 [[ -r $HOME/.ssh/github_dockers ]] || { echo "Missing or unreadable SSH key: $HOME/.ssh/github_dockers" >&2; exit 1; }
@@ -89,10 +89,10 @@ root=pathlib.Path(sys.argv[1]); wanted=sys.argv[2]
 paths=subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0')
 found=[]
 for path in paths:
- m=re.fullmatch(r'wisemed-wsm-(\d{8}-\d{6})\.tar\.gz',pathlib.PurePosixPath(path).name)
+ m=re.fullmatch(r'wisemed-wsm-(\d{8}-\d{6}(?:-\d{6,})?)\.tar\.gz',pathlib.PurePosixPath(path).name)
  if m and (wanted=='latest' or m[1]==wanted): found.append((m[1],path))
 if not found: sys.exit('No matching timestamped WSM archive in repository')
-latest=max(v for v,p in found); selected=[p for v,p in found if v==latest]
+latest=max((v for v,p in found), key=lambda v: (v[:15], int(v[16:] or '0'))); selected=[p for v,p in found if v==latest]
 if len(selected)!=1: sys.exit('Duplicate archives for version '+latest)
 p=root/selected[0]
 if p.is_symlink() or not p.is_file(): sys.exit('Archive must be a regular file')

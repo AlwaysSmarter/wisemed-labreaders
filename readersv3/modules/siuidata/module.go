@@ -33,25 +33,26 @@ type claims struct {
 	CUI   string `json:"cui,omitempty"`
 }
 type Module struct {
-	rt         module.Runtime
-	guard      guard
-	cfg        settings
-	settingsMu sync.Mutex
-	cfgMu      sync.RWMutex
-	dbMu       sync.Mutex
-	db         *pgxpool.Pool
-	workMu     sync.Mutex
-	workWG     sync.WaitGroup
-	running    int
-	closing    bool
-	workCtx    context.Context
-	workCancel context.CancelFunc
-	loc        *time.Location
-	key        []byte
-	requests   atomic.Uint64
-	started    time.Time
-	metricsMu  sync.RWMutex
-	metrics    map[string]any
+	diagnosisAI diagnosisAIProvider
+	rt          module.Runtime
+	guard       guard
+	cfg         settings
+	settingsMu  sync.Mutex
+	cfgMu       sync.RWMutex
+	dbMu        sync.Mutex
+	db          *pgxpool.Pool
+	workMu      sync.Mutex
+	workWG      sync.WaitGroup
+	running     int
+	closing     bool
+	workCtx     context.Context
+	workCancel  context.CancelFunc
+	loc         *time.Location
+	key         []byte
+	requests    atomic.Uint64
+	started     time.Time
+	metricsMu   sync.RWMutex
+	metrics     map[string]any
 }
 
 func New() module.Module     { return &Module{} }

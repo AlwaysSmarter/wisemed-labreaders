@@ -2,6 +2,7 @@ package server
 
 import (
 	"github.com/go-chi/chi/v5"
+	"html"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -25,6 +26,19 @@ func TestEmbeddedAdminAssets(t *testing.T) {
 		r.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
 		if rec.Code != 404 {
 			t.Fatalf("unexpected asset exposed %s: %d", path, rec.Code)
+		}
+	}
+}
+
+func TestAdminFooterBuildVersion(t *testing.T) {
+	for _, version := range []string{"20261204-143000-000042", "<script>alert(1)</script>"} {
+		r := chi.NewRouter()
+		registerAdminUI(r, version)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest("GET", "/admin/", nil))
+		body := rec.Body.String()
+		if !strings.Contains(body, "WSM · versiunea "+html.EscapeString(version)) || strings.Contains(body, "{{WSM_VERSION}}") || strings.Contains(body, "<script>alert(1)</script>") {
+			t.Fatal(body)
 		}
 	}
 }

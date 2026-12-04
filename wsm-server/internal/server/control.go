@@ -48,7 +48,11 @@ func (s *Server) issueControlTicket(cfg *config.Config, parent *AuthClaims, equi
 	claims.Role = "browser"
 	claims.ReaderID = ""
 	claims.EquipmentID = ""
-	claims.ClientID = "control"
+	clientID, err := randomAdminToken()
+	if err != nil {
+		return nil, err
+	}
+	claims.ClientID = "control-" + clientID
 	claims.ControlEquipmentID = equipment
 	claims.ExpiresAt = jwt.NewNumericDate(expiry)
 	claims.Scopes = []string{"api:invoke", "route:command"}

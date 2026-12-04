@@ -8,3 +8,7 @@
 .key-state-active { color: #22c55e; }
 .key-state-pending { color: #f59e0b; }
 .key-state-inactive { color: #ef4444; }
+
+/* High-contrast log syntax on the dark console; original text remains selectable. */
+.log-time{color:#a7b5c5}.log-ip{color:#72d9f0}.log-identity{color:#c6afff}.log-metadata{color:#f4d18a}.log-error{color:#ff9c9c;font-weight:650}.log-warning{color:#ffc078}.log-success{color:#79e2b4}.log-field{color:#c5d5e0}
+.log-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px}

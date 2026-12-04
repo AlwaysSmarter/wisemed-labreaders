@@ -2,11 +2,13 @@ package siuidata
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http"
 	"os"
+	"sync"
 	"time"
 )
 
@@ -166,82 +168,117 @@ func (m *Module) runDiagnosisJob(db *pgxpool.Pool, cfg settings, id, mode, actor
 		}
 		db.Exec(c, `UPDATE siui_data_diagnosis_jobs SET status=$2,error=$3,updated_at=now() WHERE id=$1`, id, final, jobError)
 	}()
-	for _, n := range nodes {
-		var stop bool
-		if e := db.QueryRow(ctx, `SELECT cancel_requested FROM siui_data_diagnosis_jobs WHERE id=$1`, id).Scan(&stop); e != nil {
-			return
-		}
-		if stop {
-			final = "cancelled"
-			return
-		}
-		itemCtx, itemCancel := context.WithTimeout(ctx, 150*time.Second)
-		candidates, e := diagnosisCandidates(itemCtx, db, n, 80)
-		links := []diagnosisLink{}
-		note := "No sufficiently similar label found. Not proof of absence of a correspondence."
-		inputTokens, outputTokens := int64(0), int64(0)
-		if e == nil && mode == "lexical" {
-			for _, c := range candidates {
-				if len(links) >= 5 {
-					break
+	workers := 1
+	if mode == "ai" {
+		workers = max(1, min(cfg.AIWorkers, 8))
+	}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	next := 0
+	for worker := 0; worker < workers; worker++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				mu.Lock()
+				if final != "completed" || next >= len(nodes) || ctx.Err() != nil {
+					mu.Unlock()
+					return
 				}
-				if c.Similarity < 0.45 {
-					continue
+				n := nodes[next]
+				next++
+				mu.Unlock()
+				state, message := m.processDiagnosisNode(ctx, db, cfg, id, mode, actor, targetSignature, n)
+				if state != "" {
+					mu.Lock()
+					if final == "completed" || state == "failed" {
+						final = state
+						jobError = message
+					}
+					mu.Unlock()
+					return
 				}
-				score := min(.65, c.Similarity*.65)
-				relation := "related"
-				reason := fmt.Sprintf("Similaritate lexicală %.3f; nu reprezintă echivalență clinică. Necesită verificare umană.", c.Similarity)
-				if normalizeText(n.Name) == normalizeText(c.Name) {
-					score = .95
-					relation = "equivalent"
-					reason = "Denumiri identice după normalizarea diacriticelor și majusculelor; de confirmat domeniul și convențiile de codificare."
-				}
-				links = append(links, diagnosisLink{ICD10: n.Code, CIM10: c.Code, Confidence: score, Relation: relation, Rationale: reason, Source: "lexical", ICDFingerprint: n.Fingerprint, CIMFingerprint: c.Fingerprint})
 			}
-			if len(links) > 0 {
-				note = "Lexical candidates only; coverage is not clinically validated."
-			}
-		} else if e == nil {
-			links, note, inputTokens, outputTokens, e = proposeDiagnosisAI(itemCtx, cfg, n, candidates)
-		}
-		proposed := 0
-		for _, l := range links {
-			if e != nil {
+		}()
+	}
+	wg.Wait()
+}
+func (m *Module) processDiagnosisNode(ctx context.Context, db *pgxpool.Pool, cfg settings, id, mode, actor, targetSignature string, n diagnosisNode) (string, string) {
+
+	var stop bool
+	if e := db.QueryRow(ctx, `SELECT cancel_requested FROM siui_data_diagnosis_jobs WHERE id=$1`, id).Scan(&stop); e != nil {
+		return "failed", "Cannot read processing state"
+	}
+	if stop {
+		return "cancelled", ""
+	}
+	itemCtx, itemCancel := context.WithTimeout(ctx, 150*time.Second)
+	candidates, e := diagnosisCandidates(itemCtx, db, n, 80)
+	links := []diagnosisLink{}
+	note := "No sufficiently similar label found. Not proof of absence of a correspondence."
+	inputTokens, outputTokens := int64(0), int64(0)
+	if e == nil && mode == "lexical" {
+		for _, c := range candidates {
+			if len(links) >= 5 {
 				break
 			}
-			var changed bool
-			changed, e = saveDiagnosisLink(itemCtx, db, l, actor, false)
-			if changed {
-				proposed++
+			if c.Similarity < 0.45 {
+				continue
 			}
+			score := min(.65, c.Similarity*.65)
+			relation := "related"
+			reason := fmt.Sprintf("Similaritate lexicală %.3f; nu reprezintă echivalență clinică. Necesită verificare umană.", c.Similarity)
+			if normalizeText(n.Name) == normalizeText(c.Name) {
+				score = .95
+				relation = "equivalent"
+				reason = "Denumiri identice după normalizarea diacriticelor și majusculelor; de confirmat domeniul și convențiile de codificare."
+			}
+			links = append(links, diagnosisLink{ICD10: n.Code, CIM10: c.Code, Confidence: score, Relation: relation, Rationale: reason, Source: "lexical", ICDFingerprint: n.Fingerprint, CIMFingerprint: c.Fingerprint})
 		}
-		state := "proposed"
-		if len(links) == 0 {
-			state = "unmapped"
+		if len(links) > 0 {
+			note = "Lexical candidates only; coverage is not clinically validated."
 		}
-		fail := 0
-		if e != nil {
-			state = "failed"
-			note = "Processing failed: " + e.Error()
-			fail = 1
-		}
-		// Use a fresh bounded context to persist a timeout/failure without losing it.
-		itemCancel()
-		saveCtx, saveCancel := context.WithTimeout(ctx, 10*time.Second)
-		_, saveErr := db.Exec(saveCtx, `INSERT INTO siui_data_diagnosis_assessments(icd10,fingerprint,mode,status,note,job_id,target_signature,model) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(icd10,mode) DO UPDATE SET target_signature=excluded.target_signature,model=excluded.model, fingerprint=excluded.fingerprint,mode=excluded.mode,status=excluded.status,note=excluded.note,job_id=excluded.job_id,updated_at=now()`, n.Code, n.Fingerprint, mode, state, note, id, targetSignature, cfg.AIModel)
-		if saveErr == nil {
-			_, saveErr = db.Exec(saveCtx, `UPDATE siui_data_diagnosis_jobs SET processed=processed+1,proposed=proposed+$2,failed=failed+$3,input_tokens=input_tokens+$4,output_tokens=output_tokens+$5,updated_at=now() WHERE id=$1`, id, proposed, fail, inputTokens, outputTokens)
-		}
-		saveCancel()
-		if saveErr != nil {
-			final = "failed"
-			jobError = "Cannot persist progress"
-			return
-		}
-		if mode == "ai" && e != nil {
-			final = "failed"
-			jobError = "AI processing stopped at first error; check key/model/quota, then resume"
-			return
+	} else if e == nil {
+		if m.diagnosisAI != nil {
+			links, note, inputTokens, outputTokens, e = m.diagnosisAI.Propose(itemCtx, cfg, n, candidates)
+		} else {
+			links, note, inputTokens, outputTokens, e = proposeDiagnosisAI(itemCtx, cfg, n, candidates)
 		}
 	}
+	proposed := 0
+	for _, l := range links {
+		if e != nil {
+			break
+		}
+		var changed bool
+		changed, e = saveDiagnosisLink(itemCtx, db, l, actor, false)
+		if changed {
+			proposed++
+		}
+	}
+	state := "proposed"
+	if len(links) == 0 {
+		state = "unmapped"
+	}
+	fail := 0
+	if e != nil {
+		state = "failed"
+		note = "Processing failed: " + e.Error()
+		fail = 1
+	}
+	// Use a fresh bounded context to persist a timeout/failure without losing it.
+	itemCancel()
+	saveCtx, saveCancel := context.WithTimeout(ctx, 10*time.Second)
+	_, saveErr := db.Exec(saveCtx, `INSERT INTO siui_data_diagnosis_assessments(icd10,fingerprint,mode,status,note,job_id,target_signature,model) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(icd10,mode) DO UPDATE SET target_signature=excluded.target_signature,model=excluded.model, fingerprint=excluded.fingerprint,mode=excluded.mode,status=excluded.status,note=excluded.note,job_id=excluded.job_id,updated_at=now()`, n.Code, n.Fingerprint, mode, state, note, id, targetSignature, cfg.AIModel)
+	if saveErr == nil {
+		_, saveErr = db.Exec(saveCtx, `UPDATE siui_data_diagnosis_jobs SET processed=processed+1,proposed=proposed+$2,failed=failed+$3,input_tokens=input_tokens+$4,output_tokens=output_tokens+$5,updated_at=now() WHERE id=$1`, id, proposed, fail, inputTokens, outputTokens)
+	}
+	saveCancel()
+	if saveErr != nil {
+		return "failed", "Cannot persist progress"
+	}
+	if mode == "ai" && e != nil && !errors.Is(e, errDiagnosisAIOutput) {
+		return "failed", "AI processing stopped at first error; check key/model/quota, then resume"
+	}
+	return "", ""
 }

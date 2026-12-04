@@ -558,3 +558,11 @@ Pagina autentificată `/siui-data-explorer`, disponibilă în meniul principal s
 Pentru `nomenclatures/{kind}`, `q` caută în toate valorile câmpurilor, inclusiv coduri, numere și înregistrări copil, fără diferențe de majuscule sau diacritice. Cuvintele separate prin spațiu sunt obligatorii (maximum 8); `q[]` combină alternative cu OR, iar `qAll[]` impune toate expresiile. Numele cheilor JSON nu sunt căutate. `name` rămâne un filtru exclusiv pentru denumire. Exemplu: `/api/siui-data/nomenclatures/HealthDepartment?type=SPT&q=infectioase%201307.49&limit=50&start=0`.
 
 Schema 9 adaugă un index GIN trigram peste valorile JSON, fără duplicarea documentelor în coloane suplimentare.
+
+### Mapare ICD10 ↔ CIM10 și medicamente în context
+
+Modulul `/siui-data-diagnoses` permite propuneri locale/AI, scoruri, revizuire umană și audit. API-urile noi sunt `diagnoses/icd10`, `diagnoses/cim10` și `diagnosis-mappings`; necesită `type` sau `partnerCategory`, inclusiv `ALL`. Contextele folosesc implicit legături actuale confirmate (`equivalent`, `cim_narrower`).
+
+Rutele de căutare a medicamentelor acceptă `icd10Code`, `cim10Code`, `mappingStatus`, `minConfidence`, `relation`. Rezultatele explicite sunt primele; medicamentele fără nicio asociere de diagnostic rămân eligibile dacă respectă celelalte filtre și sunt la final. Paginarea se aplică după această ordonare. `diagnosisContextMatch=explicit|unrestricted` distinge situațiile. Lipsa asocierii nu reprezintă indicație medicală universală.
+
+Contractul complet, semantica certitudinii, configurarea cheii OpenAI și regulile de actualizare sunt în [DIAGNOSIS-MAPPING.md](DIAGNOSIS-MAPPING.md).

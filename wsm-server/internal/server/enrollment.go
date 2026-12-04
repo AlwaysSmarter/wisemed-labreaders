@@ -98,6 +98,10 @@ func (s *Server) enrollDevice(w http.ResponseWriter, r *http.Request) {
 		if k.TenantID != tenantID {
 			continue
 		}
+		if k.ClientID == in.ClientID {
+			adminError(w, 409, "client_id already registered; use existing key or ask administrator")
+			return
+		}
 		if k.EquipmentID == in.EquipmentID {
 			adminError(w, 409, "equipment already registered; use existing key or ask administrator")
 			return

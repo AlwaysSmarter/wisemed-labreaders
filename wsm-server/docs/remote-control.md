@@ -242,3 +242,9 @@ folosește certificat/CA temporare și verifică API→WSS, identitatea, tichetu
 ping/reconnect, pauza manuală și reconectarea efectivă după 30 secunde. Backendul
 WiseMED și hardware-ul fizic sunt simulate în teste; configurarea lor reală rămâne
 necesară înainte de utilizarea pe teren.
+
+Identitatea instalării WSM este `client_id`, unică în tenant; reader_id este
+tipul aplicației și poate fi comun mai multor echipamente. Cheile noi sunt legate
+de client_id, implicit egal cu reader_id. Pentru comandă individuală folosiți
+equipment_id/connection_id. Rutarea după reader_id este către grupul de aplicații
+și necesită route:broadcast. Vezi [configurarea comună](../../readersv3/docs/wss-control.md).

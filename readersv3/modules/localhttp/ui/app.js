@@ -67,7 +67,7 @@ const translations = {
     medicalUnitLabel: "Unitate medicala",
     equipmentTypeLabel: "Tip echipament",
     equipmentIdLabel: "ID echipament",
-    readerIdLabel: "ID reader",
+    readerIdLabel: "Tip aplicație (Reader ID)",
     analyzerNameLabel: "Analizor",
     protocolSubtypeLabel: "Subtip protocol",
     readerCategoryGeneric: "Generic",
@@ -331,7 +331,7 @@ const translations = {
     medicalUnitLabel: "Medical unit",
     equipmentTypeLabel: "Equipment type",
     equipmentIdLabel: "Equipment ID",
-    readerIdLabel: "Reader ID",
+    readerIdLabel: "Application type (Reader ID)",
     analyzerNameLabel: "Analyzer",
     protocolSubtypeLabel: "Protocol subtype",
     readerCategoryGeneric: "Generic",
@@ -615,7 +615,7 @@ const BARCODE_TYPE_OPTIONS = [
 
 const BARCODE_YES_NO = [["N", "No"], ["Y", "Yes"]];
 const BARCODE_ORIENTATION = [["N", "Normal"], ["R", "Rotated"], ["I", "Inverted"], ["B", "Bottom Up"]];
-const BARCODE_RESOLUTION = [["200", "8mm - 200dpi"], ["300", "12mm - 300dpi"], ["600", "24mm - 600dpi"]];
+const BARCODE_RESOLUTION = [["200", "8mm - 200dpi"], ["203", "8mm - 203dpi"], ["300", "12mm - 300dpi"], ["600", "24mm - 600dpi"]];
 const BARCODE_MODULE_WIDTH = [["1", "1 dot"], ["2", "2 dots"], ["3", "3 dots"], ["4", "4 dots"], ["5", "5 dots"], ["6", "6 dots"], ["7", "7 dots"], ["8", "8 dots"], ["9", "9 dots"], ["10", "10 dots"]];
 const BARCODE_RATIO = [["2.0", "2.0"], ["2.1", "2.1"], ["2.2", "2.2"], ["2.3", "2.3"], ["2.4", "2.4"], ["2.5", "2.5"], ["2.6", "2.6"], ["2.7", "2.7"], ["2.8", "2.8"], ["2.9", "2.9"], ["3.0", "3.0"]];
 const BARCODE_FONT_OPTIONS = [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"], ["F", "F"], ["G", "G"], ["H", "H"], ["0", "0"]];
@@ -632,7 +632,8 @@ const BARCODE_FIELD_SECTIONS = [
   {
     title: "Printer settings",
     fields: [
-      { key: "bcp_type", label: "Printer type", type: "select", options: [["zebrazpl", "Zebra ZPL"]], default: "zebrazpl" },
+      { key: "bcp_type", label: "Printer type", type: "select", options: [["zebrazpl", "Zebra ZPL"], ["godexezpl", "GODEX DT2 / DT2x (EZPL)"]], default: "zebrazpl" },
+      { key: "othercfg_label_gap", label: "GODEX label gap (mm)", type: "number", default: "3" },
       { key: "othercfg_sel_printer", label: "Selected printer", type: "printer-select", default: "" },
       { key: "othercfg_printer_resolution", label: "Printer resolution", type: "select", options: BARCODE_RESOLUTION, default: "200" },
     ],
@@ -651,12 +652,12 @@ const BARCODE_FIELD_SECTIONS = [
       { key: "othercfg_print_bcodeopt_g", label: "Interpretation line above", type: "select", options: BARCODE_YES_NO, default: "N", span: 1, showFor: ["B1","B2","B3","B5","B8","B9","BA","BC","BE","BI","BJ","BK","BL","BM","BP","BS","BU","BZ"] },
       { key: "othercfg_print_bcodeopt_gwc", label: "Interpretation line with check", type: "select", options: BARCODE_YES_NO, default: "N", span: 1, showFor: ["BM"] },
       { key: "othercfg_print_bcodeopt_h", label: "Barcode height (dots)", type: "number", default: "100", span: 1, showFor: ["B1","B2","B3","B4","B5","B7","B8","B9","BA","BB","BC","BE","BF","BI","BJ","BK","BL","BM","BP","BR","BS","BT","BU","BX","BZ"] },
-      { key: "othercfg_print_bcodeopt_b", label: "Magnification factor", type: "select", options: BARCODE_YES_NO, default: "N", span: 1, showFor: ["B0"] },
-      { key: "othercfg_print_bcodeopt_d", label: "Error control", type: "number", default: "0", span: 1, showFor: ["B0"] },
+      { key: "othercfg_print_bcodeopt_b", label: "Magnification factor", type: "number", default: "2", span: 1, showFor: ["B0", "BO"] },
+      { key: "othercfg_print_bcodeopt_d", label: "Error control", type: "number", default: "0", span: 1, showFor: ["B0","BO"] },
       { key: "othercfg_print_bcodeopt_ec", label: "QR error correction", type: "select", options: BARCODE_QR_EC, default: "Q", span: 1, showFor: ["BQ"] },
-      { key: "othercfg_print_bcodeopt_m", label: "Menu symbol", type: "select", options: BARCODE_YES_NO, default: "N", span: 1, showFor: ["B0"] },
-      { key: "othercfg_print_bcodeopt_c", label: "Interpretation code", type: "select", options: BARCODE_YES_NO, default: "N", span: 1, showFor: ["B0","B2"] },
-      { key: "othercfg_print_bcodeopt_syn", label: "Symbol number", type: "number", default: "2", span: 1, showFor: ["BD"] },
+      { key: "othercfg_print_bcodeopt_m", label: "Menu symbol", type: "select", options: BARCODE_YES_NO, default: "N", span: 1, showFor: ["B0","BO"] },
+      { key: "othercfg_print_bcodeopt_c", label: "Interpretation code", type: "select", options: BARCODE_YES_NO, default: "N", span: 1, showFor: ["B0","BO","B2"] },
+      { key: "othercfg_print_bcodeopt_syn", label: "Symbol number", type: "number", default: "1", span: 1, showFor: ["BD"] },
       { key: "othercfg_print_bcodeopt_n", label: "No. symbols", type: "number", default: "1", span: 1, showFor: ["B0","BD"] },
       { key: "othercfg_print_bcodeopt_s", label: "ID for structural append", type: "number", default: "0", span: 1, showFor: ["B0"] },
       { key: "othercfg_print_bcodeopt_sm", label: "Starting mode", type: "select", options: [["A", "Automatic mode"], ["0", "Regular alphanumeric"], ["1", "Multiple read alphanumeric"], ["2", "Regular numeric"], ["3", "Group alphanumeric"], ["4", "Regular alphanumeric S1"], ["5", "Regular alphanumeric S2"]], default: "A", span: 1, showFor: ["B4"] },
@@ -668,6 +669,9 @@ const BARCODE_FIELD_SECTIONS = [
       { key: "othercfg_print_bcodeopt_cbm", label: "CODABLOCK mode", type: "select", options: [["F", "F"], ["A", "A"], ["E", "E"]], default: "F", span: 1, showFor: ["BB"] },
       { key: "othercfg_print_bcodeopt_cdm", label: "Code128 mode", type: "select", options: [["N", "No selection mode"], ["U", "UCC Case"], ["A", "Automatic"], ["D", "UCC/EAN"]], default: "N", span: 1, showFor: ["BC"] },
       { key: "othercfg_print_bcodeopt_upsm", label: "UPS mode", type: "select", options: [["2", "Numeric"], ["3", "Alphanumeric"], ["4", "Symbol"], ["5", "Full ECC"], ["6", "Reader"]], default: "2", span: 1, showFor: ["BD"] },
+      { key: "othercfg_print_bcodeopt_ccode", label: "GODEX MaxiCode country (3 digits)", type: "text", default: "000", span: 1, showFor: ["BD"] },
+      { key: "othercfg_print_bcodeopt_zip", label: "GODEX MaxiCode postal code", type: "text", default: "000000000", span: 1, showFor: ["BD"] },
+      { key: "othercfg_print_bcodeopt_service", label: "GODEX MaxiCode service (3 digits)", type: "text", default: "000", span: 1, showFor: ["BD"] },
       { key: "othercfg_print_bcodeopt_qm", label: "QR code model", type: "select", options: [["1", "Model 1"], ["2", "Model 2"]], default: "2", span: 1, showFor: ["BQ"] },
       { key: "othercfg_print_bcodeopt_nmod", label: "Numeric mode", type: "number", default: "0", span: 1, showFor: ["BF"] },
       { key: "othercfg_print_bcodeopt_ssc", label: "Start char", type: "text", default: "A", span: 1, showFor: ["BK"] },
@@ -1358,7 +1362,7 @@ function applyWiseMEDAIUI() {
     const node = document.getElementById(id); if (node) node.hidden = true;
   }
   document.querySelectorAll("#settings-panel-reader .settings-section-transport, #settings-panel-reader .settings-section-results").forEach(node => node.hidden = true);
-  for (const name of ["analyzer_name", "analyzer_code", "db_name", "sqlite_path"]) {
+  for (const name of ["analyzer_name", "db_name", "sqlite_path"]) {
     const field = els.readerSettingsForm?.elements.namedItem(name); if (field) field.closest("label").hidden = true;
   }
   for (const id of ["today-donut", "qc-summary", "line-chart"]) {
@@ -1386,7 +1390,7 @@ function applyECardUI() {
   }
   document.querySelectorAll("#settings-panel-reader .settings-section-transport, #settings-panel-reader .settings-section-results").forEach(node => node.hidden = true);
   // Keep server identity and update controls, without unused analyzer/database fields.
-  for (const name of ["analyzer_name", "analyzer_code", "db_name", "sqlite_path"]) {
+  for (const name of ["analyzer_name", "db_name", "sqlite_path"]) {
     const field = els.readerSettingsForm?.elements.namedItem(name); if (field) field.closest("label").hidden = true;
   }
   for (const id of ["today-donut", "qc-summary", "line-chart"]) {
@@ -1417,7 +1421,7 @@ function applyECardUI() {
   }
   document.getElementById("ecard-settings-nav").hidden = false;
   document.title="WiseMED · PIAS eCard";
-  const idLabel=els.readerSettingsForm?.elements.namedItem("reader_id")?.closest("label")?.querySelector("span");if(idLabel)idLabel.textContent="ID utilitar";
+  const idLabel=els.readerSettingsForm?.elements.namedItem("reader_id")?.closest("label")?.querySelector("span");if(idLabel)idLabel.textContent="Tip utilitar (Reader ID)";
   const save=els.readerSettingsForm?.querySelector('[type="submit"]');if(save)save.textContent="Salvează configurația";
   const overview=barcodeNavButton("overview");if(overview)overview.textContent="PIAS eCard";
   const summary=document.getElementById("reader-summary-card");if(summary)summary.hidden=true;
@@ -1471,7 +1475,7 @@ function applyHTMLFormatterUI() {
   }
   document.querySelectorAll("#settings-panel-reader .settings-section-transport, #settings-panel-reader .settings-section-results").forEach(node => node.hidden = true);
   // Keep server identity and update controls, without unused analyzer/database fields.
-  for (const name of ["analyzer_name", "analyzer_code", "db_name", "sqlite_path"]) {
+  for (const name of ["analyzer_name", "db_name", "sqlite_path"]) {
     const field = els.readerSettingsForm?.elements.namedItem(name); if (field) field.closest("label").hidden = true;
   }
   for (const id of ["today-donut", "qc-summary", "line-chart"]) {
@@ -3075,7 +3079,7 @@ async function loadBarcodeSettingsView() {
       </div>
       <aside class="panel barcode-preview-panel">
         <div class="panel-head">
-          <h3>Preview eticheta</h3>
+          <h3>Preview eticheta</h3><small>Previzualizare orientativă. Opțiunile indisponibile pentru imprimanta selectată sunt dezactivate; verificați poziționarea prin Test print.</small>
         </div>
         <div id="barcode-preview" class="barcode-preview"></div>
       </aside>
@@ -3335,7 +3339,15 @@ function applyBarcodeFieldVisibility(profile = "barcode-legacy") {
     });
     return;
   }
-  const type = String(els.settingsPanelAnalytes.querySelector('[data-base-key="othercfg_printer_barcode"]')?.value || "B3");
+  const panel = els.settingsPanelAnalytes;
+  const godex = panel.querySelector('[data-setting-key][data-base-key="bcp_type"]')?.value === "godexezpl";
+  const barcodeType = panel.querySelector('[data-setting-key][data-base-key="othercfg_printer_barcode"]');
+  if (barcodeType) GodexCapabilities.apply(barcodeType, "othercfg_printer_barcode", barcodeType.value, godex);
+  const type = barcodeType?.value || "B3";
+  panel.querySelectorAll("[data-setting-key][data-base-key]").forEach(control => {
+    GodexCapabilities.apply(control, control.dataset.baseKey, type, godex);
+    if (control.dataset.baseKey === "othercfg_label_gap" || /othercfg_print_bcodeopt_(ccode|zip|service)$/.test(control.dataset.baseKey)) control.disabled = !godex;
+  });
   els.settingsPanelAnalytes.querySelectorAll(".barcode-field").forEach((node) => {
     const showFor = String(node.dataset.showFor || "").trim();
     node.hidden = !!showFor && !showFor.split(",").includes(type);
@@ -7089,6 +7101,10 @@ async function loadWSSStatus() {
     state.wss.receivedAt = Date.now();
     updateWSSReconnect(snapshot.status);
     renderWSSBadge();
+    const typeOutput = document.getElementById("wss-reader-type");
+    if (typeOutput) typeOutput.textContent = snapshot.status?.reader_id || "—";
+    const clientOutput = document.getElementById("wss-client-identity");
+    if (clientOutput) clientOutput.textContent = snapshot.status?.client_id || "—";
     const form = document.getElementById("wss-settings-form");
     if (form && !form.dataset.loaded) {
       for (const [key, value] of Object.entries(snapshot.settings || {})) {
@@ -7280,7 +7296,8 @@ function renderWSSPanel() {
       <label data-wss-auth="device_key">Emitent JWT<input name="issuer"></label>
       <label data-wss-auth="device_key">Audiență JWT<input name="audience"></label>
       <label data-wss-auth="device_key">Subiect JWT<input name="subject"></label>
-      <label>ID client<input name="client_id"></label>
+      <label>Tip aplicație (Reader ID)<output id="wss-reader-type"></output></label>
+      <label>ID client / instalare<output id="wss-client-identity"></output><small>Preluat din Identitate → Cod analizor. Unic în tenant și identic cu Client ID-ul cheii WSM. Modifică identitatea în setările aplicației și repornește.</small></label>
       <label data-wss-auth="device_key">Cheie WSS<input name="device_secret" type="password" autocomplete="new-password" spellcheck="false"><small>Cheia generată în consola WSM. Lasă gol pentru a păstra cheia salvată.</small></label>
       <label data-wss-auth="device_key">Fișier cheie pe calculatorul echipamentului<input name="secret_file" autocomplete="off" spellcheck="false"></label>
       <label data-wss-auth="token_file">Fișier JWT pe calculatorul echipamentului<input name="token_file" autocomplete="off" spellcheck="false"></label>
@@ -7336,7 +7353,7 @@ function renderWSSPanel() {
     const form = settingsForm;
     const scopes = Array.from(form.querySelectorAll("[data-wss-scope]:checked"), field => field.value).join(",");
     if (!scopes) throw new Error("Selectează cel puțin o permisiune WSS.");
-    await api("/api/wss/settings", {method:"PUT", body:JSON.stringify({enabled:form.elements.enabled.checked, url:form.elements.url.value.trim(), client_id:form.elements.client_id.value.trim(), ca_file:form.elements.ca_file.value.trim(), scopes})});
+    await api("/api/wss/settings", {method:"PUT", body:JSON.stringify({enabled:form.elements.enabled.checked, url:form.elements.url.value.trim(), ca_file:form.elements.ca_file.value.trim(), scopes})});
     const response = await api("/api/wss/register", {method:"POST", body:"{}"});
     panel.querySelector("#wss-setup-result").textContent = `Cheie ${response.data.key_id}: PENDING. Administratorul WSM poate activa accesul cu: key ${response.data.equipment_id} activate`;
     form.elements.namedItem("device_secret").value = "";
@@ -7424,13 +7441,13 @@ function renderWSSPeers(peers) {
   if (!peers.length) { host.textContent = "Nu există clienți vizibili pentru cheia curentă."; return; }
   const table = document.createElement("table"); table.className = "data-table";
   const head = table.createTHead().insertRow();
-  ["Client / conexiune", "Echipament", "IP", "Conectat la", "Acțiuni"].forEach(label => { const cell = document.createElement("th"); cell.textContent = label; head.append(cell); });
+  ["Client / conexiune", "Tip aplicație", "Echipament", "IP", "Conectat la", "Acțiuni"].forEach(label => { const cell = document.createElement("th"); cell.textContent = label; head.append(cell); });
   const body = table.createTBody();
   for (const peer of peers) {
     const id = String(peer.connection_id || peer.id || "");
     target.add(new Option(`${peer.client_id || id} · ${peer.equipment_id || "fără echipament"}`, id));
     const row = body.insertRow();
-    [peer.client_id ? `${peer.client_id} / ${id}` : id, peer.equipment_id, peer.remote_ip, peer.connected_at].forEach(value => { row.insertCell().textContent = String(value || "—"); });
+    [peer.client_id ? `${peer.client_id} / ${id}` : id, peer.reader_id, peer.equipment_id, peer.remote_ip, peer.connected_at].forEach(value => { row.insertCell().textContent = String(value || "—"); });
     const actions = row.insertCell();
     const select = document.createElement("button"); select.type = "button"; select.textContent = "Selectează";
     select.addEventListener("click", () => { target.value = id; }); actions.append(select);

@@ -46,9 +46,9 @@
     <section class="hero">
       <p class="eyebrow">Ajutor</p>
       <h1>WiseMED Barcode Printer</h1>
-      <p class="muted">Ghid complet pentru configurarea imprimantei Zebra, API-ul de tiparire, setarile de pozitionare a etichetei, diagnosticul ZPL si troubleshooting pentru spooler.</p>
+      <p class="muted">Ghid complet pentru configurarea imprimantelor Zebra si GODEX DT2 / DT2x, API-ul de tiparire, setarile de pozitionare a etichetei, diagnosticul ZPL si troubleshooting pentru spooler.</p>
       <div>
-        <span class="chip">Zebra ZPL</span>
+        <span class="chip">Zebra ZPL</span><span class="chip">GODEX EZPL</span>
         <span class="chip">API local</span>
         <span class="chip">WS action</span>
         <span class="chip">Istoric tipariri</span>
@@ -57,8 +57,19 @@
     </section>
 
     <section class="section">
+      <h2>GODEX DT2 / DT2x — protocol nativ EZPL</h2>
+      <p>In Printer type selectati <strong>GODEX DT2 / DT2x (EZPL)</strong>, alegeti queue-ul imprimantei si salvati setarile. Protocolul este folosit atat de /barcode/print, cat si de /api/barcode/print. Zebra ZPL ramane implicit. Profilurile Posta Romana raman ZPL.</p>
+      <p>DT2 foloseste 203 dpi (valoarea 200 este tratata ca alias 203), latime maxima 54 mm. Configurati latimea, inaltimea si <strong>GODEX label gap</strong> dupa rola folosita (implicit 3 mm; 0 pentru hartie continua). Coordonatele si originea etichetei sunt in mm, inaltimea codului si grosimea chenarului in dots. Pentru PDF417/MicroPDF417 inaltimea reprezinta inaltimea unui rand. Verificati pe hartie: unele coduri 2D EZPL folosesc ancora stanga-jos, conform manualului.</p>
+      <p>Sunt implementate nativ: Code39, Interleaved 2 of 5, Code93, Code128/UCC/EAN128, EAN8/13, UPCA/E, Codabar, MSI, Plessey, Postnet, GS1 DataBar, QR modelele 1/2, DataMatrix patrat/dreptunghiular, PDF417, MicroPDF417, MaxiCode si Aztec.</p>
+      <p>Tipurile fara corespondent implementat (Code11, Code49, Planet, CODABLOCK, Industrial/Standard 2 of 5, LOGMARS, extensii UPC/EAN standalone, TLC39) sunt dezactivate. Pentru tipurile disponibile, optiunile incompatibile sunt de asemenea dezactivate: text interpretativ deasupra codului, chenar alb/rotunjit, PDF417 trunchiat, DataMatrix cu dimensiuni fortate sau ECC vechi, MaxiCode modul 5, Aztec structured append. Textul separat al codului poate fi pozitionat independent.</p>
+      <p>Fonturile A–H sunt fonturile bitmap rezidente GODEX, nu fonturi Zebra identice. Dimensiunile cerute in dots se rotunjesc la multiplicatori intregi 1–8 ai fontului rezident. Fontul 0 foloseste TrueType rezident (8–2000 dots). Textul este codificat Windows-1250, cu conversia ș/ț la variantele cu sedila; caracterele care nu pot fi reprezentate sunt respinse. Nu se trimit imagini.</p>
+      <p>MaxiCode are campuri GODEX separate pentru tara, cod postal si clasa serviciului; completati valorile reale. Modul 2 accepta cod postal numeric de 5/9 cifre, modul 3 necesita 6 caractere alfanumerice. Numarul simbolului trebuie sa fie intre 1 si numarul total de simboluri.</p>
+      <p>API: <code>bcp_type=godexezpl</code> (sau <code>othercfg_printer_type</code> cand bcp_type lipseste). Dimensiuni: <code>bc_label_width</code>, <code>bc_label_height</code>, <code>bc_label_gap</code>; origine: <code>bc_label_ox</code>, <code>bc_label_oy</code>. Parametrii existenti si aliasurile <code>othercfg_*</code> se pastreaza. Optiunile indisponibile trimise explicit pot produce eroare; pentru chenar setati <code>bc_tubcod_boxr=0</code>. Comenzile pornesc cu ^Q/^W si ^L si se termina cu E, prin acelasi spooler RAW. Logul Base64 pastreaza exact bytes trimisi.</p>
+    </section>
+
+    <section class="section">
       <h2>1. Ce face aplicatia</h2>
-      <p>Barcode Printer este utilitarul WiseMED pentru tiparirea de etichete pe imprimante compatibile ZPL. Aplicatia expune un API local simplu, un endpoint legacy compatibil cu integrari mai vechi, o interfata web de administrare si suport pentru comenzi venite prin WiseMED WebSocket.</p>
+      <p>Barcode Printer este utilitarul WiseMED pentru tiparirea de etichete pe imprimante compatibile ZPL. Aplicatia expune un API local simplu, endpoint-uri dedicate pe profil de tiparire, o interfata web de administrare si suport pentru comenzi venite prin WiseMED WebSocket.</p>
       <ul>
         <li>tiparire etichete din request HTTP sau WS</li>
         <li>lista imprimantelor disponibile</li>
@@ -95,8 +106,10 @@
         </thead>
         <tbody>
           <tr><td><code>GET/POST /barcode/print</code></td><td>Endpoint legacy compatibil cu integrari vechi.</td></tr>
+          <tr><td><code>GET/POST /barcode/print/posta-romana</code></td><td>Endpoint form/query pentru etichete de expeditie Posta Romana.</td></tr>
           <tr><td><code>GET /api/barcode/printers</code></td><td>Returneaza lista imprimantelor detectate in contextul curent de rulare al aplicatiei.</td></tr>
           <tr><td><code>POST /api/barcode/print</code></td><td>Tipareste o eticheta pe baza unui payload JSON.</td></tr>
+          <tr><td><code>POST /api/barcode/print/posta-romana</code></td><td>Tipareste o eticheta termica 100x150 pentru expeditii Posta Romana.</td></tr>
           <tr><td><code>POST /api/barcode/test-print</code></td><td>Genereaza si trimite o eticheta de test.</td></tr>
           <tr><td><code>GET /api/barcode/settings</code></td><td>Citeste setarile curente ale modulului.</td></tr>
           <tr><td><code>PUT /api/barcode/settings</code></td><td>Salveaza setarile si actualizeaza runtime-ul.</td></tr>
@@ -122,6 +135,20 @@ Content-Type: application/json
       <h3>Request legacy</h3>
       <pre><code>GET /barcode/print?bc=TEST-93389&amp;pn=TEST%20PRINT&amp;tc=T&amp;no=1</code></pre>
       <p class="ok">Campul principal de cod se poate transmite si ca <code>bc</code>, <code>fileid</code> sau <code>code</code>, in functie de integrarea existenta.</p>
+      <h3>Request Posta Romana</h3>
+      <pre><code>POST /api/barcode/print/posta-romana
+Content-Type: application/json
+
+{
+  "recipient_name": "RAMPREST_PL_3",
+  "recipient_address1": "Str. Laborator_3 nr. 1 C",
+  "recipient_city": "IASI",
+  "recipient_county": "IASI",
+  "recipient_postal_code": "7005001",
+  "recipient_phone": "0723433433",
+  "recipient_client_code": "IS 16",
+  "shipment_reference": "PR-2026-0001"
+}</code></pre>
     </section>
 
     <section class="section">

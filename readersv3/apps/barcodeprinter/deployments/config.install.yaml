@@ -28,6 +28,7 @@ modules:
   barcode-printer:
     auth_username: admin
     auth_password: admin
+    # zebrazpl (Zebra) or godexezpl (GODEX DT2/DT2x native EZPL).
     bcp_type: zebrazpl
     log_db_path: ./barcodeprinter-log.db
     print_profile: barcode

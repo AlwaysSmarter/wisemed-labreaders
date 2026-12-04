@@ -413,12 +413,16 @@ func (s *Server) adminCreateDevice(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		EquipmentID string `json:"equipment_id"`
 		ReaderID    string `json:"reader_id"`
+		ClientID    string `json:"client_id"`
 	}
 	if !decodeAdmin(w, r, &in) {
 		return
 	}
-	if !config.ValidID(in.EquipmentID) || (in.ReaderID != "" && !config.ValidID(in.ReaderID)) {
-		adminError(w, 400, "valid equipment_id and optional reader_id required")
+	if in.ClientID == "" {
+		in.ClientID = in.ReaderID
+	}
+	if !config.ValidID(in.EquipmentID) || !config.ValidID(in.ReaderID) || !config.ValidID(in.ClientID) {
+		adminError(w, 400, "valid equipment_id and reader_id required; client_id defaults to reader_id")
 		return
 	}
 	secret, e := randomAdminToken()
@@ -442,6 +446,10 @@ func (s *Server) adminCreateDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, k := range c.Security.Keys {
+		if k.TenantID == sess.TenantID && k.ClientID == in.ClientID {
+			adminError(w, 409, "client_id already has a key")
+			return
+		}
 		if k.TenantID == sess.TenantID && k.EquipmentID == in.EquipmentID {
 			adminError(w, 409, "equipment already has a key")
 			return
@@ -451,7 +459,7 @@ func (s *Server) adminCreateDevice(w http.ResponseWriter, r *http.Request) {
 	for k, v := range c.Devices {
 		devices[k] = v
 	}
-	device := config.Device{TenantID: sess.TenantID, EquipmentID: in.EquipmentID, ReaderID: in.ReaderID, Subject: id, Secret: secret}
+	device := config.Device{TenantID: sess.TenantID, EquipmentID: in.EquipmentID, ReaderID: in.ReaderID, ClientID: in.ClientID, Subject: id, Secret: secret}
 	devices[id] = device
 	next, e := c.WithDevices(devices)
 	if e != nil {
@@ -543,13 +551,14 @@ func (s *Server) adminUpdateDevice(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		ReaderID *string   `json:"reader_id"`
+		ClientID *string   `json:"client_id"`
 		Scopes   *[]string `json:"scopes"`
 	}
 	if !decodeAdmin(w, r, &in) {
 		return
 	}
-	if (in.ReaderID == nil && in.Scopes == nil) || (in.ReaderID != nil && *in.ReaderID != "" && !config.ValidID(*in.ReaderID)) {
-		adminError(w, 400, "reader_id or scopes is required; empty reader_id removes the binding")
+	if (in.ReaderID == nil && in.ClientID == nil && in.Scopes == nil) || (in.ClientID != nil && !config.ValidID(*in.ClientID)) || (in.ReaderID != nil && *in.ReaderID != "" && !config.ValidID(*in.ReaderID)) {
+		adminError(w, 400, "reader_id, client_id or scopes is required; client_id must be nonempty; empty reader_id removes the binding")
 		return
 	}
 	id := chi.URLParam(r, "keyID")
@@ -569,13 +578,16 @@ func (s *Server) adminUpdateDevice(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if (in.ReaderID == nil || d.ReaderID == *in.ReaderID) && (in.Scopes == nil || slices.Equal(d.EffectiveScopes(), *in.Scopes)) {
+	if (in.ClientID == nil || d.ClientID == *in.ClientID) && (in.ReaderID == nil || d.ReaderID == *in.ReaderID) && (in.Scopes == nil || slices.Equal(d.EffectiveScopes(), *in.Scopes)) {
 		writeJSON(w, 200, map[string]interface{}{"device": s.deviceView(c, id, d)})
 		return
 	}
 	devices := map[string]config.Device{}
 	for k, v := range c.Devices {
 		devices[k] = v
+	}
+	if in.ClientID != nil {
+		d.ClientID = *in.ClientID
 	}
 	if in.ReaderID != nil {
 		d.ReaderID = *in.ReaderID

@@ -13,19 +13,21 @@ import (
 
 // Identity fields are immutable after Register; activity/topics use the hub lock.
 type ConnectionInfo struct {
-	EquipmentID string    `json:"equipment_id,omitempty"`
-	RemoteIP    string    `json:"remote_ip,omitempty"`
-	ID          string    `json:"id"`
-	TenantID    string    `json:"tenant_id"`
-	ClientType  string    `json:"client_type"`
-	ClientID    string    `json:"client_id"`
-	Subject     string    `json:"subject"`
-	ReaderID    string    `json:"reader_id,omitempty"`
-	Label       string    `json:"label,omitempty"`
-	ConnectedAt time.Time `json:"connected_at"`
-	LastSeenAt  time.Time `json:"last_seen_at"`
-	QueueDepth  int       `json:"queue_depth"`
-	Topics      []string  `json:"topics,omitempty"`
+	EquipmentType string    `json:"equipment_type,omitempty"`
+	EquipmentName string    `json:"equipment_name,omitempty"`
+	EquipmentID   string    `json:"equipment_id,omitempty"`
+	RemoteIP      string    `json:"remote_ip,omitempty"`
+	ID            string    `json:"id"`
+	TenantID      string    `json:"tenant_id"`
+	ClientType    string    `json:"client_type"`
+	ClientID      string    `json:"client_id"`
+	Subject       string    `json:"subject"`
+	ReaderID      string    `json:"reader_id,omitempty"`
+	Label         string    `json:"label,omitempty"`
+	ConnectedAt   time.Time `json:"connected_at"`
+	LastSeenAt    time.Time `json:"last_seen_at"`
+	QueueDepth    int       `json:"queue_depth"`
+	Topics        []string  `json:"topics,omitempty"`
 }
 type Connection struct {
 	ConnectionInfo
@@ -62,9 +64,9 @@ func (h *Hub) Register(c *Connection, hello HelloPayload) bool {
 	if _, ok := h.connections[c.ID]; ok {
 		return false
 	}
-	// One reader identity per tenant avoids ambiguous execution of 1:1 commands.
+	// Application types may repeat; client and equipment instances must be unique per tenant.
 	for _, other := range h.connections {
-		if c.TenantID == other.TenantID && (hello.ClientType == "reader" || isSIUIServiceClientType(hello.ClientType)) && (other.ReaderID == hello.ReaderID || c.EquipmentID != "" && other.EquipmentID == c.EquipmentID) {
+		if c.TenantID == other.TenantID && (other.ClientID == hello.ClientID || c.EquipmentID != "" && other.EquipmentID == c.EquipmentID) {
 			return false
 		}
 	}
@@ -72,6 +74,8 @@ func (h *Hub) Register(c *Connection, hello HelloPayload) bool {
 	c.ClientID = hello.ClientID
 	c.ReaderID = hello.ReaderID
 	c.Label = hello.Label
+	c.EquipmentType = hello.EquipmentType
+	c.EquipmentName = hello.EquipmentName
 	h.connections[c.ID] = c
 	st := h.stats[c.TenantID]
 	st.TotalAccepted++

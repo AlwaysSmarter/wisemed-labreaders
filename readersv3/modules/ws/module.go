@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -151,10 +152,14 @@ func (m *Module) settingsSnapshot() map[string]interface{} {
 // Settings returns only public configuration; the editable device key is write-only.
 func (m *Module) Settings() map[string]interface{} {
 	settings := m.settingsSnapshot()
+	settings["client_id"] = m.clientID()
 	settings["device_secret_configured"] = strings.TrimSpace(asString(settings["device_secret"])) != ""
 	delete(settings, "device_secret")
 	return settings
 }
+
+var clientIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$`)
+
 func (m *Module) SaveSettings(next map[string]interface{}) error {
 	allowed := map[string]bool{"enabled": true, "url": true, "auth_mode": true, "tenant_id": true, "key_id": true, "issuer": true, "audience": true, "subject": true, "client_id": true, "secret_file": true, "device_secret": true, "token_file": true, "token_path": true, "ca_file": true, "scopes": true}
 	settings := m.settingsSnapshot()
@@ -169,6 +174,13 @@ func (m *Module) SaveSettings(next map[string]interface{}) error {
 			}
 		} else if _, ok := v.(string); !ok {
 			return errors.New("WSS settings must be strings")
+		}
+		if k == "client_id" {
+			// Accept old forms only when they echo the canonical identity.
+			if strings.TrimSpace(v.(string)) != m.clientID() {
+				return errors.New("Client ID WSM este preluat din Identitate → Cod analizor. Modificați codul acolo și reporniți aplicația.")
+			}
+			continue
 		}
 		if k == "device_secret" {
 			secret := strings.TrimSpace(v.(string))
@@ -218,7 +230,7 @@ func (m *Module) Status() map[string]interface{} {
 	if !m.nextRetry.IsZero() {
 		remaining = max(0, int(time.Until(m.nextRetry).Seconds()+0.999))
 	}
-	return map[string]interface{}{"connected": m.connected, "phase": m.phase, "connection_id": m.connID, "equipment_id": m.equipmentID, "connected_at": m.connectedAt, "next_retry_at": m.nextRetry, "retry_in_seconds": remaining, "retry_interval_seconds": 30, "last_error": m.lastError, "paused": m.paused, "url": asString(m.settings["url"]), "enabled": asString(m.settings["enabled"]) != "false" && strings.TrimSpace(asString(m.settings["url"])) != ""}
+	return map[string]interface{}{"connected": m.connected, "phase": m.phase, "connection_id": m.connID, "reader_id": m.rt.ReaderID(), "client_id": m.clientID(), "equipment_id": m.equipmentID, "connected_at": m.connectedAt, "next_retry_at": m.nextRetry, "retry_in_seconds": remaining, "retry_interval_seconds": 30, "last_error": m.lastError, "paused": m.paused, "url": asString(m.settings["url"]), "enabled": asString(m.settings["enabled"]) != "false" && strings.TrimSpace(asString(m.settings["url"])) != ""}
 }
 func (m *Module) Reconnect() {
 	m.mu.Lock()
@@ -395,6 +407,18 @@ func (m *Module) runSession(ctx context.Context, settings map[string]interface{}
 	conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	conn.SetReadDeadline(time.Now().Add(10 * time.Second))
 	hello := Envelope{Type: "hello", Payload: map[string]interface{}{"client_type": m.clientType(), "client_id": m.clientID(), "reader_id": m.rt.ReaderID(), "equipment_id": equipment}}
+	// Descriptive metadata only; authorization continues to use signed identities.
+	if service, ok := m.rt.Service("analyzer-config"); ok {
+		if settings, ok := service.(map[string]interface{}); ok {
+			hello.Payload["equipment_type"] = asString(settings["protocol"])
+		}
+	}
+	if service, ok := m.rt.Service("reader-config"); ok {
+		if settings, ok := service.(map[string]interface{}); ok {
+			hello.Payload["equipment_name"] = firstNonEmpty(asString(settings["label"]), asString(settings["analyzer_name"]))
+		}
+	}
+
 	if e = conn.WriteJSON(hello); e != nil {
 		return errors.New("WSS hello send failed")
 	}
@@ -724,10 +748,27 @@ func (m *Module) clientRole() string {
 	return "reader"
 }
 
+// The Identity section owns both identities for every reader and utility.
+// A legacy modules.wisemed-ws.client_id must never override the analyzer code.
 func (m *Module) clientID() string {
-	return firstNonEmpty(asString(m.settingsSnapshot()["client_id"]), m.rt.ReaderID())
+	if svc, ok := m.rt.Service("reader-config"); ok {
+		if identity, ok := svc.(map[string]interface{}); ok {
+			return firstNonEmpty(asString(identity["analyzer_code"]), m.rt.ReaderID())
+		}
+	}
+	return m.rt.ReaderID()
+}
+
+func (m *Module) validateIdentity() error {
+	if !clientIDPattern.MatchString(m.rt.ReaderID()) || !clientIDPattern.MatchString(m.clientID()) {
+		return errors.New("Identitate WSM invalidă: Reader ID și Cod analizor trebuie să aibă maximum 128 caractere (litere, cifre, punct, _, : sau -). Corectați Identitate și reporniți aplicația.")
+	}
+	return nil
 }
 func (m *Module) accessToken(ctx context.Context, settings map[string]interface{}, api equipmentAPI, equipment string) (string, error) {
+	if err := m.validateIdentity(); err != nil {
+		return "", err
+	}
 	switch firstNonEmpty(asString(settings["auth_mode"]), "device_key") {
 	case "token_file":
 		b, e := os.ReadFile(m.rt.ResolvePath(asString(settings["token_file"])))

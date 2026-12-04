@@ -230,6 +230,7 @@ func (m *Module) Init(rt module.Runtime) error {
 	m.rt.Handle("/wss-remote.js", m.withNoCache(http.HandlerFunc(m.handleStaticAsset("ui/wss-remote.js", "application/javascript; charset=utf-8"))))
 	m.rt.Handle("/docmed-forms.js", m.withNoCache(http.HandlerFunc(m.handleStaticAsset("ui/docmed-forms.js", "application/javascript; charset=utf-8"))))
 	m.rt.Handle("/siui-invoice.js", m.withNoCache(http.HandlerFunc(m.handleStaticAsset("ui/siui-invoice.js", "application/javascript; charset=utf-8"))))
+	m.rt.Handle("/godex-capabilities.js", m.withNoCache(http.HandlerFunc(m.handleStaticAsset("ui/godex-capabilities.js", "application/javascript; charset=utf-8"))))
 	m.rt.Handle("/app.js", m.withNoCache(http.HandlerFunc(m.handleStaticAsset("ui/app.js", "application/javascript; charset=utf-8"))))
 	m.rt.Handle("/styles.css", m.withNoCache(http.HandlerFunc(m.handleStaticAsset("ui/styles.css", "text/css; charset=utf-8"))))
 	m.rt.Handle("/api/session", m.withNoCache(http.HandlerFunc(m.handleSessionStatus)))
@@ -809,7 +810,7 @@ func (m *Module) handleReaderSettings(w http.ResponseWriter, r *http.Request) {
 		currentDBName := strings.TrimSpace(m.readerSetting("db_name", ""))
 		verboseLevel := clampVerboseLevel(req.LoggingVerboseLevel)
 		verboseLevelInt, _ := strconv.Atoi(verboseLevel)
-		requiresFullRestart := nextDBName != currentDBName || nextSQLitePath != currentSQLitePath
+		requiresFullRestart := nextDBName != currentDBName || nextSQLitePath != currentSQLitePath || strings.TrimSpace(req.ReaderID) != m.rt.ReaderID() || strings.TrimSpace(req.AnalyzerCode) != strings.TrimSpace(m.readerSetting("analyzer_code", ""))
 		if isShimadzuGenericProtocol(protocol) || (protocol == "" && isShimadzuGenericProtocol(currentProtocol)) {
 			requiresFullRestart = requiresFullRestart || requestedSubtype != currentSubtype
 		}
@@ -2734,7 +2735,7 @@ func (m *Module) readerPayload() map[string]interface{} {
 	}
 	return map[string]interface{}{
 		"id":                m.rt.ReaderID(),
-		"client_id":         m.rt.ReaderID(),
+		"client_id":         firstNonEmpty(m.readerSetting("analyzer_code", ""), m.rt.ReaderID()),
 		"label":             m.readerSetting("label", m.rt.ReaderID()),
 		"medical_unit_id":   medicalUnitID,
 		"equipment_id":      equipmentID,

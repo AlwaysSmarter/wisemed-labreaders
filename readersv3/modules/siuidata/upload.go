@@ -472,6 +472,9 @@ func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename 
 	if e = purgePreviousData(ctx, tx, typ, id); e != nil {
 		return e
 	}
+	if e = refreshDiagnosisDrugEdges(ctx, tx); e != nil {
+		return fmt.Errorf("diagnosis medicine edges: %w", e)
+	}
 	// Publish with current planner statistics; otherwise the first queries on a
 	// new multi-million-row catalogue can choose plans for the preceding size.
 	if _, e = tx.Exec(ctx, `ANALYZE siui_data_entities; ANALYZE siui_data_common_records; ANALYZE siui_data_memberships;`); e != nil {

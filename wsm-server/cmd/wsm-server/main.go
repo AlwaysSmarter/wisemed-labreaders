@@ -75,6 +75,7 @@ For other configuration failures, correct the specific error reported above.`, e
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	svc := server.New(cfg)
+	svc.SetBuildVersion(buildVersion)
 	svc.SetLogStore(store)
 	stopReload := watchReload(ctx, svc, *path)
 	defer stopReload()

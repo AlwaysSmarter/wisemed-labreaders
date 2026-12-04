@@ -175,6 +175,9 @@ func (c *Config) WithAccess(registry Registry) (*Config, error) {
 		key.State = next.KeyStates[id]
 		next.Security.Keys[id] = key
 	}
+	if err := validateClientKeys(next.Security.Keys); err != nil {
+		return nil, err
+	}
 	secrets := map[string]string{}
 	for _, key := range next.Security.Keys {
 		if key.Secret == "" {

@@ -459,9 +459,29 @@ func (m *Module) runPreparedPrintJob(job preparedPrintJob, clientIP string) erro
 }
 
 func buildBarcodePrintJob(profile string, params map[string]string) (preparedPrintJob, error) {
+	printerType := strings.ToLower(strings.TrimSpace(firstNonEmpty(params["bcp_type"], params["othercfg_printer_type"], "zebrazpl")))
+	if printerType == "godexezpl" {
+		params = mergeMaps(params, nil)
+		resolution := intParam(params, "bcp_resolution", "othercfg_printer_resolution", 203, false, 0)
+		if resolution != 200 && resolution != 203 {
+			return preparedPrintJob{}, fmt.Errorf("GODEX DT2 supports 203 dpi only (200 is a compatibility alias)")
+		}
+		params["bcp_resolution"] = "203"
+	}
 	bcp, err := newZPLPrinterFromParams(params)
 	if err != nil {
 		return preparedPrintJob{}, err
+	}
+	payload := bcp.RenderZPL()
+	switch printerType {
+	case "zebrazpl":
+	case "godexezpl":
+		payload, err = bcp.renderEZPL(params)
+		if err != nil {
+			return preparedPrintJob{}, err
+		}
+	default:
+		return preparedPrintJob{}, fmt.Errorf("unsupported printer type %q", firstNonEmpty(params["bcp_type"], params["othercfg_printer_type"]))
 	}
 	count := 1
 	if raw := strings.TrimSpace(firstNonEmpty(params["no"], params["copies"])); raw != "" {
@@ -473,7 +493,7 @@ func buildBarcodePrintJob(profile string, params map[string]string) (preparedPri
 	return preparedPrintJob{
 		PrinterName: printerName,
 		Copies:      count,
-		ZPL:         bcp.RenderZPL(),
+		ZPL:         payload,
 		LogParams: mergeMaps(params, map[string]string{
 			"print_profile": profile,
 		}),

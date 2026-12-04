@@ -54,7 +54,8 @@ test('ecard hides laboratory navigation, charts and configuration fields', () =>
     barcodeNavButton:node, document:{getElementById:node,querySelectorAll:()=>sections}
   });
   ctx.applyECardUI();
-  for (const id of ['orders','qc','daily-details','analyzer-pill','result-sync-pill','today-donut','qc-summary','line-chart','analyzer_name','analyzer_code','db_name','sqlite_path','transport','results']) assert.equal(node(id).hidden,true,id);
+  assert.equal(node('analyzer_code').hidden,false,'WSM installation identity must remain editable');
+  for (const id of ['orders','qc','daily-details','analyzer-pill','result-sync-pill','today-donut','qc-summary','line-chart','analyzer_name','db_name','sqlite_path','transport','results']) assert.equal(node(id).hidden,true,id);
   assert.deepEqual(links.map(link=>link.hidden),[false,false,true,true,true,true,true,true]);
 });
 test('ecard mount loads only utility data', async () => {

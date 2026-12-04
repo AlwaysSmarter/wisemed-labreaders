@@ -57,7 +57,7 @@ func ensureBootstrap(cfg *config.Config, reconfigure bool) (bool, error) {
 	skipSetupCompletion := cfg.Analyzer.Protocol == "html-print-formatter" || strings.EqualFold(strSetting(settings, "skip_setup_completion"), "true")
 
 	if reconfigure || cfg.Reader.ID == "" {
-		promptTopLevelString(reader, "Reader ID", &cfg.Reader.ID, defaultReaderID(cfg))
+		promptTopLevelString(reader, "Tip aplicație (Reader ID, comun instalărilor)", &cfg.Reader.ID, defaultReaderID(cfg))
 		changed = true
 	}
 	if reconfigure || cfg.Reader.Label == "" {
@@ -336,7 +336,7 @@ func needsBootstrap(cfg *config.Config) bool {
 func confirmSaveAndStart(cfg *config.Config) bool {
 	reader := bufio.NewReader(os.Stdin)
 	fmt.Println("\nConfiguration summary:")
-	fmt.Printf("- Reader ID: %s\n", cfg.Reader.ID)
+	fmt.Printf("- Tip aplicație (Reader ID): %s\n", cfg.Reader.ID)
 	fmt.Printf("- Reader label: %s\n", cfg.Reader.Label)
 	fmt.Printf("- Analyzer: %s (%s)\n", cfg.Reader.AnalyzerName, cfg.Reader.AnalyzerCode)
 	fmt.Printf("- Local HTTP: %s\n", cfg.LocalHTTP.Address)

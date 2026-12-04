@@ -81,9 +81,9 @@ test('enrollment saves requested identity/scopes and time sync shows fallback co
  wssBusy:(_button,action)=>(pending=action()),
  api:async(path,options)=>{calls.push([path,JSON.parse(options.body)]);return path.endsWith('time-sync')?{data:{ok:false,os:'windows',output:'access denied',commands:'PowerShell ca Administrator: w32tm /resync'}}:{data:{key_id:'key-991',equipment_id:'991'}};}});
  vm.runInContext(['wssScopeOptions','syncWSSAuthFields','renderWSSPanel'].map(extract).join('\n'),scope);scope.renderWSSPanel();
- const form=document.querySelector('#wss-settings-form');form.elements.url.value='wss://wsm.example/ws';form.elements.client_id.value='custom-client';form.querySelector('[data-wss-scope]').checked=true;
+ const form=document.querySelector('#wss-settings-form');form.elements.url.value='wss://wsm.example/ws';assert.equal(form.elements.client_id,undefined);assert.ok(document.querySelector('#wss-client-identity'));form.querySelector('[data-wss-scope]').checked=true;
  document.querySelector('#wss-register').click();await pending;
- assert.equal(calls[0][0],'/api/wss/settings');assert.equal(calls[0][1].client_id,'custom-client');assert.equal(calls[0][1].scopes,'route:reply');assert.equal(calls[1][0],'/api/wss/register');
+ assert.equal(calls[0][0],'/api/wss/settings');assert.equal(calls[0][1].client_id,undefined);assert.equal(calls[0][1].scopes,'route:reply');assert.equal(calls[1][0],'/api/wss/register');
  assert.match(document.querySelector('#wss-setup-result').textContent,/key 991 activate/);
  document.querySelector('#wss-time-sync').click();await pending;
  assert.equal(calls[2][0],'/api/wss/time-sync');assert.match(document.querySelector('#wss-setup-result').textContent,/access denied/);assert.match(document.querySelector('#wss-setup-result').textContent,/Administrator/);

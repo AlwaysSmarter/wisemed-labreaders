@@ -2,7 +2,9 @@ package server
 
 import (
 	"embed"
+	"html"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -10,7 +12,11 @@ import (
 //go:embed adminui/index.html adminui/app.js adminui/styles.css
 var adminUI embed.FS
 
-func registerAdminUI(r chi.Router) {
+func registerAdminUI(r chi.Router, versions ...string) {
+	version := "dev"
+	if len(versions) > 0 && versions[0] != "" {
+		version = versions[0]
+	}
 	r.Get("/admin", func(w http.ResponseWriter, req *http.Request) {
 		http.Redirect(w, req, "/admin/", http.StatusTemporaryRedirect)
 	})
@@ -32,6 +38,9 @@ func registerAdminUI(r chi.Router) {
 			if err != nil {
 				http.Error(w, "asset unavailable", http.StatusInternalServerError)
 				return
+			}
+			if asset == "index.html" {
+				data = []byte(strings.ReplaceAll(string(data), "{{WSM_VERSION}}", html.EscapeString(version)))
 			}
 			_, _ = w.Write(data)
 		})

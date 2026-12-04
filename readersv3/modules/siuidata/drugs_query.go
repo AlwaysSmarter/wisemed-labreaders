@@ -69,11 +69,12 @@ func (m *Module) drugsHTTP(ctx context.Context, w http.ResponseWriter, r *http.R
 		args = append(args, value)
 		*dest = append(*dest, fmt.Sprintf(expr, len(args)))
 	}
-	if e := diagnosisMedicineClause(f, &args, &where); e != nil {
+	diagnosisJoin, e := diagnosisMedicineClause(f, &args, &where)
+	if e != nil {
 		failure(w, 400, e.Error())
 		return
 	}
-	meta["diagnosisContext"] = map[string]any{"icd10Code": f["icd10Code"], "cim10Code": f["cim10Code"], "mappingStatus": f["mappingStatus"], "basis": "explicit CNAS substance/protocol links; not a prescribing recommendation"}
+	meta["diagnosisContext"] = map[string]any{"icd10Code": f["icd10Code"], "cim10Code": f["cim10Code"], "mappingStatus": f["mappingStatus"], "basis": "explicit CNAS links first; medicines without diagnosis associations last; not a prescribing recommendation"}
 	known := map[string]bool{"icd10Code": true, "cim10Code": true, "mappingStatus": true, "minConfidence": true, "relation": true, "type": true, "partnerCategory": true, "limit": true, "start": true}
 	textFilter := func(dest *[]string, column, name string) {
 		known[name], known[name+"All"] = true, true
@@ -225,7 +226,7 @@ func (m *Module) drugsHTTP(ctx context.Context, w http.ResponseWriter, r *http.R
 			return
 		}
 	}
-	from := "siui_data_drugs d"
+	from := "siui_data_drugs d" + diagnosisJoin
 	payload := "d.document"
 	order := "d.code,d.import_id"
 	if route == "simple-drugs" {
@@ -248,13 +249,25 @@ func (m *Module) drugsHTTP(ctx context.Context, w http.ResponseWriter, r *http.R
 	} else if len(terms) > 0 {
 		where = append(where, "EXISTS(SELECT 1 FROM siui_data_drug_terms t WHERE t.import_id=d.import_id AND t.drug_code=d.code AND "+strings.Join(terms, " AND ")+")")
 	}
+	if diagnosisJoin != "" {
+		payload = "(" + payload + ") || jsonb_build_object('diagnosisContextMatch',CASE WHEN dx.drug_code IS NULL THEN 'unrestricted' ELSE 'explicit' END)"
+		order = "CASE WHEN dx.drug_code IS NULL THEN 1 ELSE 0 END," + order
+	}
 	var total int64
 	if e = tx.QueryRow(ctx, "SELECT count(*) FROM "+from+" WHERE "+strings.Join(where, " AND "), args...).Scan(&total); e != nil {
 		failure(w, 503, "cannot count medicines")
 		return
 	}
 	args = append(args, limit, start)
-	rows, e := tx.Query(ctx, fmt.Sprintf("SELECT %s FROM %s WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d", payload, from, strings.Join(where, " AND "), order, len(args)-1, len(args)), args...)
+	query := fmt.Sprintf("SELECT %s FROM %s WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d", payload, from, strings.Join(where, " AND "), order, len(args)-1, len(args))
+	if route == "drugs" && diagnosisJoin != "" {
+		// Sort/page narrow keys before fetching the large preassembled documents.
+		// This keeps broad fallback searches from visiting every document heap page.
+		query = fmt.Sprintf(`WITH page AS MATERIALIZED (SELECT d.import_id,d.code,(dx.drug_code IS NULL) AS unrestricted FROM %s WHERE %s ORDER BY %s LIMIT $%d OFFSET $%d)
+ SELECT d.document||jsonb_build_object('diagnosisContextMatch',CASE WHEN p.unrestricted THEN 'unrestricted' ELSE 'explicit' END)
+ FROM page p JOIN siui_data_drugs d ON d.import_id=p.import_id AND d.code=p.code ORDER BY p.unrestricted,p.code,p.import_id`, from, strings.Join(where, " AND "), order, len(args)-1, len(args))
+	}
+	rows, e := tx.Query(ctx, query, args...)
 	if e != nil {
 		failure(w, 503, "cannot search medicines")
 		return
