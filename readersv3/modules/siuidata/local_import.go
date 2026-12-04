@@ -17,9 +17,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var localFilename = regexp.MustCompile(`(?i)^Nomenclatoare(Clinice|Paraclinice|Farmacii|PHM)_?([0-9]{8})\.xml(?:\.zip)?$`)
+var localFilename = regexp.MustCompile(`(?i)^Nomenclatoare(Clinice|Paraclinice|Farmacii|PHM|Spitale|SPT|SICK)_?([0-9]{8})\.xml(?:\.zip)?$`)
 
 func sourceFilename(name string) (typ, day string) {
+	if p := regexp.MustCompile(`(?i)^Medici_([0-9]{8})\.xml$`).FindStringSubmatch(filepath.Base(name)); p != nil {
+		if d, e := time.Parse("20060102", p[1]); e == nil {
+			return "MED", d.Format("2006-01-02")
+		}
+	}
 	parts := localFilename.FindStringSubmatch(filepath.Base(name))
 	if p := physicianFilename.FindStringSubmatch(filepath.Base(name)); p != nil {
 		if d, e := time.Parse("20060102", p[2]); e == nil {
@@ -39,6 +44,12 @@ func sourceFilename(name string) (typ, day string) {
 	}
 	if strings.EqualFold(parts[1], "Paraclinice") {
 		typ = "PARA"
+	}
+	if strings.EqualFold(parts[1], "Spitale") || strings.EqualFold(parts[1], "SPT") {
+		typ = "SPT"
+	}
+	if strings.EqualFold(parts[1], "SICK") {
+		typ = "SICK"
 	}
 	return typ, d.Format("2006-01-02")
 }
@@ -135,8 +146,16 @@ func (s *localScanner) scan(ctx context.Context, m *Module, c settings) error {
 		}
 		path := filepath.Join(file.dir, entry.Name())
 		signature := fmt.Sprintf("%d:%d", info.Size(), info.ModTime().UnixNano())
-		current[path] = signature
+		current[typ+"|"+path] = signature
 		candidate := localCandidate{path: path, typ: typ, day: day, signature: signature, info: info}
+		if typ == "MED" {
+			if physicianFiles[day] == nil {
+				physicianFiles[day] = map[string]localCandidate{}
+			}
+			pc := candidate
+			pc.typ = "PHYS"
+			physicianFiles[day]["CNAS"] = pc
+		}
 		if typ == "PHYS" {
 			if physicianFiles[day] == nil {
 				physicianFiles[day] = map[string]localCandidate{}
@@ -148,22 +167,27 @@ func (s *localScanner) scan(ctx context.Context, m *Module, c settings) error {
 			latest[typ] = candidate
 		}
 	}
-	for day, files := range physicianFiles {
-		cn, cnOK := files["CNAS"]
-		op, opOK := files["OPSNAJ"]
-		if !cnOK || !opOK {
-			continue
+	// The two authorities publish independently; retain their real issue dates.
+	newestSources := map[string]localCandidate{}
+	for _, files := range physicianFiles {
+		for authority, candidate := range files {
+			if old, ok := newestSources[authority]; !ok || candidate.day > old.day {
+				newestSources[authority] = candidate
+			}
 		}
+	}
+	cn, cnOK := newestSources["CNAS"]
+	op, opOK := newestSources["OPSNAJ"]
+	if cnOK && opOK {
 		cn.companion = &op
 		cn.signature += "|" + op.signature
-		current[cn.path] = cn.signature
-		if prev, ok := latest["PHYS"]; !ok || day > prev.day {
-			latest["PHYS"] = cn
-		}
+		current["PHYS|"+cn.path] = cn.signature
+		latest["PHYS"] = cn
+		delete(latest, "MED") // The complete pair already contains the general CNAS file.
 	}
 	for _, candidate := range latest {
 		// Require unchanged size/mtime across two polls before opening the file.
-		if s.observed[candidate.path] != candidate.signature || s.attempted[candidate.path] == candidate.signature {
+		if s.observed[candidate.typ+"|"+candidate.path] != candidate.signature || s.attempted[candidate.typ+"|"+candidate.path] == candidate.signature {
 			continue
 		}
 		started, e := m.startLocalImport(ctx, c, candidate)
@@ -171,7 +195,7 @@ func (s *localScanner) scan(ctx context.Context, m *Module, c settings) error {
 			return e
 		}
 		if started {
-			s.attempted[candidate.path] = candidate.signature
+			s.attempted[candidate.typ+"|"+candidate.path] = candidate.signature
 		}
 	}
 	s.observed = current
@@ -218,7 +242,35 @@ func (m *Module) startLocalImport(ctx context.Context, c settings, source localC
 	if e = conn.QueryRow(ctx, `SELECT max(source_date)::text FROM siui_data_imports WHERE catalogue_type=$1 AND status='ready'`, source.typ).Scan(&newest); e != nil {
 		return false, e
 	}
-	if newest != nil && source.day <= *newest {
+	if source.typ == "PHYS" && source.companion != nil {
+		var previous map[string]string
+		if e = conn.QueryRow(ctx, `SELECT COALESCE((SELECT i.source_dates FROM siui_data_active a JOIN siui_data_imports i ON i.id=a.import_id WHERE a.catalogue_type='PHYS'),'{}'::jsonb)`).Scan(&previous); e != nil {
+			return false, e
+		}
+		newer := false
+		for _, part := range []localCandidate{source, *source.companion} {
+			f, err := os.Open(part.path)
+			if err != nil {
+				return false, err
+			}
+			day, err := xmlIssueDate(f)
+			f.Close()
+			if err != nil {
+				return false, err
+			}
+			old := previous[physicianSource(part.path)]
+			if old != "" && day < old {
+				return false, nil
+			}
+			if day > old {
+				newer = true
+			}
+		}
+		if !newer {
+			return false, nil
+		}
+	}
+	if source.typ != "PHYS" && newest != nil && source.day <= *newest {
 		return false, nil
 	}
 	_, e = conn.Exec(ctx, `UPDATE siui_data_imports SET status='failed',finished_at=now(),error='worker interrupted before activation' WHERE catalogue_type=$1 AND status IN ('queued','parsing','downloading')`, source.typ)

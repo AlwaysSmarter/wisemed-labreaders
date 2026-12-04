@@ -16,3 +16,9 @@ var debugPage string
 
 //go:embed clients.html
 var clientsPage string
+
+//go:embed explorer.html
+var explorerPage string
+
+//go:embed diagnosis.html
+var diagnosisPage string

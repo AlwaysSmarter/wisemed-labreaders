@@ -162,13 +162,13 @@ func (m *Module) uploadHTTP(w http.ResponseWriter, r *http.Request) {
 			failure(w, 400, "ZIP file required")
 			return
 		}
-	} else if media == "application/zip" || media == "application/octet-stream" {
+	} else if media == "application/zip" || media == "application/octet-stream" || media == "application/xml" || media == "text/xml" {
 		if e = copyFile(r.Body); e != nil {
 			failure(w, 400, e.Error())
 			return
 		}
 	} else {
-		failure(w, 415, "multipart/form-data or application/zip required")
+		failure(w, 415, "multipart/form-data, application/zip or application/xml required")
 		return
 	}
 	typ, e = catalogueType(typ)
@@ -192,7 +192,17 @@ func (m *Module) uploadHTTP(w http.ResponseWriter, r *http.Request) {
 		failure(w, 500, "cannot inspect upload")
 		return
 	}
-	if _, e = archiveMembers(f, info.Size(), cfg.MaxXMLMiB<<20); e != nil {
+	isXML := media == "application/xml" || media == "text/xml" || strings.HasSuffix(strings.ToLower(sourceName), ".xml")
+	if isXML {
+		if info.Size() > cfg.MaxXMLMiB<<20 {
+			failure(w, 400, "XML exceeds configured limit")
+			return
+		}
+		if _, e = xmlIssueDate(io.NewSectionReader(f, 0, info.Size())); e != nil {
+			failure(w, 400, e.Error())
+			return
+		}
+	} else if _, e = archiveMembers(f, info.Size(), cfg.MaxXMLMiB<<20); e != nil {
 		failure(w, 400, e.Error())
 		return
 	}
@@ -232,6 +242,15 @@ func (m *Module) uploadHTTP(w http.ResponseWriter, r *http.Request) {
 		releaseImportConn(conn, lockKey)
 		failure(w, 500, "cannot close staged archive")
 		return
+	}
+	if isXML {
+		renamed := filename + ".xml"
+		if e = os.Rename(filename, renamed); e != nil {
+			releaseImportConn(conn, lockKey)
+			failure(w, 500, "cannot stage XML")
+			return
+		}
+		filename = renamed
 	}
 	transferred = true
 	go func() {
@@ -292,6 +311,11 @@ func archiveMembers(f *os.File, size, maxXML int64) ([]*zip.File, error) {
 	return members, nil
 }
 
+type xmlMember struct {
+	Name string
+	Open func() (io.ReadCloser, error)
+}
+
 func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename string, maxXML int64) error {
 	_, e := conn.Exec(ctx, `UPDATE siui_data_imports SET status='parsing' WHERE id=$1`, id)
 	if e != nil {
@@ -305,10 +329,6 @@ func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename 
 	info, e := f.Stat()
 	if e != nil {
 		return e
-	}
-	type xmlMember struct {
-		Name string
-		Open func() (io.ReadCloser, error)
 	}
 	var members []xmlMember
 	if strings.HasSuffix(filename, ".xml") {
@@ -334,8 +354,15 @@ func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename 
 		defer cancel()
 		tx.Rollback(c)
 	}()
-	if _, e = tx.Exec(ctx, `SET LOCAL statement_timeout=0`); e != nil {
+	if _, e = tx.Exec(ctx, `SET LOCAL statement_timeout=0; SET LOCAL work_mem='64MB'; SET LOCAL gin_pending_list_limit='64MB'; SET LOCAL enable_mergejoin=off`); e != nil {
 		return e
+	}
+	skip, e := importFreshness(ctx, tx, id, typ, members)
+	if e != nil {
+		return e
+	}
+	if skip {
+		return tx.Commit(ctx)
 	}
 	var ordinal, expanded int64
 	seenMain := false
@@ -343,7 +370,7 @@ func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename 
 	sourceDates := map[string]string{}
 	sourcesSeen := map[string]bool{}
 	for _, member := range members {
-		sourceName := ""
+		sourceName := "CNAS"
 		if typ == "PHYS" {
 			sourceName = physicianSource(member.Name)
 			if sourceName == "" || sourcesSeen[sourceName] {
@@ -357,7 +384,7 @@ func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename 
 		}
 		limited := &io.LimitedReader{R: r, N: maxXML - expanded + 1}
 		source := newCatalogueRows(ctx, limited, models[typ], asOf, &ordinal)
-		_, e = tx.CopyFrom(ctx, pgx.Identifier{"siui_data_records"}, []string{"import_id", "ordinal", "kind", "container", "code", "name_normalized", "attributes", "payload", "valid_from", "valid_to", "active", "source"}, pgx.CopyFromFunc(func() ([]any, error) {
+		_, e = tx.CopyFrom(ctx, pgx.Identifier{"siui_data_records"}, []string{"import_id", "ordinal", "kind", "container", "code", "name_normalized", "attributes", "payload", "source"}, pgx.CopyFromFunc(func() ([]any, error) {
 			if !source.Next() {
 				return nil, source.Err()
 			}
@@ -394,18 +421,25 @@ func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename 
 	if !seenMain {
 		return errors.New("archive does not contain the main catalogue for the selected type")
 	}
-	if _, e = tx.Exec(ctx, `ANALYZE siui_data_records`); e != nil {
+	// ANALYZE holds its relation lock until commit. Only one importer should
+	// take it; other categories keep building without waiting for that commit.
+	var analyzeOwner bool
+	if e = tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(1936288117,101)`).Scan(&analyzeOwner); e != nil {
 		return e
 	}
-	var physicians int64
+	if analyzeOwner {
+		if _, e = tx.Exec(ctx, `ANALYZE siui_data_records`); e != nil {
+			return e
+		}
+	}
 	if typ == "PHYS" {
 		if !sourcesSeen["CNAS"] || !sourcesSeen["OPSNAJ"] {
 			return errors.New("PHYS import requires both CNAS and OPSNAJ files to publish a complete snapshot")
 		}
-		physicians, e = buildPhysicians(ctx, tx, id)
-		if e != nil {
-			return e
-		}
+	}
+	physicians, e := buildPhysicians(ctx, tx, id)
+	if e != nil {
+		return e
 	}
 	count, e := buildServices(ctx, tx, id, typ)
 	if e != nil {
@@ -425,11 +459,36 @@ func runImport(ctx context.Context, conn *pgxpool.Conn, id, typ, asOf, filename 
 	if declaredDate != nil && issueDate != "" && *declaredDate != issueDate && typ != "PHYS" {
 		return errors.New("filename date does not match XML issueDate")
 	}
-	if _, e = tx.Exec(ctx, `UPDATE siui_data_imports SET status='ready',finished_at=now(),record_count=$2,service_count=$3,drug_count=$5,physician_count=$6,source_dates=$7,drug_projection_version=1,source_date=COALESCE(source_date,NULLIF($4,'')::date),statistics=(SELECT COALESCE(jsonb_object_agg(kind,counts),'{}'::jsonb) FROM (SELECT kind,jsonb_build_object('total',count(*),'active',count(*) FILTER(WHERE active),'invalidPeriods',count(*) FILTER(WHERE valid_to<valid_from)) AS counts FROM siui_data_records WHERE import_id=$1 GROUP BY kind) c) WHERE id=$1`, id, ordinal, count, issueDate, drugs, physicians, sourceDates); e != nil {
+	if e = refreshUnion(ctx, tx, id, typ); e != nil {
+		return fmt.Errorf("common catalogues: %w", e)
+	}
+	if _, e = tx.Exec(ctx, `UPDATE siui_data_imports SET status='ready',finished_at=clock_timestamp(),record_count=$2,service_count=$3,drug_count=$5,physician_count=$6,source_dates=$7,drug_projection_version=1,source_date=COALESCE(source_date,NULLIF($4,'')::date),statistics=(SELECT COALESCE(jsonb_object_agg(kind,counts),'{}'::jsonb) FROM (SELECT kind,jsonb_build_object('total',count(*),'active',count(*)) AS counts FROM siui_data_records WHERE import_id=$1 GROUP BY kind) c) WHERE id=$1`, id, ordinal, count, issueDate, drugs, physicians, sourceDates); e != nil {
 		return e
 	}
 	if _, e = tx.Exec(ctx, `INSERT INTO siui_data_active(catalogue_type,import_id) VALUES($1,$2) ON CONFLICT(catalogue_type) DO UPDATE SET import_id=excluded.import_id`, typ, id); e != nil {
 		return e
 	}
-	return tx.Commit(ctx)
+	// Previous versions retain metadata only, never historical catalogue data.
+	if e = purgePreviousData(ctx, tx, typ, id); e != nil {
+		return e
+	}
+	// Publish with current planner statistics; otherwise the first queries on a
+	// new multi-million-row catalogue can choose plans for the preceding size.
+	if _, e = tx.Exec(ctx, `ANALYZE siui_data_entities; ANALYZE siui_data_common_records; ANALYZE siui_data_memberships;`); e != nil {
+		return e
+	}
+	if e = tx.Commit(ctx); e != nil {
+		return e
+	}
+	// Projection ANALYZE must run after publication releases the union lock.
+	// Other builders hold ANALYZE locks until commit; waiting under the union
+	// lock would invert their lock order and deadlock concurrent categories.
+	statsCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	for _, table := range []string{"siui_data_services", "siui_data_drugs", "siui_data_drug_terms", "siui_data_physicians", "siui_data_physician_relations", "siui_data_cim10"} {
+		if _, err := conn.Exec(statsCtx, "ANALYZE "+table); err != nil {
+			break
+		}
+	}
+	return nil
 }

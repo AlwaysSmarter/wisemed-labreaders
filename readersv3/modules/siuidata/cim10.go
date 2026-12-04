@@ -74,7 +74,7 @@ type cim10Record struct {
 // This small dictionary is resolved independently of the large drug catalogue.
 // Paths preserve the explicit CNAS parent links, never underscore guesses.
 func buildCim10(ctx context.Context, tx pgx.Tx, id string) error {
-	rows, err := tx.Query(ctx, `SELECT code,COALESCE(attributes->>'name',''),COALESCE(attributes->>'parentCode',''),NULLIF(attributes->>'entityLevel','')::integer FROM siui_data_records WHERE import_id=$1 AND active AND kind='Cim10' ORDER BY ordinal`, id)
+	rows, err := tx.Query(ctx, `SELECT code,COALESCE(attributes->>'name',''),COALESCE(attributes->>'parentCode',''),NULLIF(attributes->>'entityLevel','')::integer FROM siui_data_records WHERE import_id=$1 AND kind='Cim10' ORDER BY ordinal`, id)
 	if err != nil {
 		return err
 	}

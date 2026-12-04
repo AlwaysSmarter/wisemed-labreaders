@@ -15,14 +15,15 @@ type partnerCategory struct {
 }
 
 var partnerCategories = []partnerCategory{
+	{"MED", "Medici — catalog general", "Medici", true},
 	{"PHYS", "Medici CNAS și OPSNAJ", "Medici", true},
 	{"MF", "Medicină de familie", "Asistență medicală", false}, {"PHM", "Farmacii", "Medicamente", true},
 	{"CLIN", "Ambulatoriu clinic", "Asistență medicală", true}, {"PARA", "Paraclinic", "Investigații", true},
 	{"STOM", "Stomatologie", "Asistență medicală", false}, {"AMB", "Ambulanță", "Servicii și îngrijiri", false},
 	{"MD", "Dispozitive medicale", "Servicii și îngrijiri", false}, {"HC", "Îngrijiri la domiciliu", "Servicii și îngrijiri", false},
-	{"REC", "Recuperare", "Servicii și îngrijiri", false}, {"SPT", "Spitale", "Asistență medicală", false},
+	{"REC", "Recuperare", "Servicii și îngrijiri", false}, {"SPT", "Spitale", "Asistență medicală", true},
 	{"NHP", "Programe naționale de sănătate", "Programe și raportare", false}, {"DIA", "Dializă", "Programe și raportare", false},
-	{"SICK", "Concedii medicale", "Programe și raportare", false}, {"CBRET", "Recuperare și reabilitare", "Programe și raportare", false},
+	{"SICK", "Concedii medicale", "Programe și raportare", true}, {"CBRET", "Recuperare și reabilitare", "Programe și raportare", false},
 }
 
 func knownPartnerCategory(value string) (string, error) {

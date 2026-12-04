@@ -12,7 +12,6 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -33,6 +32,9 @@ type catalogueModel struct {
 }
 
 var models = map[string]catalogueModel{
+	"SPT":  {"HospitalService", "HospitalServices", "", "", "", nil},
+	"SICK": {"", "SickLeaveIndemnizations", "", "", "", nil},
+	"MED":  {"", "Physicians", "", "", "", nil},
 	"PHYS": {"", "Physicians", "", "", "", nil},
 	"PHM":  {"", "Drugs", "", "", "", nil},
 	"CLIN": {"ClinicService", "ClinicServices", "ClinicServiceGroup", "ClinSrvGrpSpecialty", "ClinSrvMedPack", []string{"isExam", "opRoom", "isConnectedService"}},
@@ -44,7 +46,7 @@ var decimalPattern = regexp.MustCompile(`^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$
 func catalogueType(s string) (string, error) {
 	s = strings.ToUpper(strings.TrimSpace(s))
 	if _, ok := models[s]; !ok {
-		return "", errors.New("unknown catalogue type; expected CLIN, PARA, PHM or PHYS")
+		return "", errors.New("unknown catalogue type; expected CLIN, PARA, SPT, SICK, MED, PHM or PHYS")
 	}
 	return s, nil
 }
@@ -90,8 +92,7 @@ func validity(a record, today string) (from, to *string, active bool, err error)
 		to = &v
 	}
 	if from != nil && to != nil && *to < *from {
-		// Real CNAS sources contain reversed historical periods. Preserve the
-		// source record, keep it inactive and report it in version statistics.
+		// Reversed historical periods are never imported.
 		return from, to, false, nil
 	}
 	return from, to, (from == nil || *from <= today) && (to == nil || today <= *to), nil
@@ -193,6 +194,15 @@ func (c *catalogueRows) Next() bool {
 				}
 				if c.err = c.validate(); c.err != nil {
 					return false
+				}
+				keep, err := currentRecord(&c.row, c.asOf)
+				if err != nil {
+					c.err = err
+					return false
+				}
+				if !keep {
+					c.bytes.until = c.bytes.n + (8 << 20)
+					continue
 				}
 				*c.ordinal++
 				return true
@@ -316,10 +326,6 @@ func (c *catalogueRows) validate() error {
 
 func (c *catalogueRows) Values() ([]any, error) {
 	a := c.row.Attributes
-	from, to, active, e := validity(a, c.asOf)
-	if e != nil {
-		return nil, e
-	}
 	attrs, e := json.Marshal(a)
 	if e != nil {
 		return nil, e
@@ -327,13 +333,6 @@ func (c *catalogueRows) Values() ([]any, error) {
 	payload, e := json.Marshal(c.row)
 	if e != nil {
 		return nil, e
-	}
-	toDate := func(s *string) pgtype.Date {
-		if s == nil {
-			return pgtype.Date{}
-		}
-		v, _ := time.Parse("2006-01-02", *s)
-		return pgtype.Date{Time: v, Valid: true}
 	}
 	code := a["code"]
 	if c.row.Kind == "Physician" {
@@ -345,11 +344,11 @@ func (c *catalogueRows) Values() ([]any, error) {
 	if c.row.Kind == "CopaymentListProtocolTherapeutic" {
 		code = a["codeProtocolTherap"]
 	}
-	label := a["name"] + " " + a["description"]
+	label := a["name"] + " " + a["description"] + " " + a["text"]
 	if strings.TrimSpace(label) == "" {
 		label = code + " " + a["descProtocolTherap"]
 	}
-	return []any{*c.ordinal, c.row.Kind, c.container, code, normalizeText(label), attrs, payload, toDate(from), toDate(to), active}, nil
+	return []any{*c.ordinal, c.row.Kind, c.container, code, normalizeText(label), attrs, payload}, nil
 }
 func (c *catalogueRows) Err() error { return c.err }
 
@@ -381,7 +380,36 @@ func catalogueLockKey(typ string) int32 {
 		return 3
 	case "PHYS":
 		return 4
+	case "SPT":
+		return 5
+	case "SICK":
+		return 6
+	case "MED":
+		return 7
 	default:
 		return 1
 	}
+}
+
+// Dates are consumed only while reading the source; stored records are current
+// snapshots with no validity fields, including nested XML records.
+func currentRecord(r *xmlRecord, day string) (bool, error) {
+	_, _, keep, err := validity(r.Attributes, day)
+	if err != nil || !keep {
+		return false, err
+	}
+	delete(r.Attributes, "validFrom")
+	delete(r.Attributes, "validTo")
+	children := r.Children[:0]
+	for _, child := range r.Children {
+		keep, err := currentRecord(&child, day)
+		if err != nil {
+			return false, err
+		}
+		if keep {
+			children = append(children, child)
+		}
+	}
+	r.Children = children
+	return true, nil
 }

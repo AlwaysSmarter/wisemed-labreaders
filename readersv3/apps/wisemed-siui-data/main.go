@@ -1,9 +1,13 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log"
+	"os"
+	"os/signal"
+	"wisemed-labreaders/readersv3/modules/siuidata"
 
 	"wisemed-labreaders/readersv3/apps/runner"
 	"wisemed-labreaders/readersv3/shared/appmeta"
@@ -17,7 +21,17 @@ func main() {
 	reconfigure := flag.Bool("reconfigure", false, "Run interactive bootstrap/configuration wizard before starting")
 	showLog := flag.Bool("showlog", false, "Print runtime logs to console in addition to the daily log file")
 	showVersion := flag.Bool("version", false, "Print application version and exit")
+	importFile := flag.String("import-file", "", "Import one XML/ZIP atomically and exit")
+	importType := flag.String("import-type", "", "Category of --import-file: CLIN, PARA, SPT, SICK, MED, PHYS, PHM")
 	flag.Parse()
+	if *importFile != "" {
+		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer cancel()
+		if err := siuidata.ImportFile(ctx, *cfgPath, *importFile, *importType, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *showVersion {
 		fmt.Println(appmeta.CurrentVersion())
 		return

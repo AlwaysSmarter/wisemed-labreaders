@@ -82,7 +82,7 @@ func (m *Module) physiciansHTTP(ctx context.Context, w http.ResponseWriter, r *h
 		}
 	}
 	from := "siui_data_physicians p"
-	payload := "p.document"
+	payload := "p.document || jsonb_build_object('type',(SELECT catalogue_type FROM siui_data_imports WHERE id=p.import_id))"
 	order := "p.stencil,p.source,p.import_id"
 	if route == "simple-physicians" {
 		from += " LEFT JOIN siui_data_physician_relations a ON a.import_id=p.import_id AND a.source=p.source AND a.stencil=p.stencil"
@@ -146,11 +146,9 @@ func (m *Module) physiciansHTTP(ctx context.Context, w http.ResponseWriter, r *h
 }
 
 const simplePhysicianSQL = `jsonb_build_object(
- 'code',p.stencil,'stencil',p.stencil,'name',p.name,'kind','Physician','type','PHYS','source',p.source,
- 'validFrom',p.attributes->>'validFrom','validTo',p.attributes->>'validTo',
+ 'code',p.stencil,'stencil',p.stencil,'name',p.name,'kind','Physician','type',(SELECT catalogue_type FROM siui_data_imports WHERE id=p.import_id),'source',p.source,
  'speciality_code',a.attributes->>'specialityCode','speciality_name',a.document->'speciality'->>'name',
  'contractNo',a.attributes->>'contractNo','contractType',a.attributes->>'contractType','physicianType',a.attributes->>'physicianType',
  'insurance_house_code',a.attributes->>'insuranceHouse','insurance_house_name',a.document->'insuranceHouse'->>'name',
- 'insurance_house_type_code',a.document->'insuranceHouse'->>'type','insurance_house_type_name',a.document->'insuranceHouseType'->>'description',
- 'association_valid_from',a.attributes->>'validFrom','association_valid_to',a.attributes->>'validTo')
+ 'insurance_house_type_code',a.document->'insuranceHouse'->>'type','insurance_house_type_name',a.document->'insuranceHouseType'->>'description')
  || COALESCE((SELECT jsonb_object_agg('association_'||key,value) FROM jsonb_each(a.attributes)),'{}'::jsonb)`

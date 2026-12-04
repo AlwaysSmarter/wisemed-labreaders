@@ -131,7 +131,7 @@ func TestCim10ImportSearchAndTree(t *testing.T) {
 	}
 	// A cyclic refresh cannot replace the active catalogue or its old tree.
 	bad := strings.Replace(cimXML(), `code="5" name="Tulburări mentale" entityLevel="0"`, `code="5" name="Tulburări mentale" entityLevel="0" parentCode="5_111"`, 1)
-	awaitImport(t, s, upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "bad.xml", bad))), "failed")
+	awaitImport(t, s, upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "bad.xml", strings.Replace(bad, "<Catalogues", `<Catalogues issueDate="2026-10-02T00:00:00"`, 1)))), "failed")
 	if status, data := apiCall(t, s, "GET", prefix+"cim10?name=nediferentiata", "", nil); status != 200 || !bytes.Contains(data, []byte(`"totalCount":1`)) {
 		t.Fatalf("old tree lost: %s", data)
 	}
@@ -157,7 +157,7 @@ func TestCim10BackfillExistingActiveImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(context.Background(), `DROP TABLE siui_data_cim10;DELETE FROM siui_data_schema_version WHERE version>=5`); err != nil {
+	if _, err = db.Exec(context.Background(), `ALTER TABLE siui_data_records ADD COLUMN valid_from date,ADD COLUMN valid_to date,ADD COLUMN active boolean NOT NULL DEFAULT true; ALTER TABLE siui_data_common_records ADD COLUMN valid_from date,ADD COLUMN valid_to date; DROP TABLE siui_data_cim10;DELETE FROM siui_data_schema_version WHERE version>=5`); err != nil {
 		t.Fatal(err)
 	}
 	if err = ensurePostgresSchema(context.Background(), db); err != nil {
@@ -225,7 +225,7 @@ func TestRealCim10Catalogue(t *testing.T) {
 		t.Fatalf("real catalogue names/unknown flags: dirty=%d incomplete=%d", dirty, incomplete)
 	}
 	// Exercise upgrade of a real active catalogue as well as the fresh importer.
-	if _, err = db.Exec(context.Background(), `DROP TABLE siui_data_cim10;DELETE FROM siui_data_schema_version WHERE version>=5`); err != nil {
+	if _, err = db.Exec(context.Background(), `ALTER TABLE siui_data_records ADD COLUMN valid_from date,ADD COLUMN valid_to date,ADD COLUMN active boolean NOT NULL DEFAULT true; ALTER TABLE siui_data_common_records ADD COLUMN valid_from date,ADD COLUMN valid_to date; DROP TABLE siui_data_cim10;DELETE FROM siui_data_schema_version WHERE version>=5`); err != nil {
 		t.Fatal(err)
 	}
 	if err = ensurePostgresSchema(context.Background(), db); err != nil {

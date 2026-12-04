@@ -117,6 +117,9 @@ func newTestModule(t testing.TB, c settings) (*Module, *httptest.Server) {
 }
 func zipXML(t testing.TB, name, xml string) []byte {
 	t.Helper()
+	if !strings.Contains(xml, "issueDate=") {
+		xml = strings.Replace(xml, "<Catalogues", `<Catalogues issueDate="2026-10-01T00:00:00"`, 1)
+	}
 	var b bytes.Buffer
 	z := zip.NewWriter(&b)
 	f, e := z.Create(name)
@@ -212,7 +215,7 @@ func TestPostgresPipeline(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer block.Rollback(context.Background())
-	replacement := zipXML(t, "clin.xml", strings.ReplaceAll(fixtureData, `"001"`, `"002"`))
+	replacement := zipXML(t, "clin.xml", strings.Replace(strings.ReplaceAll(fixtureData, `"001"`, `"002"`), "<Catalogues", `<Catalogues issueDate="2026-10-02T00:00:00"`, 1))
 	third := upload(t, s, "CLIN", bytes.NewReader(replacement))
 	// A second process/pool may start while a large import holds write locks.
 	// It skips DDL on an initialized schema and must still serve the old data.
@@ -240,7 +243,7 @@ func TestPostgresPipeline(t *testing.T) {
 		t.Fatal("PARA changed during CLIN import")
 	}
 	for _, bad := range []string{fixtureData[:len(fixtureData)-8], strings.Replace(fixtureData, `specialty="CARD"`, `specialty="MISSING"`, 1), strings.Replace(fixtureData, `</ClinicServices>`, `<ClinicService code="001" name="duplicate" isExam="true" opRoom="false" isConnectedService="false" validFrom="2020-01-01"/></ClinicServices>`, 1), paraFixture} {
-		id := upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "bad.xml", bad)))
+		id := upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "bad.xml", strings.Replace(bad, "<Catalogues", `<Catalogues issueDate="2026-10-03T00:00:00"`, 1))))
 		awaitImport(t, s, id, "failed")
 		if status, _ = apiCall(t, s, "GET", prefix+"services/002", "", nil); status != 200 {
 			t.Fatal("failed import replaced catalogue")
@@ -255,6 +258,7 @@ func TestPostgresPipeline(t *testing.T) {
 	if status, _ = apiCall(t, s, "GET", prefix+"services?isExam=wrong", "", nil); status != 400 {
 		t.Fatal("invalid filter accepted")
 	}
+	m.guard = superTestGuard{fakeGuard{true, true}}
 	if status, _ = apiCall(t, s, "DELETE", prefix+"imports/"+third, "", nil); status != 409 {
 		t.Fatal("active version deleted")
 	}

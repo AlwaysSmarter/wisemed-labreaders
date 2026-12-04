@@ -12,18 +12,26 @@ var drugRelatedKinds = []string{"Drug", "Country", "PharmaceuticalForm", "Concen
 
 func buildDrugs(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error) {
 	var count int64
-	if e := tx.QueryRow(ctx, `SELECT count(*) FROM siui_data_records WHERE import_id=$1 AND active AND kind='Drug'`, id).Scan(&count); e != nil {
+	if e := tx.QueryRow(ctx, `SELECT count(*) FROM siui_data_records WHERE import_id=$1 AND kind='Drug'`, id).Scan(&count); e != nil {
 		return 0, e
 	}
 	if count == 0 {
 		return 0, nil
 	}
+	// New import IDs have no planner statistics yet; keep bulk joins linear.
+	var nestLoop string
+	if e := tx.QueryRow(ctx, `SHOW enable_nestloop`).Scan(&nestLoop); e != nil {
+		return 0, e
+	}
+	if _, e := tx.Exec(ctx, `SET LOCAL enable_nestloop=off`); e != nil {
+		return 0, e
+	}
 	// Resolve small dictionaries once; the full catalogue stays in PostgreSQL.
-	if _, e := tx.Exec(ctx, `CREATE TEMP TABLE siui_drug_entities ON COMMIT DROP AS SELECT kind,CASE WHEN kind='Concentration' THEN attributes->>'concentration' ELSE code END AS code,attributes FROM siui_data_records WHERE import_id=$1 AND active AND kind=ANY($2::text[])`, id, drugEntityKinds); e != nil {
+	if _, e := tx.Exec(ctx, `CREATE TEMP TABLE siui_drug_entities ON COMMIT DROP AS SELECT kind,CASE WHEN kind='Concentration' THEN attributes->>'concentration' ELSE code END AS code,attributes FROM siui_data_records WHERE import_id=$1 AND kind=ANY($2::text[])`, id, drugEntityKinds); e != nil {
 		return 0, e
 	}
 	var duplicate bool
-	if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM siui_drug_entities GROUP BY kind,code HAVING count(*)>1) OR EXISTS(SELECT 1 FROM siui_data_records WHERE import_id=$1 AND kind='Drug' AND active GROUP BY code HAVING count(*)>1)`, id).Scan(&duplicate); e != nil {
+	if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM siui_drug_entities GROUP BY kind,code HAVING count(*)>1) OR EXISTS(SELECT 1 FROM siui_data_records WHERE import_id=$1 AND kind='Drug' GROUP BY code HAVING count(*)>1)`, id).Scan(&duplicate); e != nil {
 		return 0, e
 	}
 	if duplicate {
@@ -34,7 +42,7 @@ func buildDrugs(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error) {
 	}
 	for _, ref := range []struct{ key, kind string }{{"activeSubstance", "ActiveSubstance"}, {"concentration", "Concentration"}, {"pharmaceuticalForm", "PharmaceuticalForm"}, {"atc", "ATC"}, {"country", "Country"}} {
 		var missing bool
-		if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM siui_data_records d WHERE d.import_id=$1 AND d.active AND d.kind='Drug' AND NOT EXISTS(SELECT 1 FROM siui_drug_entities e WHERE e.kind=$2 AND e.code=d.attributes->>$3))`, id, ref.kind, ref.key).Scan(&missing); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM siui_data_records d WHERE d.import_id=$1 AND d.kind='Drug' AND NOT EXISTS(SELECT 1 FROM siui_drug_entities e WHERE e.kind=$2 AND e.code=d.attributes->>$3))`, id, ref.kind, ref.key).Scan(&missing); e != nil {
 			return 0, e
 		}
 		if missing {
@@ -43,7 +51,7 @@ func buildDrugs(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error) {
 	}
 	// List percentages may depend on the insured person's status. Keep those
 	// rules separate from the base percent instead of flattening them away.
-	if _, e := tx.Exec(ctx, `UPDATE siui_drug_entities cl SET attributes=cl.attributes||jsonb_build_object('personStateRules',COALESCE((SELECT jsonb_agg(jsonb_build_object('attributes',r.attributes,'personState',p.attributes) ORDER BY r.ordinal) FROM siui_data_records r LEFT JOIN siui_drug_entities p ON p.kind='PersonState' AND p.code=r.attributes->>'personState' WHERE r.import_id=$1 AND r.active AND r.kind='CpmetLstTypePersState' AND r.attributes->>'copaymentListType'=cl.code),'[]'::jsonb)) WHERE cl.kind='CopaymentListType'`, id); e != nil {
+	if _, e := tx.Exec(ctx, `UPDATE siui_drug_entities cl SET attributes=cl.attributes||jsonb_build_object('personStateRules',COALESCE((SELECT jsonb_agg(jsonb_build_object('attributes',r.attributes,'personState',p.attributes) ORDER BY r.ordinal) FROM siui_data_records r LEFT JOIN siui_drug_entities p ON p.kind='PersonState' AND p.code=r.attributes->>'personState' WHERE r.import_id=$1 AND r.kind='CpmetLstTypePersState' AND r.attributes->>'copaymentListType'=cl.code),'[]'::jsonb)) WHERE cl.kind='CopaymentListType'`, id); e != nil {
 		return 0, e
 	}
 	// ATC paths are computed once, with cycle detection and no invented ancestors.
@@ -74,7 +82,7 @@ func buildDrugs(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error) {
  JOIN siui_drug_entities ct ON ct.kind='Country' AND ct.code=d.attributes->>'country'
  JOIN siui_drug_entities at ON at.kind='ATC' AND at.code=d.attributes->>'atc'
  JOIN siui_drug_atc_paths ap ON ap.origin=at.code
- WHERE d.import_id=$1 AND d.kind='Drug' AND d.active`, id, typ)
+ WHERE d.import_id=$1 AND d.kind='Drug'`, id, typ)
 	if e != nil {
 		return 0, e
 	}
@@ -83,7 +91,7 @@ func buildDrugs(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error) {
 	if _, e = tx.Exec(ctx, `ANALYZE siui_data_drugs`); e != nil {
 		return 0, e
 	}
-	if _, e = tx.Exec(ctx, `CREATE TEMP TABLE siui_drug_links ON COMMIT DROP AS SELECT ordinal,kind,code,attributes,siui_data_drug_fold(COALESCE(attributes->>'activeSubstance',CASE WHEN kind='NHP_DRUG' AND attributes->>'type'='ACS' THEN code END)) AS active_substance,COALESCE(attributes->>'atc',attributes->>'aTC') AS atc FROM siui_data_records WHERE import_id=$1 AND active AND kind IN ('CopaymentListDrug','CopaymentListActiveSubst','CopaymentListProtocolTherapeutic','NHP_DRUG')`, id); e != nil {
+	if _, e = tx.Exec(ctx, `CREATE TEMP TABLE siui_drug_links ON COMMIT DROP AS SELECT ordinal,kind,code,attributes,siui_data_drug_fold(COALESCE(attributes->>'activeSubstance',CASE WHEN kind='NHP_DRUG' AND attributes->>'type'='ACS' THEN code END)) AS active_substance,COALESCE(attributes->>'atc',attributes->>'aTC') AS atc FROM siui_data_records WHERE import_id=$1 AND kind IN ('CopaymentListDrug','CopaymentListActiveSubst','CopaymentListProtocolTherapeutic','NHP_DRUG')`, id); e != nil {
 		return 0, e
 	}
 	if _, e = tx.Exec(ctx, `CREATE INDEX ON siui_drug_links(kind,code); CREATE INDEX ON siui_drug_links(kind,active_substance,atc); ANALYZE siui_drug_links`); e != nil {
@@ -121,7 +129,7 @@ func buildDrugs(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error) {
 	// Diagnose by active substance independently of compensation restrictions.
 	_, e = tx.Exec(ctx, `WITH associations AS (
  SELECT d.code,jsonb_agg(jsonb_build_object('attributes',r.attributes,'diagnosis',ic.attributes,'diseaseCategory',dc.attributes) ORDER BY r.ordinal) AS diagnoses
- FROM siui_data_drugs d JOIN siui_data_records r ON r.import_id=d.import_id AND r.active AND r.kind='ActSubstICD10' AND siui_data_drug_fold(r.attributes->>'activeSubstance')=d.active_substance
+ FROM siui_data_drugs d JOIN siui_data_records r ON r.import_id=d.import_id AND r.kind='ActSubstICD10' AND siui_data_drug_fold(r.attributes->>'activeSubstance')=d.active_substance
  LEFT JOIN siui_drug_entities ic ON ic.kind='ICD10' AND ic.code=r.attributes->>'icd10'
  LEFT JOIN siui_drug_entities dc ON dc.kind='DiseaseCategory' AND dc.code=ic.attributes->>'diseaseCategory'
  WHERE d.import_id=$1 GROUP BY d.code
@@ -137,5 +145,11 @@ func buildDrugs(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error) {
  COALESCE(jsonb_agg(document ORDER BY ordinal) FILTER(WHERE source_kind='NHP_DRUG'),'[]'::jsonb) AS programmes
  FROM siui_data_drug_terms WHERE import_id=$1 GROUP BY drug_code
  ) UPDATE siui_data_drugs d SET document=d.document||jsonb_build_object('compensations',t.compensations,'substanceCompensations',t.substances,'therapeuticProtocols',t.protocols,'nationalProgramDrugs',t.programmes) FROM terms t WHERE d.import_id=$1 AND d.code=t.drug_code`, id)
-	return count, e
+	if e != nil {
+		return 0, e
+	}
+	if _, e = tx.Exec(ctx, `SELECT set_config('enable_nestloop',$1,true)`, nestLoop); e != nil {
+		return 0, e
+	}
+	return count, nil
 }

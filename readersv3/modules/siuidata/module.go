@@ -100,9 +100,12 @@ func (m *Module) Init(rt module.Runtime) error {
 		return errors.New("siui-data requires authenticated local-http")
 	}
 	m.metrics = map[string]any{"cpuPercent": nil, "rssBytes": nil}
+	rt.Handle("/siui-data-diagnoses", http.HandlerFunc(m.diagnosisAdminHTTP))
+	rt.Handle("/siui-data-diagnoses/", http.HandlerFunc(m.diagnosisAdminHTTP))
+	rt.AddMenu(module.MenuEntry{ID: "siui-data-diagnoses", Group: "core", Label: "Mapare ICD10 ↔ CIM10", Path: "/siui-data-diagnoses", Order: 4})
 	rt.Handle("/siui-data-clients", http.HandlerFunc(m.clientsHTTP))
 	rt.Handle("/siui-data-clients/", http.HandlerFunc(m.clientsHTTP))
-	rt.AddMenu(module.MenuEntry{ID: "siui-data-clients", Group: "core", Label: "Clienți · personalizări CNAS", Path: "/siui-data-clients", Order: 4})
+	rt.AddMenu(module.MenuEntry{ID: "siui-data-clients", Group: "core", Label: "Clienți · personalizări CNAS", Path: "/siui-data-clients", Order: 5})
 	rt.Handle("/upload", m.authenticate(http.HandlerFunc(m.uploadHTTP)))
 	rt.Handle(prefix, m.authenticate(http.HandlerFunc(m.serve)))
 	rt.Handle("/siui-data-dashboard", m.guard.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -126,12 +129,18 @@ func (m *Module) Init(rt module.Runtime) error {
 		w.Header().Set("Cache-Control", "no-store")
 		fmt.Fprint(w, versionsPage)
 	})))
+	rt.Handle("/siui-data-explorer", m.guard.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		fmt.Fprint(w, explorerPage)
+	})))
+	rt.AddMenu(module.MenuEntry{ID: "siui-data-explorer", Group: "core", Label: "Explorator de nomenclatoare", Path: "/siui-data-explorer", Order: 3})
 	rt.Handle("/siui-data-debug", m.guard.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		fmt.Fprint(w, debugPage)
 	})))
-	rt.AddMenu(module.MenuEntry{ID: "siui-data-debug", Group: "core", Label: "Debug API SIUI Data", Path: "/siui-data-debug", Order: 3})
+	rt.AddMenu(module.MenuEntry{ID: "siui-data-debug", Group: "core", Label: "Debug API SIUI Data", Path: "/siui-data-debug", Order: 4})
 	rt.AddMenu(module.MenuEntry{ID: "siui-data-versions", Group: "core", Label: "Versiuni nomenclatoare", Path: "/siui-data-versions", Order: 2})
 	rt.AddMenu(module.MenuEntry{ID: "siui-data-settings", Group: "settings", Label: "SIUI Data · PostgreSQL", Path: "/siui-data-settings", Order: 10})
 	return nil
@@ -267,6 +276,8 @@ func (m *Module) serve(w http.ResponseWriter, r *http.Request) {
 	route := strings.TrimPrefix(r.URL.Path, prefix)
 	subject, admin := m.identity(r)
 	switch {
+	case route == "diagnosis-mappings" || route == "diagnoses/icd10" || route == "diagnoses/cim10":
+		m.diagnosisQueryHTTP(w, r, route)
 	case route == "auth/token" && r.Method == "POST":
 		m.issueTokenHTTP(w, r, subject, admin)
 	case strings.HasPrefix(route, "targeted_services/") || strings.HasPrefix(route, "targeted-simple-services/"):

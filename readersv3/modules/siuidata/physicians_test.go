@@ -98,7 +98,7 @@ func TestPhysicianImportAndQueries(t *testing.T) {
 	for _, tc := range []struct {
 		q      string
 		status int
-	}{{"physicians/P1", 409}, {"physicians/UNKNOWN", 404}, {"physicians?type=CLIN", 400}, {"physicians?after=P1", 400}, {"physicians?unknown=value", 400}} {
+	}{{"physicians/P1", 409}, {"physicians/UNKNOWN", 404}, {"physicians?type=CLIN", 503}, {"physicians?after=P1", 400}, {"physicians?unknown=value", 400}} {
 		status, data := apiCall(t, s, "GET", prefix+tc.q, "", nil)
 		if status != tc.status {
 			t.Fatalf("%s %d %s", tc.q, status, data)
@@ -212,6 +212,8 @@ func TestPhysicianWSMSync(t *testing.T) {
 	m.rt.(*testRuntime).bridge = bridge
 	sync := func() string {
 		t.Helper()
+		// Publication precedes best-effort statistics; wait for lock release.
+		m.workWG.Wait()
 		status, data := apiCall(t, s, "POST", prefix+"bridge/sync", "application/json", strings.NewReader(`{"partnerCategory":"PHYS"}`))
 		if status != 202 {
 			t.Fatalf("sync %d %s", status, data)

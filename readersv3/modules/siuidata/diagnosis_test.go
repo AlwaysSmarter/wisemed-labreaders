@@ -1,0 +1,184 @@
+package siuidata
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func diagnosisAdminCall(t *testing.T, s *httptest.Server, method, path string, v any) (int, []byte) {
+	t.Helper()
+	b, _ := json.Marshal(v)
+	r, _ := http.NewRequest(method, s.URL+path, bytes.NewReader(b))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("X-SIUI-Internal", "1")
+	res, e := s.Client().Do(r)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	return res.StatusCode, data
+}
+func TestDiagnosisMappingReviewAndContext(t *testing.T) {
+	m, s := newTestModule(t, testPostgresSettings(t))
+	ctx := context.Background()
+	xml := strings.Replace(medicinesXML(), "</Catalogues>", `<Cim10s><Cim10 code="4_70_E11.9" name="Diabet tip doi" entityLevel="2"/><Cim10 code="5_111_F45.1" name="Tulburare somatoforma" entityLevel="2"/></Cim10s></Catalogues>`, 1)
+	awaitImport(t, s, upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "clin.xml", xml))), "ready")
+	m.workWG.Wait()
+	db, e := m.database(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	status, data := diagnosisAdminCall(t, s, "POST", "/siui-data-diagnoses/jobs", diagnosisJobRequest{Mode: "lexical", Limit: 2000})
+	if status != 202 {
+		t.Fatalf("job: %d %s", status, data)
+	}
+	m.workWG.Wait()
+	var l diagnosisLink
+	l.ICD10 = "994"
+	l.CIM10 = "4_70_E11.9"
+	l.Confidence = .95
+	l.Relation = "equivalent"
+	l.Rationale = "Denumire identică, verificată în fixture"
+	l.Status = "confirmed"
+	if e = db.QueryRow(ctx, `SELECT revision FROM siui_data_diagnosis_links WHERE icd10=$1 AND cim10=$2`, l.ICD10, l.CIM10).Scan(&l.Revision); e != nil {
+		t.Fatal(e)
+	}
+	check := func(path string, want int) {
+		t.Helper()
+		status, data := apiCall(t, s, "GET", prefix+path, "", nil)
+		var d struct {
+			Total int `json:"totalCount"`
+		}
+		json.Unmarshal(data, &d)
+		if status != 200 || d.Total != want {
+			t.Fatalf("%s: %d %s", path, status, data)
+		}
+	}
+	check("diagnoses/cim10?type=CLIN&icd10Code=994", 0)
+	check("diagnoses/cim10?type=CLIN&icd10Code=994&mappingStatus=suggested", 1)
+	status, data = diagnosisAdminCall(t, s, "PUT", "/siui-data-diagnoses/review", l)
+	if status != 200 {
+		t.Fatalf("review: %d %s", status, data)
+	}
+	check("diagnoses/cim10?type=CLIN&icd10Code=994", 1)
+	check("diagnoses/icd10?type=CLIN&cim10Code=4_70_E11.9", 1)
+	check("diagnoses/cim10?type=SPT&icd10Code=994", 0)
+	check("drugs?type=CLIN&cim10Code=4_70_E11.9", 1)
+	check("drugs?type=CLIN&icd10Code=994", 1)
+	check("drug-relations?type=CLIN&icd10Code=994", 2)
+	check("drug-relations?type=CLIN&cim10Code=4_70_E11.9", 2)
+	check("drugs?type=CLIN&cim10Code=5_111_F45.1", 0)
+	status, _ = diagnosisAdminCall(t, s, "PUT", "/siui-data-diagnoses/review", l)
+	if status != 409 {
+		t.Fatalf("stale revision accepted: %d", status)
+	}
+	l.Revision++
+	status, data = diagnosisAdminCall(t, s, "DELETE", "/siui-data-diagnoses/review", l)
+	if status != 200 {
+		t.Fatalf("delete: %d %s", status, data)
+	}
+	check("drugs?type=CLIN&cim10Code=4_70_E11.9&mappingStatus=all", 0)
+	status, data = diagnosisAdminCall(t, s, "POST", "/siui-data-diagnoses/jobs", diagnosisJobRequest{Mode: "lexical", Limit: 2000, Force: true})
+	if status != 202 {
+		t.Fatalf("rerun %d %s", status, data)
+	}
+	m.workWG.Wait()
+	var state string
+	db.QueryRow(ctx, `SELECT status FROM siui_data_diagnosis_links WHERE icd10=$1 AND cim10=$2`, l.ICD10, l.CIM10).Scan(&state)
+	if state != "rejected" {
+		t.Fatal("automation resurrected rejected link")
+	}
+	l.Revision++
+	status, data = diagnosisAdminCall(t, s, "PUT", "/siui-data-diagnoses/review", l)
+	if status != 200 {
+		t.Fatalf("restore: %d %s", status, data)
+	}
+	_, e = db.Exec(ctx, `UPDATE siui_data_diagnosis_nodes SET fingerprint='changed' WHERE kind='Cim10' AND code=$1`, l.CIM10)
+	if e != nil {
+		t.Fatal(e)
+	}
+	check("diagnoses/cim10?type=CLIN&icd10Code=994", 0)
+	check("drugs?type=CLIN&cim10Code=4_70_E11.9", 0)
+	status, data = apiCall(t, s, "GET", prefix+"diagnosis-mappings?type=ALL&icd10Code=994", "", nil)
+	if status != 200 || !bytes.Contains(data, []byte(`"stale":true`)) {
+		t.Fatalf("staleness missing %s", data)
+	}
+	status, data = diagnosisAdminCall(t, s, "GET", "/siui-data-diagnoses/audit?icd10=994", nil)
+	if status != 200 || !bytes.Contains(data, []byte("before_value")) {
+		t.Fatalf("audit: %s", data)
+	}
+	m.guard = fakeGuard{false, false}
+	status, _ = diagnosisAdminCall(t, s, "PUT", "/siui-data-diagnoses/review", l)
+	if status != 403 {
+		t.Fatalf("unauthenticated mutation %d", status)
+	}
+}
+func TestDiagnosisAIValidation(t *testing.T) {
+	cfg := defaultSettings()
+	cfg.AIAPIKey = "test-secret"
+	n := diagnosisNode{Code: "111", Name: "Tumora maligna a bronhiilor si pulmonului", Fingerprint: "i"}
+	c := []diagnosisNode{{Code: "2_10_C34.9", Name: "Tumora maligna a bronhiilor", Fingerprint: "c"}}
+	for _, tc := range []struct {
+		name, content, finish string
+		status                int
+		wantErr               bool
+	}{
+		{"valid", `{"matches":[{"code":"2_10_C34.9","confidence":0.9,"relation":"cim_narrower","rationale":"Localizare compatibilă"}],"note":"Necesită revizuire"}`, "stop", 200, false},
+		{"invented", `{"matches":[{"code":"5_111_F45.1","confidence":1,"relation":"equivalent","rationale":"Număr identic"}],"note":""}`, "stop", 200, true},
+		{"truncated", `{"matches":[],"note":""}`, "length", 200, true},
+		{"quota", "secret-response", "stop", 429, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Authorization") != "Bearer test-secret" {
+					t.Error("missing key")
+				}
+				var req map[string]any
+				json.NewDecoder(r.Body).Decode(&req)
+				if req["model"] != "gpt-5-mini" {
+					t.Error("model not configured")
+				}
+				w.WriteHeader(tc.status)
+				json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": tc.content}, "finish_reason": tc.finish}}, "usage": map[string]int{"prompt_tokens": 100, "completion_tokens": 20}})
+			}))
+			defer server.Close()
+			p := openAIDiagnosisProvider{client: server.Client(), endpoint: server.URL}
+			links, _, in, out, e := p.Propose(context.Background(), cfg, n, c)
+			if (e != nil) != tc.wantErr {
+				t.Fatalf("error %v", e)
+			}
+			if e != nil && (strings.Contains(e.Error(), "test-secret") || strings.Contains(e.Error(), "secret-response")) {
+				t.Fatal("provider data leaked")
+			}
+			if !tc.wantErr && (len(links) != 1 || in != 100 || out != 20 || links[0].Source != "ai") {
+				t.Fatal("invalid proposal")
+			}
+		})
+	}
+}
+func TestDiagnosisKeyRedaction(t *testing.T) {
+	cfg := testPostgresSettings(t)
+	cfg.AIAPIKey = "private-test-key-never-echo"
+	m, s := newTestModule(t, cfg)
+	status, data := apiCall(t, s, "GET", prefix+"settings", "", nil)
+	if status != 200 || bytes.Contains(data, []byte(cfg.AIAPIKey)) || !bytes.Contains(data, []byte(`"ai_api_key_configured":true`)) {
+		t.Fatalf("key exposure: %s", data)
+	}
+	status, data = apiCall(t, s, "PUT", prefix+"settings", "application/json", strings.NewReader(`{"ai_api_key":"","ai_model":"gpt-5-mini"}`))
+	if status != 200 {
+		t.Fatalf("save %d %s", status, data)
+	}
+	m.cfgMu.RLock()
+	key := m.cfg.AIAPIKey
+	m.cfgMu.RUnlock()
+	if key != cfg.AIAPIKey {
+		t.Fatal("blank erased key")
+	}
+}

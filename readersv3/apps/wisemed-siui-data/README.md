@@ -2,14 +2,17 @@
 
 Serviciu central pentru nomenclatoare CNAS, cu PostgreSQL, API autentificat, dashboard pe `partnerCategory`, import ZIP/local și sincronizare prin SIUI Bridge conectat la WSM.
 
-## Categorii și modele
+## Catalog comun și categorii
 
-Dashboard-ul și filtrul de versiuni includ MF, PHM, CLIN, PARA, STOM, AMB, MD, HC, REC, SPT, NHP, DIA, SICK și CBRET. Sunt implementate importul și sincronizarea pentru **CLIN, PARA și PHM**. Celelalte categorii sunt marcate explicit „Planificat”; nu pretind că au date importate.
+Importul și API-urile acceptă CLIN, PARA, SPT, SICK, PHM, PHYS și MED. MED reprezintă exportul general `Medici_YYYYMMDD.xml`; PHYS publică împreună CNAS și OPSNAJ, cu date distincte pentru fiecare autoritate. Celelalte categorii rămân planificate. MED se importă local/CLI/upload; bridge-ul folosește PHYS pentru `getPhysicianCatalogues`.
 
-- CLIN: `ClinicService` → `ClinicServiceGroup` → `ClinSrvGrpSpecialty` → `Speciality`; pachetele provin din `ClinSrvMedPack` → `MedSrvPack`.
-- PARA: `LaboratoriesService` și `LabSrvMedPack` → `MedSrvPack`. Specialitățile existente în sursă sunt păstrate, dar nu sunt asociate artificial serviciilor PARA.
-- Toate celelalte înregistrări din XML sunt păstrate cu atributele, eventualii copii XML și valabilitatea lor, inclusiv medicamentele și listele de compensare din CLIN. Sunt accesibile prin API-ul generic `records/{kind}`.
-- Nomenclatoarele comune aparțin versiunii sursei lor: un import PARA nu modifică datele CLIN. Nu există un catalog global suprascris după „ultimul import”.
+Schema v8 păstrează o identitate comună în `siui_data_entities` pentru fiecare tip + cod (pentru relații fără cod, cheia derivă din atribute). `siui_data_common_records` conține variantele XML distincte, iar `siui_data_memberships` le leagă de categoriile și versiunile curente. Același medicament din CLIN și SPT are o singură identitate și apartenență la ambele categorii. Atributele divergente din sursele curente rămân variante explicite; nu sunt suprascrise arbitrar.
+
+La publicare se înlocuiesc apartenențele categoriei importate și se elimină variantele/identitățile fără apartenență. Totul este tranzacțional. Istoricul brut al versiunilor rămâne separat în `siui_data_records`, pentru audit. Migrarea construiește reuniunea versiunilor deja active.
+
+`GET /api/siui-data/nomenclatures?type=ALL` listează tipurile de nomenclator. `GET /api/siui-data/nomenclatures/Drug?type[]=CLIN&type[]=SPT` returnează reuniunea pe identitate, cu `types` și `variants`. Fiecare variantă arată propriile categorii. `type`/`partnerCategory` este obligatoriu; `ALL` selectează explicit reuniunea completă. `expand=true` rezolvă referințele în aceeași categorie, inclusiv medicament–DCI–ATC, indemnizație–grup, localitate–județ, caz spitalicesc–CIM10. Filtre: `code`, `source`, `name`, `nameAll`, `q`, `qAll`, `attr.<atribut>`, `limit`, `start`.
+
+API-urile specializate rămân proiecții pe sursă, cu parametrul `type`: servicii și pachete, medicamente cu compensări și diagnostice, medici cu specialități/contracte, CIM10 cu arbore. Sunt complementare reuniunii comune. Pentru SPT, `services` reprezintă HospitalService; toate celelalte servicii și cazuri se găsesc în nomenclatoarele corespunzătoare. `physicians?type=PARA` folosește medicii din exportul PARA; implicit rămâne PHYS.
 
 Aplicația și artefactele se numesc `wisemed-siui-data`. Modulul/protocolul și prefixul API sunt `siui-data` și `/api/siui-data/`. JWT issuer: `wisemed-siui-data`; audience: `siui-data-api`. Tokenurile existente trebuie reemise pentru audience-ul corectat. Configurațiile cu vechea scriere a modulului/protocolului sunt migrate automat, păstrând PostgreSQL și cheile per CUI. Numele variabilelor de mediu configurate explicit rămân valabile; instalările noi folosesc `WISEMED_SIUI_DATA_JWT_SECRET`.
 
@@ -62,17 +65,17 @@ API-ul de setup și dashboard-ul rămân disponibile fără o bază configurată
 
 ## Upload ZIP și activare atomică
 
-`POST /upload` prin HTTPS, autentificat ca administrator, primește `type=CLIN|PARA|PHM` și `file` în multipart. Alternativ: corp ZIP brut cu `?type=CLIN`. Aliasuri: `/api/siui-data/upload` și `/api/siui-data/import` (acum primesc ZIP, nu vechiul corp XML).
+`POST /upload` prin HTTPS, autentificat ca administrator, primește `type=CLIN|PARA|SPT|SICK|PHM|MED|PHYS` și `file` în multipart. Alternativ: corp ZIP brut cu `?type=CLIN`. Aliasuri: `/api/siui-data/upload` și `/api/siui-data/import` (acum primesc ZIP, nu vechiul corp XML).
 
 Upload-ul este copiat incremental într-un fișier temporar privat; nu se folosește `ParseMultipartForm` și nu se încarcă întreaga arhivă în RAM. ZIP-ul poate conține maximum 128 de intrări și fișiere XML `Catalogues`. Nu se extrag căi din arhivă pe disc. Limitele ZIP/XML și timeoutul sunt configurabile; o singură înregistrare XML poate avea maximum 8 MiB.
 
 După upload se returnează **202 + importId**. Workerul parsează XML incremental și folosește PostgreSQL COPY într-o tranzacție de import. Construiește relațiile/răspunsurile pentru servicii, statisticile și indexurile necesare; apoi schimbă versiunea activă în aceeași tranzacție. Cititorii continuă să folosească versiunea anterioară. O eroare, o arhivă greșită sau lipsa serviciilor active produce rollback și nu modifică datele active.
 
-Blocarea PostgreSQL este separată pe categorie și funcționează și între procese. Este permis un singur import per categorie (CLIN, PARA, PHM), cu maximum două operații de upload/import/sync per proces. Cererile normale nu sunt serializate în spatele importului. Replicile aplicației trebuie să folosească aceeași bază; fișierele temporare sunt locale fiecărei instanțe.
+Blocarea PostgreSQL este separată pe categorie și funcționează și între procese. Este permis un singur import per categorie (CLIN, PARA, SPT, SICK, PHM, MED, PHYS), cu maximum două operații de upload/import/sync per proces. Cererile normale nu sunt serializate în spatele importului. Replicile aplicației trebuie să folosească aceeași bază; fișierele temporare sunt locale fiecărei instanțe.
 
-Datele brute istorice și viitoare se păstrează. Serviciile publicate se filtrează la `asOf`, în Europe/Bucharest. Fișierele reale CNAS conțin și perioade istorice cu `validTo < validFrom`: acestea rămân păstrate, inactive și numărate în `invalidPeriods`. Referințele lipsă din graful serviciilor active, codurile active duplicate și asocierile suprapuse sunt respinse. Aceasta este validare structurală și de domeniu pentru modelele implementate, nu validare integrală XSD a tuturor nomenclatoarelor.
+Se păstrează numai datele valabile la `asOf`, în Europe/Bucharest. Datele expirate, viitoare și perioadele inversate sunt excluse înainte de scriere. Referințele fundamentale lipsă și codurile duplicate resping importul; validarea nu reprezintă validare XSD integrală.
 
-`asOf` rămâne data importului. După schimbarea zilei, statusul marchează `stale`; un import reevaluează valabilitatea. Nu există activare automată zilnică a înregistrărilor viitoare.
+`asOf` indică data importului snapshot-ului curent. Datele nu se reevaluează la citire și nu există worker zilnic de valabilitate. Actualizarea se face prin importul unei versiuni noi.
 
 ## Import din director local
 
@@ -84,11 +87,11 @@ Configurați `local_import_dir` din Setup sau `--reconfigure`. Monitorizarea cit
 
 Pentru fiecare categorie este selectat cel mai nou fișier după data validă din nume. Dimensiunea și mtime trebuie să fie stabile la două scanări consecutive. Fișierul este copiat într-o sursă temporară și se verifică dacă s-a modificat în timpul copierii. Pentru livrare atomică, scrieți întâi sub un nume temporar și redenumiți fișierul complet în numele final.
 
-Data din nume trebuie să fie strict mai nouă decât cea mai mare dată a unei surse importate cu succes pentru aceeași categorie, indiferent de restart sau dacă importul anterior a fost local, upload sau WSM. Nu se compară cu ora upload-ului și nici cu mtime. Dacă XML-ul conține `issueDate`, trebuie să corespundă datei din nume. Un fișier eșuat neschimbat nu se reîncearcă la fiecare scanare; schimbarea lui permite o nouă încercare. Importul manual prin upload poate fi folosit pentru o reimportare explicită.
+Data din nume trebuie să fie strict mai nouă decât cea mai mare dată a unei surse importate cu succes pentru aceeași categorie, indiferent de restart sau dacă importul anterior a fost local, upload sau WSM. Nu se compară cu ora upload-ului și nici cu mtime. Dacă XML-ul conține `issueDate`, trebuie să corespundă datei din nume. Un fișier eșuat neschimbat nu se reîncearcă la fiecare scanare; schimbarea lui permite o nouă încercare. Aceeași protecție se aplică și upload-ului manual: versiunea egală/mai veche devine `unchanged`, fără reimport. SHA-256 detectează și aceeași sursă transmisă din nou. Pentru PHYS se compară separat datele CNAS și OPSNAJ; nicio componentă nu poate regresa.
 
 ## Versiuni și WSM
 
-„Versiuni nomenclatoare” oferă filtrul cu toate cele 14 valori `partnerCategory`, ultima versiune activă și ultimele 100 de încercări (API: până la 1000). Fiecare încercare are data sursei, originea, momentele de pornire/finalizare, `running` / `success` / `fail`, eroarea și statistici pe tip de înregistrare: total, active la import, perioade inversate. CLIN, PARA și PHM au date/istoric independent. Tabelul de categorii afișează și ultima verificare WSM reușită, inclusiv când rezultatul este „fără actualizări”; fără verificări apare „—”.
+„Versiuni nomenclatoare” oferă filtrul cu toate cele 14 valori `partnerCategory`, ultima versiune activă și ultimele 100 de încercări (API: până la 1000). Fiecare încercare are data sursei, originea, momentele de pornire/finalizare, `running` / `success` / `fail`, eroarea și statistici pe tip de înregistrare: total, active la import. CLIN, PARA și PHM au date/istoric independent. Tabelul de categorii afișează și ultima verificare WSM reușită, inclusiv când rezultatul este „fără actualizări”; fără verificări apare „—”.
 
 Dacă utilitarul este conectat la WSM, pagina listează conexiunile `client_type=siui-bridge` din tenantul propriu. Selectați categoria și bridge-ul, apoi „Preia ultimul nomenclator”. Cu un singur bridge selecția poate fi automată.
 
@@ -102,11 +105,11 @@ Cheia WSM a utilitarului necesită `connections:read`, `route:command` și `api:
 
 ## Autentificare și performanță
 
-Rutele cer sesiune WiseMED, identitate WSM verificată sau Bearer JWT HS256 pe HTTPS. Upload, sincronizare, setup și eliminarea versiunilor inactive cer administrator. JWT este emis pentru 15 minute exclusiv din sesiunea locală de administrator WiseMED; un JWT sau o identitate WSM nu poate emite alt JWT. Tokenurile cu chei per CUI sunt limitate la propriile servicii țintite. Cheia aleatorie per pornire poate fi stabilizată cu variabila de mediu `WISEMED_SIUI_DATA_JWT_SECRET` (minimum 32 octeți).
+Rutele cer sesiune WiseMED, identitate WSM verificată sau Bearer JWT HS256 pe HTTPS. Upload, sincronizare și setup cer administrator. Eliminarea versiunilor inactive cere exclusiv sesiune locală WiseMED cu `user_type=-1`; JWT și identitatea WSM nu sunt suficiente. JWT este emis pentru 15 minute exclusiv din sesiunea locală de administrator WiseMED; un JWT sau o identitate WSM nu poate emite alt JWT. Tokenurile cu chei per CUI sunt limitate la propriile servicii țintite. Cheia aleatorie per pornire poate fi stabilizată cu variabila de mediu `WISEMED_SIUI_DATA_JWT_SECRET` (minimum 32 octeți).
 
 Căutarea serviciilor folosește documente JSONB pregătite la import, indexuri trigram pentru text, indexuri pentru relații/atribute și paginare `start`/`limit` cu total filtrat. Nu există cache Redis/Memcached în această etapă. Nu este încărcat întregul catalog în memoria Go. PostgreSQL și sistemul de operare asigură cache-ul paginilor; un cache distribuit poate fi adăugat după măsurarea traficului real.
 
-Versiunile precedente sunt păstrate pentru istoric. Endpointul administrativ `DELETE /api/siui-data/imports/{id}` poate elimina o versiune inactivă și datele ei; nu poate elimina versiunea activă sau o operație în curs. Planificați spațiul PostgreSQL inclusiv pentru versiunile păstrate și pentru WAL. Vechile snapshoturi JSON locale nu sunt migrate automat și nu sunt șterse.
+Versiunile precedente păstrează numai metadate pentru audit și prevenirea duplicatelor; rândurile și proiecțiile lor sunt șterse la înlocuire. DELETE imports/{id} poate elimina numai metadatele unei versiuni inactive, cu sesiune WiseMED superadmin.
 
 ## Validare și distribuție
 
@@ -144,7 +147,7 @@ Validarea grafului pe arhivele reale din 2026-10-01 a importat 117.572 de medica
 
 ## Medici CNAS și OPSNAJ
 
-Importă arhiva `getPhysicianCatalogues` prin Upload cu tipul intern `PHYS`. Cele două fișiere `MediciCNAS_YYYYMMDD.xml` și `MediciOPSNAJ_YYYYMMDD.xml` se publică atomic. Pentru directorul local se așteaptă perechea stabilă, cu aceeași dată în nume, mai nouă decât ultimul import. Se păstrează separat datele reale `issueDate` ale fiecărei surse. WSM folosește operația `getPhysicianCatalogues` cu parametri goi, disponibilă din Versiuni selectând PHYS.
+Importă arhiva `getPhysicianCatalogues` prin Upload cu tipul intern `PHYS`. Cele două fișiere `MediciCNAS_YYYYMMDD.xml` și `MediciOPSNAJ_YYYYMMDD.xml` se publică atomic. Pentru directorul local se așteaptă perechea stabilă, cu date urmărite separat pentru fiecare autoritate. Exportul general Medici poate furniza componenta CNAS cea mai nouă. Se păstrează separat datele reale `issueDate` ale fiecărei surse. WSM folosește operația `getPhysicianCatalogues` cu parametri goi, disponibilă din Versiuni selectând PHYS.
 
 API: `physicians`, `simple-physicians`, `physicians/{stencil}`, `physician-catalogues`, `physician-records/{kind}`. Căutare după nume, parafă, specialități, tip/număr contract, tip medic și casa de asigurări; filtre string/array și `limit`/`start`. Lista simplificată conține rânduri plate per asociere medic–specialitate–contract. Identitatea este sursa CNAS/OPSNAJ împreună cu parafa. [Contractul API și exemple](docs/API.md#medici-getphysiciancatalogues).
 
@@ -167,3 +170,19 @@ Build, export în `~/dockers`, setup și update cu rollback: [ghid Docker comun]
 Scriptul `update-wisemed-siui-data.sh` este livrat și în `output/wisemed-siui-data/`.
 
 CIM10 este importat ca arbore, cu numele curățat și indicatorii păstrați separat. `/api/siui-data/cim10` caută și filtrează diagnostice; `/api/siui-data/cim10/tree` include și părinții potrivirilor. `parentCode` selectează copiii direcți, `roots=true` rădăcinile; `nameAll` cere toate fragmentele, iar `isDagger`, `isAsterisk`, `isNormal`, `isInjury`, `isExternalCause`, `isSequela` filtrează indicatorii. Datele active existente sunt proiectate automat prin migrarea v5, fără reimport.
+
+## Import CLI și transfer
+
+Comanda folosește configurația privată a serverului și același import atomic ca API-ul:
+
+```sh
+./wisemed-siui-data --config deployments/config.yaml --import-type SPT --import-file /cale/NomenclatoareSpitale_20261201.xml
+```
+
+Ieșirea include importId, numărători pe tip și durată. Codul de ieșire nenul indică eroare; versiunile duplicate/vechi se raportează `unchanged`. Fișierul este copiat într-un snapshot privat înainte de verificare și import. CLI-ul este pentru operatorul serverului cu acces la configurația bazei, nu un endpoint public.
+
+Nume suplimentare monitorizate: `NomenclatoareSpitale_YYYYMMDD.xml`, `NomenclatoareSICK_YYYYMMDD.xml`, `Medici_YYYYMMDD.xml`. API-ul comun și proiecțiile specializate servesc direct datele valabile la import.
+
+## Snapshot curent (schema v8)
+
+Se importă numai înregistrările valabile la data importului. Cele expirate, viitoare sau cu intervale inversate sunt excluse. Nomenclatoarele nu păstrează validFrom/validTo, coloane de valabilitate sau istoric de rânduri. La înlocuirea categoriei se șterg datele și proiecțiile versiunii precedente; istoricul versiunilor păstrează numai metadate. API-urile servesc direct snapshot-ul curent, fără atDate/includeInactive. Datele private de contracte ale clienților rămân un subsistem separat.

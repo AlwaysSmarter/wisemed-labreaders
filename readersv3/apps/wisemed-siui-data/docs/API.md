@@ -88,9 +88,9 @@ Filtre servicii complete și simplificate:
 - `isExam`, `opRoom`, `isConnectedService`, `highLevel`, `recByPC`, `formula`, `inClinic`: true/false, inclusiv array-uri. Sunt recunoscute și valorile XML 1/0.
 - `attr.{nume}`: egalitate pe atributele originale; numele și valorile sunt parametrizate SQL.
 
-`records/{kind}` acceptă `type`, `code`, `name`, `nameAll`, `q`, `qAll`, `attr.*`, flag-uri și paginare. `includeInactive=true` include istoricul, datele viitoare și perioadele inversate păstrate. Implicit sunt returnate numai înregistrările active la import. `catalogues` acceptă `type`, `kind` și paginare. `categories` acceptă `code` / `partnerCategory`, `name`, `group`, `supported` și paginare.
+`records/{kind}` acceptă `type`, `code`, `name`, `nameAll`, `q`, `qAll`, `attr.*`, flag-uri și paginare. `includeInactive` nu este acceptat. Sunt disponibile numai înregistrările valabile la import, fără câmpuri de valabilitate. `catalogues` acceptă `type`, `kind` și paginare. `categories` acceptă `code` / `partnerCategory`, `name`, `group`, `supported` și paginare.
 
-Parametrii de control (`limit`, `start`, `after`, `includeInactive`), identificatorii din cale și selectoarele unei operații de scriere cer o singură valoare. Array-urile nu lansează importuri sau ștergeri în masă.
+Parametrii de control (`limit`, `start`, `after`), identificatorii din cale și selectoarele unei operații de scriere cer o singură valoare. Array-urile nu lansează importuri sau ștergeri în masă.
 
 ## Endpointuri
 
@@ -156,7 +156,7 @@ Alternativ `POST /upload?type=PARA`, `Content-Type: application/zip`, corpul ZIP
 
 Sincronizare: `POST bridge/sync` cu body `{"partnerCategory":"CLIN","connection_id":"..."}`. Cu un singur bridge, `connection_id` poate lipsi. Necesită WSM conectat, `connections:read`, `route:command`, `api:invoke` și un bridge configurat CNAS. `start` pentru CNAS este ora pornirii ultimei verificări WSM reușite pe categorie (`ready` sau `unchanged`), altfel 1 ianuarie din anul precedent în UTC. Erorile nu avansează reperul. CNAS poate returna ultima versiune disponibilă; numai data fișierului primit decide activarea. O dată egală/mai veche produce `unchanged`, fără reimport.
 
-`GET versions` expune `lastCheckedAt` pe întreg istoricul, independent de pagină. Stări: `queued`, `downloading`, `parsing`, `ready`, `failed`, `unchanged`; `state`: `running`, `success`, `fail`. Statisticile au `total`, `active`, `invalidPeriods` pe tip de înregistrare.
+`GET versions` expune `lastCheckedAt` pe întreg istoricul, independent de pagină. Stări: `queued`, `downloading`, `parsing`, `ready`, `failed`, `unchanged`; `state`: `running`, `success`, `fail`. Statisticile au `total` și `active` pe tip de înregistrare; ambele reprezintă rândurile valabile păstrate la import.
 
 JSON poate fi apelat și prin WSM `api.request`, cu același contract și aceleași drepturi. Limita comună este 4 MiB per mesaj, iar downloadul din bridge se transferă în bucăți. Uploadurile mari cer HTTPS direct. Limita fișierului CNAS comprimat în bridge este 64 MiB. Nu se retrimite automat o operație CNAS după eroare.
 
@@ -194,7 +194,7 @@ Importul CLIN/PARA construiește și medicamentele prezente în sursă. PHM este
 
 Schema PostgreSQL se migrează la versiunea 2, fără ștergerea importurilor. Versiunile existente păstrează serviciile accesibile; **trebuie reimportate o dată** pentru proiecția de medicamente. `drugProjectionReady=false` indică această situație, iar endpointurile de medicamente răspund 503 cu instrucțiunea de reimport. Nu se interpretează lipsa proiecției ca un catalog gol. Pentru prima reconstrucție folosiți upload manual; watcherul/WSM continuă să evite reimportarea automată a aceleiași date.
 
-La import sunt preasamblate medicamentele active și relațiile active la `asOf`, în aceeași tranzacție cu serviciile și activarea versiunii. Datele istorice/viitoare rămân în `records` și nu participă la proiecția curentă. Medicamentele sau definițiile active duplicate, referințele fundamentale lipsă și ciclurile ATC resping importul; versiunea anterioară rămâne accesibilă. Lipsa unei definiții opționale pe o relație păstrează codul original în atribute și îl marchează în `unresolvedReferences`.
+La import sunt preasamblate medicamentele active și relațiile active la `asOf`, în aceeași tranzacție cu serviciile și activarea versiunii. Datele expirate și viitoare sunt excluse înainte de scriere. Câmpurile validFrom/validTo nu sunt stocate în nomenclatoare. Medicamentele sau definițiile active duplicate, referințele fundamentale lipsă și ciclurile ATC resping importul; versiunea anterioară rămâne accesibilă. Lipsa unei definiții opționale pe o relație păstrează codul original în atribute și îl marchează în `unresolvedReferences`.
 
 Relații verificate pe XSD și arhivele CNAS furnizate:
 
@@ -277,9 +277,9 @@ Fișierele au dicționare proprii `Speciality`, `InsuranceHouse`, `InsuranceHous
 | `HEAD physicians/{stencil}?source=CNAS` | Verificare existență fără body |
 | `GET simple-physicians` | Rânduri plate per medic × asociere activă specialitate–contract |
 | `GET physician-catalogues` | Nomenclatoarele și statisticile din export |
-| `GET physician-records/{kind}` | Înregistrări originale, inclusiv `source`; `includeInactive=true` include istoricul |
+| `GET physician-records/{kind}` | Înregistrări curente, inclusiv `source`, fără câmpuri de valabilitate |
 
-Tipul implicit pentru aceste endpointuri este PHYS. Listele folosesc `success`, `totalCount`, `rows`, `limit`, `start`, `nextStart`; nu acceptă `after` la căutarea medicilor. `physicians` numără medicii pe sursă; `simple-physicians` numără asocierile filtrate. Fără asocieri active, medicul rămâne în lista simplificată cu câmpuri ale relației `null`. Datele active se determină din perioadele XML la data importului; înregistrările istorice rămân disponibile prin API-ul brut. Înregistrările `PhysicianSpeciality` fără un medic activ corespunzător rămân în datele brute și în statistici; nu se inventează medici pentru acestea.
+Tipul implicit pentru aceste endpointuri este PHYS. Listele folosesc `success`, `totalCount`, `rows`, `limit`, `start`, `nextStart`; nu acceptă `after` la căutarea medicilor. `physicians` numără medicii pe sursă; `simple-physicians` numără asocierile filtrate. Fără asocieri active, medicul rămâne în lista simplificată cu câmpuri ale relației `null`. Datele active se determină din perioadele XML la data importului; înregistrările istorice și viitoare nu se stochează. Înregistrările `PhysicianSpeciality` fără un medic activ corespunzător rămân în datele brute și în statistici; nu se inventează medici pentru acestea.
 
 Filtrele acceptă string sau array, OR în cadrul câmpului și AND între câmpuri:
 
@@ -305,7 +305,7 @@ GET /api/siui-data/physicians?name=popescu&limit=50&start=0
 GET /api/siui-data/physicians?stencil[]=A72003&stencil[]=D85112
 GET /api/siui-data/simple-physicians?source=CNAS&specialties[]=CARDIOLOGIE&specialties[]=MEDICINA%20INTERNA&contractType[]=CLN&contractType[]=SPT&limit=50&start=0
 GET /api/siui-data/physicians/A72003?source=CNAS
-GET /api/siui-data/physician-records/PhysicianSpeciality?source=OPSNAJ&includeInactive=true
+GET /api/siui-data/physician-records/PhysicianSpeciality?source=OPSNAJ
 ```
 
 Rândul simplificat conține numai valori scalare sau `null`:
@@ -314,22 +314,20 @@ Rândul simplificat conține numai valori scalare sau `null`:
 {
   "code":"P1", "stencil":"P1", "name":"Ștefan Popescu",
   "kind":"Physician", "type":"PHYS", "source":"CNAS",
-  "validFrom":"2020-01-01", "validTo":null,
   "speciality_code":"CARD", "speciality_name":"Cardiologie",
   "contractNo":"100", "contractType":"CLN", "physicianType":"A",
   "insurance_house_code":"CAS-BV", "insurance_house_name":"CAS Brașov",
-  "insurance_house_type_code":"CJAS", "insurance_house_type_name":"Casă județeană",
-  "association_valid_from":"2020-01-01", "association_valid_to":null
+  "insurance_house_type_code":"CJAS", "insurance_house_type_name":"Casă județeană"
 }
 ```
 
 În plus, `association_<atributXML>` păstrează toate atributele originale ale asocierii. Dicționarele lipsă produc denumiri `null`, păstrând codul din asociere.
 
-Directorul local monitorizează perechi cu aceeași dată în nume, în `local_import_dir` sau în subdirectorul său `getPhysicianCatalogues`. Se așteaptă ambele fișiere stabile și se importă numai o pereche cu dată mai nouă decât ultimul import reușit. Datele `issueDate` ale CNAS și OPSNAJ pot diferi de data numelor: se păstrează separat în `sourceDates`, afișate în Versiuni. În sursa verificată, CNAS este 2026-10-21, OPSNAJ este 2026-10-08, ambele fișiere fiind numite cu 20261021.
+Directorul local selectează separat cele mai noi componente CNAS și OPSNAJ din `local_import_dir` și subdirectorul `getPhysicianCatalogues`. Exportul general `Medici_YYYYMMDD.xml` poate furniza componenta CNAS. Ambele fișiere trebuie să fie stabile; publicarea este atomică și nicio componentă nu poate regresa față de versiunea activă. Datele reale `issueDate` se păstrează separat în `sourceDates`, afișate în Versiuni. Importul curent folosește `Medici_20261201.xml` (CNAS 2026-12-01) și `MediciOPSNAJ_20261021.xml` (OPSNAJ 2026-10-08), conform selecției acceptate.
 
 WSM: `POST bridge/sync` cu `{"partnerCategory":"PHYS","connection_id":"..."}` apelează bridge-ul `general/getPhysicianCatalogues` cu `parameters:{}` și transferă ZIP-ul în bucăți. Operația SIUI nu primește `start` sau `partnerCategory`. Datele `issueDate` se compară separat pentru CNAS și OPSNAJ: se importă dacă măcar una avansează; dacă ambele sunt egale, rezultatul este `unchanged`. O sursă mai veche decât versiunea activă produce eșec pentru a preveni regresia celeilalte surse. Data maximă este afișată ca data generală a exportului. Dashboardul include PHYS, numărul de medici și acțiunea de import/sincronizare. Exploratorul API oferă endpointurile, filtrele, explicațiile și URL-ul final.
 
-Validare pe arhiva furnizată: 372.080 înregistrări, 73.785 medici activi pe surse și 98.776 asocieri active în XML. 51 de asocieri active nu au medic activ în aceeași sursă și sunt accesibile în datele brute. Trei perioade inversate sunt păstrate în istoric și raportate ca inactive.
+Numărătorile curente se citesc din metadatele importului și din raportul de reconciliere. Asocierile valabile din sursă fără medic corespunzător rămân accesibile în datele brute; nu generează medici sau relații proiectate fictive. Perioadele inversate sunt excluse la import.
 
 
 ## Personalizări interne și servicii țintite
@@ -367,7 +365,7 @@ GET /api/siui-data/targeted-simple-services/7991962?atDate=2026-10-22&limit=50&s
 
 `targeted_services` întoarce servicii complete, iar `targeted-simple-services` păstrează forma plată serviciu × pachet × specialitate. Ambele folosesc envelope-ul `success/totalCount/rows` și paginarea `limit/start/nextStart`, fără `after`.
 
-`atDate` este scalar, YYYY-MM-DD, implicit data curentă în Europe/Bucharest (`date` este alias; nu se combină cu `atDate`). Profilul este evaluat la această dată. Definițiile serviciilor provin din **nomenclatorul CLIN activ**, identificat prin metadatele `importId`, `asOf`, `versions`; endpointul nu reconstruiește un nomenclator istoric. Perioada serviciului este verificată suplimentar la data cerută.
+`atDate` este scalar, YYYY-MM-DD, implicit data curentă în Europe/Bucharest (`date` este alias; nu se combină cu `atDate`). Profilul este evaluat la această dată. Definițiile serviciilor provin din **nomenclatorul CLIN activ**, identificat prin metadatele `importId`, `asOf`, `versions`; endpointul nu reconstruiește un nomenclator istoric. Data cerută filtrează profilul privat al clientului; nomenclatorul public conține exclusiv snapshot-ul curent.
 
 Filtre acceptate, aceleași string/array ca în `services`: `code`, `q`, `kind`, `specialty`/`specialties`/`specialities`, `specialtyName`, `group`, `package`, `isExam`, `opRoom`, `isConnectedService`, `attr.*`, `limit`, `start`. `type`/`partnerCategory`, dacă sunt furnizate, pot fi numai CLIN. Alte filtre de control sunt respinse. Filtrele utilizatorului se intersectează cu eligibilitatea; nu o pot lărgi, nici prin array-uri. Serviciile complete păstrează numai specialitățile eligibile în graful returnat; lista simplificată întoarce numai combinațiile eligibile. Totalul se calculează după toate restricțiile, în același snapshot PostgreSQL ca profilul și pagina de servicii.
 
@@ -497,3 +495,66 @@ Exemplu de răspuns pentru ultima căutare:
 Schema v5 construiește automat proiecția pentru versiunile **active deja importate**. Importurile ulterioare o reconstruiesc în aceeași tranzacție cu restul nomenclatoarelor; vechea versiune rămâne accesibilă până la activarea celei noi. Duplicatele de cod și ciclurile resping importul. Dacă sursa omite un părinte, nodul este păstrat ca rădăcină a unui subarbore, fără inventarea părintelui. Lipsa întregii secțiuni Cim10 produce o listă goală. Nu se folosește nomenclatorul ICD10 cu 999 de coduri ca substitut.
 
 Exploratorul API include ambele endpointuri și toate filtrele de mai sus.
+
+## Reuniunea nomenclatoarelor (schema v6)
+
+`GET /api/siui-data/nomenclatures?type=ALL` listează toate tipurile de înregistrări, cu categoriile în care apar și `sourceCounts` (total, active, perioade invalide, asOf și data sursei pentru fiecare categorie). Aceste numărători sunt per sursă, nu suma distinctă a reuniunii. Enumerarea citește statisticile importurilor și nu scanează milioane de înregistrări. Acceptă numai type/partnerCategory, limit și start.
+
+`GET /api/siui-data/nomenclatures/{kind}?type=CLIN` returnează identități comune cu variantele din categoria selectată. `type[]=CLIN&type[]=SPT` selectează reuniunea; `type=ALL` include toate categoriile. `partnerCategory` este alias. Selectarea categoriei este obligatorie pentru aceste două endpointuri.
+
+Răspuns: `success`, `totalCount` (identități distincte), `rows`, `limit`, `start`, `types`. Un rând:
+
+```json
+{
+  "id": 123,
+  "kind": "Drug",
+  "code": "W00000001",
+  "source": "",
+  "types": ["CLIN", "SPT"],
+  "variants": [{
+    "recordId": 456,
+    "kind": "Drug",
+    "attributes": {"code": "W00000001", "name": "Exemplu"},
+    "types": ["CLIN", "SPT"]
+  }]
+}
+```
+
+Exemplul este ilustrativ. Codurile și ID-urile reale se citesc din răspuns. `id` identifică o entitate în baza curentă; pentru integrare și transfer între baze folosiți `kind` + `code` + `source`. Identitățile care dispar din toate categoriile sunt eliminate. Rândurile fără cod au identitate determinată din atributele relației, excluzând valabilitatea. Variantele identice se deduplică prin SHA-256 al reprezentării JSONB canonice, inclusiv copiii XML. Multiplicitatea originală este păstrată în `occurrences` din tabelul de apartenență.
+
+Filtre: `code`, `source`, `name`, `nameAll`, `q`, `qAll`, `attr.<atribut>`, `expand=true|false`, `limit` (1–1000), `start`. Filtrele de text ignoră diacriticele și cazul; array-urile au OR, sufixul All are AND. `atDate` și `includeInactive` nu sunt acceptate: sunt disponibile numai datele valabile la import, fără câmpuri de valabilitate.
+
+`expand=true` adaugă `references` fiecărei variante: atributul, tipul țintă, codul și înregistrările țintă active. Rezolvarea se face numai într-o categorie comună variantei și țintei. Referințele absente sunt vizibile cu `records: []`; nu sunt inventate. Expansiunea este pe un singur nivel și se execută după paginarea identităților.
+
+Exemple:
+
+```text
+/api/siui-data/nomenclatures/Drug?type[]=CLIN&type[]=SPT&name=paracetamol&expand=true
+/api/siui-data/nomenclatures/SickLeaveIndemnization?type=SICK&expand=true
+/api/siui-data/nomenclatures/HospitalCase?type=SPT&expand=true
+/api/siui-data/nomenclatures/Street?type=PARA&attr.city_code=4020&expand=true
+/api/siui-data/nomenclatures/Physician?type=ALL&code=A72003
+```
+
+Endpointurile existente `records`, `services`, `drugs`, `simple-drugs`, `physicians` și `cim10` rămân proiecții pe versiunea categoriei cerute. Pentru reuniunea fără dublarea identităților folosiți `nomenclatures/{kind}`. API-urile de medici acceptă acum și `type=CLIN|PARA|SPT|MED`; PHYS rămâne implicit. SICK și SPT sunt acceptate de import, upload, liste, versiuni și WSM. `MED` este tip intern pentru fișierul general de medici, disponibil prin CLI/director/upload; pentru preluarea medicilor din bridge se folosește PHYS.
+
+### Upload și versiuni
+
+Pe lângă ZIP, `POST /api/siui-data/upload?type=SICK` acceptă `Content-Type: application/xml` sau multipart cu fișier `.xml`. Răspunde `202` cu importId; rezultatul se urmărește prin `imports/{id}`. Protecțiile sunt comune upload-ului, importului local, CLI-ului și WSM: lock PostgreSQL pe categorie, date de sursă monotone, SHA-256, verificare înainte de COPY, publicare atomică. Fișierul cu aceeași dată/mai vechi este `unchanged`, fără a reîncărca datele. Pentru PHYS datele CNAS/OPSNAJ se compară separat; o componentă mai veche este refuzată.
+
+`DELETE /api/siui-data/imports/{id}` cere exclusiv sesiune locală WiseMED cu `user_type=-1`. Un administrator obișnuit, JWT sau principal WSM nu este suficient. Versiunile active și importurile în curs nu se pot șterge. Istoricul șters nu afectează catalogul comun curent.
+
+Schema v8 păstrează exclusiv datele valabile la data importului (`asOf`). Nu există worker de reevaluare zilnică sau interogări istorice ale nomenclatoarelor. Un import nou înlocuiește atomic categoria, elimină datele și proiecțiile versiunii anterioare și curăță variantele comune orfane. Istoricul păstrează numai metadate, SHA-256 și numărători; celelalte categorii sunt păstrate. XML-urile expirate/viitoare sunt filtrate înainte de COPY, inclusiv elementele imbricate. Valabilitățile se consumă la citirea XML și nu se păstrează în coloane, atribute ori răspunsuri.
+
+Exploratorul Debug încarcă automat lista din `nomenclatures?type=ALL` și afișează câte o rută concretă pentru fiecare nomenclator importat, cu categoriile disponibile. Exemplu: `GET /api/siui-data/nomenclatures/HealthDepartment?type=SPT`. Butonul de actualizare reîncarcă lista; ruta generică rămâne disponibilă.
+
+În rutele cu tip de înregistrare variabil (`nomenclatures/{value}`, `records/{value}`, `physician-records/{value}`, `drug-records/{value}`), câmpul Tip nomenclator este un selector populat din datele importate; listele de medici și medicamente arată numai tipurile acceptate de ruta respectivă.
+
+
+### Explorator de nomenclatoare
+
+Pagina autentificată `/siui-data-explorer`, disponibilă în meniul principal sub „Versiuni nomenclatoare”, enumeră alfabetic nomenclatoarele importate. Filtrul de categorie permite reuniunea ALL sau o categorie individuală; grila afișează 50 de identități pe pagină, variantele lor și coloane dinamice, cu scroll în ambele direcții.
+
+Pentru `nomenclatures/{kind}`, `q` caută în toate valorile câmpurilor, inclusiv coduri, numere și înregistrări copil, fără diferențe de majuscule sau diacritice. Cuvintele separate prin spațiu sunt obligatorii (maximum 8); `q[]` combină alternative cu OR, iar `qAll[]` impune toate expresiile. Numele cheilor JSON nu sunt căutate. `name` rămâne un filtru exclusiv pentru denumire. Exemplu: `/api/siui-data/nomenclatures/HealthDepartment?type=SPT&q=infectioase%201307.49&limit=50&start=0`.
+
+Schema 9 adaugă un index GIN trigram peste valorile JSON, fără duplicarea documentelor în coloane suplimentare.

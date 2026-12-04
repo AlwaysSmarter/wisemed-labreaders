@@ -170,7 +170,7 @@ func TestMedicineGraphAndFilters(t *testing.T) {
 	}
 	// Failed medicine parsing leaves the previous entire generation available.
 	bad := strings.Replace(medicinesXML(), `maxPrice="10.0000"`, `maxPrice="NaN"`, 1)
-	awaitImport(t, s, upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "bad.xml", bad))), "failed")
+	awaitImport(t, s, upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "bad.xml", strings.Replace(bad, "<Catalogues", `<Catalogues issueDate="2026-10-02T00:00:00"`, 1)))), "failed")
 	if status, data := apiCall(t, s, "GET", prefix+"drugs/D1", "", nil); status != 200 {
 		t.Fatalf("lost old drugs %s", data)
 	}
@@ -245,7 +245,7 @@ func TestMedicineImportKeepsServingPreviousVersion(t *testing.T) {
 	if _, e = block.Exec(context.Background(), `SELECT * FROM siui_data_active WHERE catalogue_type='PHM' FOR UPDATE`); e != nil {
 		t.Fatal(e)
 	}
-	next := upload(t, s, "PHM", bytes.NewReader(zipXML(t, "phm.xml", strings.Replace(xml, "Paracetamol Știință", "Versiune nouă", 1))))
+	next := upload(t, s, "PHM", bytes.NewReader(zipXML(t, "phm.xml", strings.Replace(strings.Replace(xml, "Paracetamol Știință", "Versiune nouă", 1), "<Catalogues", `<Catalogues issueDate="2026-10-02T00:00:00"`, 1))))
 	_, replica := newTestModule(t, cfg)
 	for i := 0; i < 3; i++ {
 		status, data := apiCall(t, replica, "GET", prefix+"drugs/D1?type=PHM", "", nil)
@@ -272,15 +272,15 @@ func TestMedicineSchemaUpgradePreservesExistingServices(t *testing.T) {
 		t.Fatal(e)
 	}
 	// Recreate the shape of a version-1 database in this disposable test DB.
-	if _, e = db.Exec(context.Background(), `DROP TABLE siui_data_drug_terms; DROP TABLE siui_data_drugs; ALTER TABLE siui_data_imports DROP COLUMN drug_count,DROP COLUMN drug_projection_version; DELETE FROM siui_data_schema_version WHERE version>=2`); e != nil {
+	if _, e = db.Exec(context.Background(), `ALTER TABLE siui_data_records ADD COLUMN valid_from date,ADD COLUMN valid_to date,ADD COLUMN active boolean NOT NULL DEFAULT true; ALTER TABLE siui_data_common_records ADD COLUMN valid_from date,ADD COLUMN valid_to date; DROP TABLE siui_data_drug_terms; DROP TABLE siui_data_drugs; ALTER TABLE siui_data_imports DROP COLUMN drug_count,DROP COLUMN drug_projection_version; DELETE FROM siui_data_schema_version WHERE version>=2`); e != nil {
 		t.Fatal(e)
 	}
 	_, replica := newTestModule(t, cfg)
 	if status, data := apiCall(t, replica, "GET", prefix+"services/001", "", nil); status != 200 {
 		t.Fatalf("schema upgrade lost old service: %d %s", status, data)
 	}
-	if status, data := apiCall(t, replica, "GET", prefix+"drugs", "", nil); status != 503 || !bytes.Contains(data, []byte("reimport")) {
-		t.Fatalf("legacy projection not reported: %d %s", status, data)
+	if status, data := apiCall(t, replica, "GET", prefix+"drugs", "", nil); status != 200 {
+		t.Fatalf("current projection not rebuilt: %d %s", status, data)
 	}
 }
 

@@ -30,6 +30,10 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 		failure(w, 503, e.Error())
 		return
 	}
+	if route == "nomenclatures" || strings.HasPrefix(route, "nomenclatures/") {
+		m.unionHTTP(ctx, w, r, db, route)
+		return
+	}
 	if route == "versions" {
 		m.versionsHTTP(ctx, w, r, db)
 		return
@@ -78,9 +82,8 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 			return
 		}
 		if r.Method == "DELETE" {
-			_, admin := m.identity(r)
-			if !admin {
-				failure(w, 403, "administrator required")
+			if !m.superadminBrowser(r) {
+				failure(w, 403, "local WiseMED superadmin session required")
 				return
 			}
 			result, e := db.Exec(ctx, `DELETE FROM siui_data_imports i WHERE i.id=$1 AND status IN ('ready','failed','unchanged') AND NOT EXISTS(SELECT 1 FROM siui_data_active a WHERE a.import_id=i.id)`, id)
@@ -128,8 +131,8 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 	}
 	if physicianRoute {
 		for _, v := range types {
-			if strings.ToUpper(v) != "PHYS" {
-				failure(w, 400, "physician endpoints require type=PHYS")
+			if _, err := catalogueType(v); err != nil {
+				failure(w, 400, "invalid physician catalogue type")
 				return
 			}
 		}
@@ -280,7 +283,7 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 	meta["limit"] = limit
 	meta["start"] = start
 	if route == "catalogues" {
-		rows, e := tx.Query(ctx, `SELECT i.catalogue_type,r.kind,r.container,count(*),count(*) FILTER(WHERE r.active) FROM siui_data_records r JOIN siui_data_imports i ON i.id=r.import_id WHERE r.import_id=ANY($1::uuid[]) GROUP BY i.catalogue_type,r.kind,r.container ORDER BY i.catalogue_type,r.kind`, ids)
+		rows, e := tx.Query(ctx, `SELECT i.catalogue_type,r.kind,r.container,count(*),count(*) FROM siui_data_records r JOIN siui_data_imports i ON i.id=r.import_id WHERE r.import_id=ANY($1::uuid[]) GROUP BY i.catalogue_type,r.kind,r.container ORDER BY i.catalogue_type,r.kind`, ids)
 		if e != nil {
 			failure(w, 503, "cannot list nomenclatures")
 			return
@@ -324,6 +327,10 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 		return
 	}
 	args := []any{ids}
+	if len(f["includeInactive"]) > 0 {
+		failure(w, 400, "only current records are stored; includeInactive is not supported")
+		return
+	}
 	where := []string{"s.import_id=ANY($1::uuid[])"}
 	add := func(expr string, value any) {
 		args = append(args, value)
@@ -338,14 +345,6 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 		}
 		if len(f["source"]) > 0 {
 			add("s.source=ANY($%d::text[])", f["source"])
-		}
-		inactive, e := f.one("includeInactive")
-		if e != nil {
-			failure(w, 400, e.Error())
-			return
-		}
-		if inactive != "true" {
-			where = append(where, "s.active")
 		}
 	}
 	if len(f["code"]) > 0 {
@@ -371,8 +370,6 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 		if target != nil {
 			add("s.specialty_codes && $%d::text[]", target.Specialties)
 			targetArg := len(args)
-			add("COALESCE(s.attributes->>'validFrom','0001-01-01')::date<=$%d::date", target.Day)
-			add("(NULLIF(s.attributes->>'validTo','') IS NULL OR (s.attributes->>'validTo')::date>=$%d::date)", target.Day)
 			payload = fmt.Sprintf("jsonb_set(s.document,'{specialties}',COALESCE((SELECT jsonb_agg(sp) FROM jsonb_array_elements(s.document->'specialties') sp WHERE sp->>'code'=ANY($%d::text[])),'[]'::jsonb))", targetArg)
 		}
 		if len(f["specialty"]) > 0 {

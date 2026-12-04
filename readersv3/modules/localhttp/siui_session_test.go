@@ -2,6 +2,8 @@ package localhttp
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -41,5 +43,25 @@ func TestHistoryUsesEquipmentSetup(t *testing.T) {
 	m := &Module{rt: rt}
 	if m.loginOnlyUtility() {
 		t.Fatal("History must expose equipment setup for WSM credentials")
+	}
+}
+
+func TestSIUISuperadminRequiresLocalMinusOneSession(t *testing.T) {
+	rt := &wssSecretRuntime{services: map[string]interface{}{"analyzer-config": map[string]interface{}{"protocol": "siui-data"}}}
+	m := &Module{rt: rt, utilitySessionKey: bytes.Repeat([]byte{9}, 32)}
+	for _, userType := range []int{-1, 0, 1, -2} {
+		token, e := m.encodeSessionToken(session{ID: "id", Username: "test", UserType: userType, ExpiresAt: time.Now().Add(time.Minute)})
+		if e != nil {
+			t.Fatal(e)
+		}
+		r := httptest.NewRequest("DELETE", "/api/siui-data/imports/test", nil)
+		r.AddCookie(&http.Cookie{Name: m.sessionCookieName(), Value: token})
+		if got := m.SessionSuperadmin(r); got != (userType == -1) {
+			t.Fatalf("type %d: %v", userType, got)
+		}
+		r.Header.Set("Authorization", "Bearer irrelevant")
+		if m.SessionSuperadmin(r) {
+			t.Fatal("bearer request accepted as local superadmin")
+		}
 	}
 }

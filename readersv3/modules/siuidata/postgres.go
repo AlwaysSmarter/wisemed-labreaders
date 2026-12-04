@@ -95,7 +95,7 @@ func connectPostgres(ctx context.Context, c settings) (*pgxpool.Pool, error) {
 	for _, entry := range []struct {
 		typ string
 		key int32
-	}{{"CLIN", 1}, {"PARA", 2}, {"PHM", 3}, {"PHYS", 4}} {
+	}{{"CLIN", 1}, {"PARA", 2}, {"PHM", 3}, {"PHYS", 4}, {"SPT", 5}, {"SICK", 6}, {"MED", 7}} {
 		var locked bool
 		if e = conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(1936288117,$1)`, entry.key).Scan(&locked); e != nil {
 			break
@@ -123,7 +123,7 @@ func connectPostgres(ctx context.Context, c settings) (*pgxpool.Pool, error) {
 	return p, nil
 }
 
-const latestSchemaVersion = 5
+const latestSchemaVersion = 10
 
 func readSchemaVersion(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -152,6 +152,9 @@ func ensurePostgresSchema(ctx context.Context, p *pgxpool.Pool) error {
 		return e
 	}
 	defer tx.Rollback(context.Background())
+	if _, e = tx.Exec(ctx, `SET LOCAL statement_timeout=0; SET LOCAL work_mem='64MB'`); e != nil {
+		return e
+	}
 	if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(1936288117,0)`); e != nil {
 		return e
 	}
@@ -162,7 +165,7 @@ func ensurePostgresSchema(ctx context.Context, p *pgxpool.Pool) error {
 	}
 	// Completed migrations must not be replayed: older versions temporarily
 	// restrict catalogue_type and cannot validate newer imports such as PHYS.
-	for i, migration := range []string{schema, drugSchema, physicianSchema, clientSchema, cim10Schema} {
+	for i, migration := range []string{schema, drugSchema, physicianSchema, clientSchema, cim10Schema, unionSchema, unionQuerySchema} {
 		if i+1 <= version {
 			continue
 		}
@@ -170,9 +173,22 @@ func ensurePostgresSchema(ctx context.Context, p *pgxpool.Pool) error {
 			return fmt.Errorf("migrate SIUI schema to version %d: %w", i+1, e)
 		}
 	}
-	if version < 5 {
-		if e = backfillCim10(ctx, tx); e != nil {
-			return fmt.Errorf("migrate CIM10 hierarchy: %w", e)
+	if version < 8 {
+		if e = migrateCurrentSnapshots(ctx, tx); e != nil {
+			return fmt.Errorf("migrate current snapshots: %w", e)
+		}
+	}
+	if version < 9 {
+		if _, e = tx.Exec(ctx, explorerSearchSchema); e != nil {
+			return fmt.Errorf("migrate catalogue search: %w", e)
+		}
+	}
+	if version < 10 {
+		if _, e = tx.Exec(ctx, diagnosisSchema); e != nil {
+			return fmt.Errorf("migrate diagnosis mappings: %w", e)
+		}
+		if e = refreshDiagnosisNodes(ctx, tx); e != nil {
+			return e
 		}
 	}
 	return tx.Commit(ctx)
@@ -206,11 +222,11 @@ func buildServices(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error
 		query, message string
 		args           []any
 	}{
-		{`SELECT EXISTS(SELECT 1 FROM siui_data_records s WHERE s.import_id=$1 AND s.active AND s.kind=$2 AND COALESCE(s.attributes->>'serviceGroup','')<>'' AND NOT EXISTS(SELECT 1 FROM siui_data_records g WHERE g.import_id=s.import_id AND g.active AND g.kind=$3 AND g.code=s.attributes->>'serviceGroup'))`, "active service references missing group", []any{id, model.Service, model.Group}},
-		{`SELECT EXISTS(SELECT 1 FROM siui_data_records a JOIN siui_data_records g ON g.import_id=a.import_id AND g.active AND g.kind=$3 AND g.code=a.attributes->>'serviceGroup' WHERE a.import_id=$1 AND a.active AND a.kind=$2 AND NOT EXISTS(SELECT 1 FROM siui_data_records p WHERE p.import_id=a.import_id AND p.active AND p.kind='Speciality' AND p.code=a.attributes->>'specialty'))`, "active group association references missing specialty", []any{id, model.GroupAssociation, model.Group}},
-		{`SELECT EXISTS(SELECT 1 FROM siui_data_records a JOIN siui_data_records s ON s.import_id=a.import_id AND s.active AND s.kind=$3 AND s.code=a.attributes->>'service' WHERE a.import_id=$1 AND a.active AND a.kind=$2 AND NOT EXISTS(SELECT 1 FROM siui_data_records p WHERE p.import_id=a.import_id AND p.active AND p.kind='MedSrvPack' AND p.code=a.attributes->>'medSrvPack'))`, "active service association references missing package", []any{id, model.PackageAssociation, model.Service}},
-		{`SELECT EXISTS(SELECT 1 FROM siui_data_records WHERE import_id=$1 AND active AND kind=$2 GROUP BY attributes->>'service',attributes->>'medSrvPack' HAVING count(*)>1)`, "overlapping active package association", []any{id, model.PackageAssociation}},
-		{`SELECT EXISTS(SELECT 1 FROM siui_data_records WHERE import_id=$1 AND active AND kind=$2 GROUP BY attributes->>'serviceGroup',attributes->>'specialty' HAVING count(*)>1)`, "overlapping active specialty association", []any{id, model.GroupAssociation}},
+		{`SELECT EXISTS(SELECT 1 FROM siui_data_records s WHERE s.import_id=$1 AND s.kind=$2 AND COALESCE(s.attributes->>'serviceGroup','')<>'' AND NOT EXISTS(SELECT 1 FROM siui_data_records g WHERE g.import_id=s.import_id AND g.kind=$3 AND g.code=s.attributes->>'serviceGroup'))`, "active service references missing group", []any{id, model.Service, model.Group}},
+		{`SELECT EXISTS(SELECT 1 FROM siui_data_records a JOIN siui_data_records g ON g.import_id=a.import_id AND g.kind=$3 AND g.code=a.attributes->>'serviceGroup' WHERE a.import_id=$1 AND a.kind=$2 AND NOT EXISTS(SELECT 1 FROM siui_data_records p WHERE p.import_id=a.import_id AND p.kind='Speciality' AND p.code=a.attributes->>'specialty'))`, "active group association references missing specialty", []any{id, model.GroupAssociation, model.Group}},
+		{`SELECT EXISTS(SELECT 1 FROM siui_data_records a JOIN siui_data_records s ON s.import_id=a.import_id AND s.kind=$3 AND s.code=a.attributes->>'service' WHERE a.import_id=$1 AND a.kind=$2 AND NOT EXISTS(SELECT 1 FROM siui_data_records p WHERE p.import_id=a.import_id AND p.kind='MedSrvPack' AND p.code=a.attributes->>'medSrvPack'))`, "active service association references missing package", []any{id, model.PackageAssociation, model.Service}},
+		{`SELECT EXISTS(SELECT 1 FROM siui_data_records WHERE import_id=$1 AND kind=$2 GROUP BY attributes->>'service',attributes->>'medSrvPack' HAVING count(*)>1)`, "overlapping active package association", []any{id, model.PackageAssociation}},
+		{`SELECT EXISTS(SELECT 1 FROM siui_data_records WHERE import_id=$1 AND kind=$2 GROUP BY attributes->>'serviceGroup',attributes->>'specialty' HAVING count(*)>1)`, "overlapping active specialty association", []any{id, model.GroupAssociation}},
 	} {
 		var invalid bool
 		if e := tx.QueryRow(ctx, check.query, check.args...).Scan(&invalid); e != nil {
@@ -223,16 +239,16 @@ func buildServices(ctx context.Context, tx pgx.Tx, id, typ string) (int64, error
 	result, e := tx.Exec(ctx, `
 WITH specialties AS (
  SELECT a.attributes->>'serviceGroup' AS group_code,
- jsonb_agg(p.attributes || jsonb_build_object('association',a.attributes,'associationValidFrom',a.attributes->>'validFrom','associationValidTo',a.attributes->>'validTo') || (SELECT jsonb_object_agg('association.'||key,value) FROM jsonb_each(a.attributes)) ORDER BY p.code) AS details,
+ jsonb_agg(p.attributes || jsonb_build_object('association',a.attributes) || (SELECT jsonb_object_agg('association.'||key,value) FROM jsonb_each(a.attributes)) ORDER BY p.code) AS details,
  array_agg(p.code ORDER BY p.code) AS codes, string_agg(p.name_normalized,' ') AS names
- FROM siui_data_records a JOIN siui_data_records p ON p.import_id=a.import_id AND p.active AND p.kind='Speciality' AND p.code=a.attributes->>'specialty'
- WHERE a.import_id=$1 AND a.active AND a.kind=$4 GROUP BY a.attributes->>'serviceGroup'
+ FROM siui_data_records a JOIN siui_data_records p ON p.import_id=a.import_id AND p.kind='Speciality' AND p.code=a.attributes->>'specialty'
+ WHERE a.import_id=$1 AND a.kind=$4 GROUP BY a.attributes->>'serviceGroup'
 ), packages AS (
  SELECT a.attributes->>'service' AS service_code,
  jsonb_agg(jsonb_build_object('attributes',a.attributes,'package',p.attributes) ORDER BY p.code) AS details,
  array_agg(p.code ORDER BY p.code) AS codes
- FROM siui_data_records a JOIN siui_data_records p ON p.import_id=a.import_id AND p.active AND p.kind='MedSrvPack' AND p.code=a.attributes->>'medSrvPack'
- WHERE a.import_id=$1 AND a.active AND a.kind=$5 GROUP BY a.attributes->>'service'
+ FROM siui_data_records a JOIN siui_data_records p ON p.import_id=a.import_id AND p.kind='MedSrvPack' AND p.code=a.attributes->>'medSrvPack'
+ WHERE a.import_id=$1 AND a.kind=$5 GROUP BY a.attributes->>'service'
 )
 INSERT INTO siui_data_services(import_id,code,name,search_text,attributes,document,specialty_codes,specialty_names,package_codes)
 SELECT s.import_id,s.code,s.attributes->>'name',
@@ -247,15 +263,15 @@ SELECT s.import_id,s.code,s.attributes->>'name',
  'highLevel',s.attributes->>'highLevel','recByPC',s.attributes->>'recByPC','formula',s.attributes->>'formula','inClinic',s.attributes->>'inClinic'))),
  COALESCE(sp.codes,ARRAY[]::text[]),COALESCE(sp.names,''),COALESCE(pk.codes,ARRAY[]::text[])
 FROM siui_data_records s
-LEFT JOIN siui_data_records g ON g.import_id=s.import_id AND g.active AND g.kind=$3 AND g.code=s.attributes->>'serviceGroup'
+LEFT JOIN siui_data_records g ON g.import_id=s.import_id AND g.kind=$3 AND g.code=s.attributes->>'serviceGroup'
 LEFT JOIN specialties sp ON sp.group_code=s.attributes->>'serviceGroup'
 LEFT JOIN packages pk ON pk.service_code=s.code
-WHERE s.import_id=$1 AND s.active AND s.kind=$2`, id, model.Service, model.Group, model.GroupAssociation, model.PackageAssociation, typ)
+WHERE s.import_id=$1 AND s.kind=$2`, id, model.Service, model.Group, model.GroupAssociation, model.PackageAssociation, typ)
 	if e != nil {
 		return 0, e
 	}
 	if result.RowsAffected() == 0 {
-		return 0, errors.New("catalogue contains no active services of the requested type")
+		return 0, nil
 	}
 	return result.RowsAffected(), nil
 }

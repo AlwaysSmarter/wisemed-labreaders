@@ -8,10 +8,10 @@ function explorer(){
   setAttribute(name,value){this[name]=value}
   remove(){this.parent.children=this.parent.children.filter(e=>e!==this)}
  }
- const elements=new Map();for(const id of ['endpoint','path-label','path-value','query','body','json-label','file-label','file','method','request-url','run','copy','add','status','response'])elements.set(id,new Element());
+ const elements=new Map();for(const id of ['endpoint','path-label','path-value','path-kind','path-caption','query','body','json-label','file-label','file','method','request-url','run','copy','add','status','response','catalogue-status','reload-catalogues'])elements.set(id,new Element());
  const calls=[];
  const document={getElementById:id=>elements.get(id),documentElement:new Element(),createElement:tag=>Object.assign(new Element(),{tag})};
- const context=vm.createContext({document,URL,URLSearchParams,location:{origin:'https://localhost:19114',search:''},navigator:{clipboard:{writeText:async()=>{}}},performance:{now:()=>1},fetch:async(url,options)=>{calls.push({url,options});return {status:200,statusText:'OK',text:async()=>'{"success":true,"totalCount":1,"rows":[{"code":"001"}]}'}}});context.window=context;context.parent=context;
+ const context=vm.createContext({document,URL,URLSearchParams,location:{origin:'https://localhost:19114',search:''},navigator:{clipboard:{writeText:async()=>{}}},performance:{now:()=>1},fetch:async(url,options)=>{if(url==='/api/siui-data/nomenclatures?type=ALL&limit=1000')return {status:200,text:async()=>JSON.stringify({success:true,rows:[{kind:'HealthDepartment',types:['SPT']},{kind:'Country',types:['CLIN','PARA']}]})};calls.push({url,options});return {status:200,statusText:'OK',text:async()=>'{"success":true,"totalCount":1,"rows":[{"code":"001"}]}'}}});context.window=context;context.parent=context;
  const html=fs.readFileSync(__dirname+'/debug.html','utf8');vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
  return {context,elements,calls,run:code=>vm.runInContext(code,context)}
 }
@@ -54,7 +54,7 @@ test('Physician explorer exposes physician filters and source provenance',()=>{
  assert.ok(!fields.includes('after'));assert.ok(e.run("parameterDescription('stencil')").includes('Parafa'));
  assert.ok(new URL(e.elements.get('request-url').textContent).pathname.endsWith('/simple-physicians'));
  e.run(`$('endpoint').value=String(endpoints.findIndex(e=>e[1]==='physicians/{value}'));choose()`);
- assert.deepEqual(Array.from(e.run('endpointParameters()')),['source']);
+ assert.deepEqual(Array.from(e.run('endpointParameters()')),['type','source']);
 });
 
 test('Targeted explorer exposes date and narrowing filters without tenant controls',()=>{
@@ -105,4 +105,24 @@ test('CIM10 explorer exposes tree navigation, required fragments and separate fl
   const url=new URL(e.elements.get('request-url').textContent);
   assert.equal(url.pathname,'/api/siui-data/'+route);assert.deepEqual(url.searchParams.getAll('nameAll[]'),['tulburare','somatoforma']);assert.equal(url.searchParams.get('isDagger'),'true');
  }
+});
+
+ test('Imported nomenclatures expose concrete routes and category defaults',async()=>{
+ const e=explorer();await e.run('loadImportedCatalogues()');
+ e.run("$('endpoint').value=String(endpoints.findIndex(e=>e[1]==='nomenclatures/HealthDepartment'));choose()");
+ const url=new URL(e.elements.get('request-url').textContent);
+ assert.equal(url.pathname,'/api/siui-data/nomenclatures/HealthDepartment');assert.equal(url.searchParams.get('type'),'SPT');assert.equal(url.searchParams.get('expand'),'true');assert.equal(e.elements.get('path-label').hidden,true);
+ assert.equal(e.run("endpoints.filter(e=>e[1]==='nomenclatures/HealthDepartment').length"),1);
+ e.run("$('endpoint').value=String(endpoints.findIndex(e=>e[1]==='nomenclatures/Country'));choose()");assert.equal(new URL(e.elements.get('request-url').textContent).searchParams.get('type'),'ALL');
+ });
+
+test('Generic catalogue path uses imported choices instead of manual typing',async()=>{
+ const e=explorer();await e.run('loadImportedCatalogues()');
+ e.run("$('endpoint').value=String(endpoints.findIndex(e=>e[1]==='nomenclatures/{value}'));choose();$('path-kind').value='HealthDepartment';$('path-kind').onchange()");
+ assert.equal(e.elements.get('path-value').hidden,true);assert.equal(e.elements.get('path-kind').hidden,false);
+ assert.equal(e.elements.get('path-kind').children.length,2);
+ assert.equal(new URL(e.elements.get('request-url').textContent).pathname,'/api/siui-data/nomenclatures/HealthDepartment');
+ e.run("$('endpoint').value=String(endpoints.findIndex(e=>e[1]==='records/{value}'));choose();$('path-kind').value='Country';preview()");
+ assert.equal(new URL(e.elements.get('request-url').textContent).pathname,'/api/siui-data/records/Country');
+ e.run("$('endpoint').value=String(endpoints.findIndex(e=>e[1]==='imports/{value}'));choose()");assert.equal(e.elements.get('path-value').hidden,false);assert.equal(e.elements.get('path-kind').hidden,true);
 });

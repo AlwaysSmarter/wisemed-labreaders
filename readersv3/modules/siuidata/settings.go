@@ -7,11 +7,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"wisemed-labreaders/readersv3/core/config"
 )
 
 type settings struct {
+	AIAPIKey         string            `json:"ai_api_key"`
+	AIModel          string            `json:"ai_model"`
 	ClientJWTSecrets map[string]string `json:"client_jwt_secrets"`
 	JWTSecretEnv     string            `json:"jwt_secret_env"`
 	PGHost           string            `json:"postgres_host"`
@@ -31,9 +34,12 @@ type settings struct {
 }
 
 func defaultSettings() settings {
-	return settings{JWTSecretEnv: "WISEMED_SIUI_DATA_JWT_SECRET", PGHost: "127.0.0.1", PGPort: 5432, PGSSLMode: "prefer", PGMaxConns: 20, UploadDir: "./catalogue-uploads", MaxUploadMiB: 4096, MaxXMLMiB: 16384, ImportMinutes: 120, LocalPollSeconds: 30}
+	return settings{AIModel: "gpt-5-mini", JWTSecretEnv: "WISEMED_SIUI_DATA_JWT_SECRET", PGHost: "127.0.0.1", PGPort: 5432, PGSSLMode: "prefer", PGMaxConns: 20, UploadDir: "./catalogue-uploads", MaxUploadMiB: 4096, MaxXMLMiB: 16384, ImportMinutes: 120, LocalPollSeconds: 30}
 }
 func (c settings) validate() error {
+	if len(c.AIAPIKey) > 4096 || len(c.AIModel) > 128 || strings.ContainsAny(c.AIModel, "\r\n") {
+		return errors.New("invalid AI configuration")
+	}
 	if e := validateClientKeys(c.ClientJWTSecrets); e != nil {
 		return e
 	}
@@ -67,9 +73,11 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 	m.cfgMu.RUnlock()
 	if r.Method == "GET" {
 		configured := c.PGPassword != ""
+		aiConfigured := diagnosisAPIKey(c) != ""
+		c.AIAPIKey = ""
 		c.PGPassword = ""
 		c.ClientJWTSecrets = nil
-		output(w, 200, map[string]any{"settings": c, "postgres_password_configured": configured})
+		output(w, 200, map[string]any{"settings": c, "postgres_password_configured": configured, "ai_api_key_configured": aiConfigured})
 		return
 	}
 	if r.Method != "PUT" {
@@ -79,6 +87,8 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 	// Blank/omitted password preserves the existing secret. It is never echoed.
 	oldKeys := c.ClientJWTSecrets
 	c.ClientJWTSecrets = nil
+	oldAIKey := c.AIAPIKey
+	c.AIAPIKey = ""
 	oldPassword := c.PGPassword
 	c.PGPassword = ""
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
@@ -92,6 +102,12 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.ClientJWTSecrets = oldKeys
+	if c.AIAPIKey == "" {
+		c.AIAPIKey = oldAIKey
+	}
+	if c.AIModel == "" {
+		c.AIModel = "gpt-5-mini"
+	}
 	if c.PGPassword == "" {
 		c.PGPassword = oldPassword
 	}

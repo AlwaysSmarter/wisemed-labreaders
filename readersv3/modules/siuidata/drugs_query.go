@@ -69,7 +69,12 @@ func (m *Module) drugsHTTP(ctx context.Context, w http.ResponseWriter, r *http.R
 		args = append(args, value)
 		*dest = append(*dest, fmt.Sprintf(expr, len(args)))
 	}
-	known := map[string]bool{"type": true, "partnerCategory": true, "limit": true, "start": true}
+	if e := diagnosisMedicineClause(f, &args, &where); e != nil {
+		failure(w, 400, e.Error())
+		return
+	}
+	meta["diagnosisContext"] = map[string]any{"icd10Code": f["icd10Code"], "cim10Code": f["cim10Code"], "mappingStatus": f["mappingStatus"], "basis": "explicit CNAS substance/protocol links; not a prescribing recommendation"}
+	known := map[string]bool{"icd10Code": true, "cim10Code": true, "mappingStatus": true, "minConfidence": true, "relation": true, "type": true, "partnerCategory": true, "limit": true, "start": true}
 	textFilter := func(dest *[]string, column, name string) {
 		known[name], known[name+"All"] = true, true
 		f.textClauses(&args, dest, column, name)
@@ -179,12 +184,12 @@ func (m *Module) drugsHTTP(ctx context.Context, w http.ResponseWriter, r *http.R
 	known["diagnosisNameAll"] = true
 	if len(f["diagnosisCode"])+len(f["diagnosisName"])+len(f["diagnosisNameAll"]) > 0 {
 		// ActSubstICD10 diagnoses are separate from compensation disease categories.
-		diag := []string{"r.import_id=d.import_id", "r.active", "r.kind='ActSubstICD10'", "siui_data_drug_fold(r.attributes->>'activeSubstance')=d.active_substance"}
+		diag := []string{"r.import_id=d.import_id", "r.kind='ActSubstICD10'", "siui_data_drug_fold(r.attributes->>'activeSubstance')=d.active_substance"}
 		if len(f["diagnosisCode"]) > 0 {
 			add(&diag, "r.attributes->>'icd10'=ANY($%d::text[])", f["diagnosisCode"])
 		}
 		textFilter(&diag, "ic.name_normalized", "diagnosisName")
-		where = append(where, "EXISTS(SELECT 1 FROM siui_data_records r LEFT JOIN siui_data_records ic ON ic.import_id=r.import_id AND ic.active AND ic.kind='ICD10' AND ic.code=r.attributes->>'icd10' WHERE "+strings.Join(diag, " AND ")+")")
+		where = append(where, "EXISTS(SELECT 1 FROM siui_data_records r LEFT JOIN siui_data_records ic ON ic.import_id=r.import_id AND ic.kind='ICD10' AND ic.code=r.attributes->>'icd10' WHERE "+strings.Join(diag, " AND ")+")")
 	}
 	attrCount := 0
 	for name, values := range f {
@@ -214,6 +219,12 @@ func (m *Module) drugsHTTP(ctx context.Context, w http.ResponseWriter, r *http.R
 		}
 	}
 	flat := route == "drug-compensations" || route == "drug-relations"
+	if flat || route == "simple-drugs" {
+		if e := diagnosisFlatMedicineClause(f, &args, &where, route == "simple-drugs"); e != nil {
+			failure(w, 400, e.Error())
+			return
+		}
+	}
 	from := "siui_data_drugs d"
 	payload := "d.document"
 	order := "d.code,d.import_id"

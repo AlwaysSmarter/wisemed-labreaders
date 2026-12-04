@@ -113,7 +113,7 @@ func TestLocalDirectoryVersions(t *testing.T) {
 		} `json:"rows"`
 	}
 	json.Unmarshal(data, &versions)
-	if len(versions.Items) == 0 || versions.Items[0].Type != "CLIN" || versions.Items[0].State != "success" || versions.Items[0].Statistics["ClinicService"].Total != 3 || versions.Items[0].Statistics["ClinicService"].Active != 1 {
+	if len(versions.Items) == 0 || versions.Items[0].Type != "CLIN" || versions.Items[0].State != "success" || versions.Items[0].Statistics["ClinicService"].Total != 1 || versions.Items[0].Statistics["ClinicService"].Active != 1 {
 		t.Fatalf("statistics %s", data)
 	}
 	status, data = apiCall(t, server, "GET", prefix+"versions?partnerCategory=PHM", "", nil)

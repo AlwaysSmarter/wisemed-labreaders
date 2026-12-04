@@ -105,7 +105,7 @@ func TestStreamingParser(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		if v[1] == "ClinicService" && v[9] == true {
+		if v[1] == "ClinicService" {
 			activeCount++
 		}
 	}

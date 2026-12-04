@@ -122,8 +122,8 @@ func (m *Module) bridgeHTTP(w http.ResponseWriter, r *http.Request, route string
 		return
 	}
 	typ, e := catalogueType(in.Category)
-	if e != nil {
-		failure(w, 400, "import is currently supported for CLIN, PARA, PHM and PHYS")
+	if e != nil || typ == "MED" {
+		failure(w, 400, "import is supported for CLIN, PARA, SPT, SICK, PHM and PHYS")
 		return
 	}
 	peers, e := bridgePeers(r.Context(), client)

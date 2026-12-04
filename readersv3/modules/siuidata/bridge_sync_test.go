@@ -87,6 +87,7 @@ func TestWSMDownloadAndNewerOnlyActivation(t *testing.T) {
 	m.rt.(*testRuntime).bridge = bridge
 	syncJob := func() string {
 		t.Helper()
+		m.workWG.Wait() // Wait for post-publication cleanup and category lock release.
 		status, data := apiCall(t, server, "POST", prefix+"bridge/sync", "application/json", strings.NewReader(`{"partnerCategory":"CLIN"}`))
 		if status != 202 {
 			t.Fatalf("sync %d %s", status, data)
@@ -158,6 +159,7 @@ func TestWSMHistoricalStartUsesReturnedCatalogueDate(t *testing.T) {
 	m.rt.(*testRuntime).bridge = bridge
 	syncJob := func() string {
 		t.Helper()
+		m.workWG.Wait() // Wait for post-publication cleanup and category lock release.
 		status, data := apiCall(t, server, "POST", prefix+"bridge/sync", "application/json", strings.NewReader(`{"partnerCategory":"PARA"}`))
 		if status != 202 {
 			t.Fatalf("sync %d %s", status, data)

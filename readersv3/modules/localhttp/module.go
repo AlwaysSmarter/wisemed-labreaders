@@ -565,6 +565,18 @@ func (m *Module) SessionIdentity(r *http.Request) (string, bool, bool) {
 	return s.Username, ok && s.UserType <= 0, ok
 }
 
+// SessionSuperadmin is intentionally limited to a real local WiseMED session.
+func (m *Module) SessionSuperadmin(r *http.Request) bool {
+	if r.Header.Get("Authorization") != "" {
+		return false
+	}
+	if _, ok := apibridge.PrincipalFrom(r.Context()); ok {
+		return false
+	}
+	s, ok := m.currentSession(r)
+	return ok && s.UserType == -1
+}
+
 func (m *Module) requireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, ok := m.currentSession(r)
