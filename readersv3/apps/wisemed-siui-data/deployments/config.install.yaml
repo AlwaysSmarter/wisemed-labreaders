@@ -61,6 +61,10 @@ modules:
     reconnect_delay_ms: 30000
   siui-data:
     jwt_secret_env: WISEMED_SIUI_DATA_JWT_SECRET
+    # Optional persistent secret file; takes precedence over the environment variable.
+    jwt_secret_file: ""
+    # Immediate nginx peer IPs/CIDRs allowed to send X-Forwarded-Proto.
+    trusted_proxies: []
     # Tenant keys are managed in the internal Clients page; never distribute the global key.
     client_jwt_secrets: {}
     postgres_host: 127.0.0.1

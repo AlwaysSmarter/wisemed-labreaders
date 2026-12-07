@@ -58,7 +58,7 @@ func migrateCurrentSnapshots(ctx context.Context, tx pgx.Tx) error {
    END LOOP; RETURN out;
  END IF; RETURN j;
  END $$;
- UPDATE siui_data_records SET attributes=attributes-'validFrom'-'validTo',payload=(payload-'attributes'-'children')||jsonb_build_object('attributes',attributes-'validFrom'-'validTo')||CASE WHEN payload ? 'children' THEN jsonb_build_object('children',pg_temp.current_xml(payload->'children',$1::date)) ELSE '{}'::jsonb END;
+ UPDATE siui_data_records SET attributes=CASE WHEN kind='PhysicianSpeciality' THEN attributes ELSE attributes-'validFrom'-'validTo' END,payload=(payload-'attributes'-'children')||jsonb_build_object('attributes',CASE WHEN kind='PhysicianSpeciality' THEN attributes ELSE attributes-'validFrom'-'validTo' END)||CASE WHEN payload ? 'children' THEN jsonb_build_object('children',pg_temp.current_xml(payload->'children',$1::date)) ELSE '{}'::jsonb END;
  ALTER TABLE siui_data_records DROP COLUMN valid_from, DROP COLUMN valid_to, DROP COLUMN active;
  ALTER TABLE siui_data_common_records DROP COLUMN valid_from, DROP COLUMN valid_to;
  TRUNCATE siui_data_memberships,siui_data_common_records,siui_data_entities,siui_data_drug_terms,siui_data_drugs,siui_data_physician_relations,siui_data_physicians,siui_data_services,siui_data_cim10;

@@ -225,6 +225,17 @@ func importFreshness(ctx context.Context, tx pgx.Tx, id, typ string, members []x
 			}
 		}
 		if !newer {
+			// Permit an equal-date replay once when an older importer discarded
+			// contract validity. Older source dates are still rejected above.
+			var missingValidity bool
+			if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM siui_data_records r JOIN siui_data_active a ON a.import_id=r.import_id WHERE a.catalogue_type='PHYS' AND r.kind='PhysicianSpeciality' AND NOT (r.attributes ? 'validFrom'))`).Scan(&missingValidity); e != nil {
+				return false, e
+			}
+			if missingValidity {
+				return false, nil
+			}
+		}
+		if !newer {
 			_, e := tx.Exec(ctx, `UPDATE siui_data_imports SET status='unchanged',finished_at=now() WHERE id=$1`, id)
 			return true, e
 		}

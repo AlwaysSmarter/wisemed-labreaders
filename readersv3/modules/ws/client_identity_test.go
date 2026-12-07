@@ -16,13 +16,14 @@ type applicationRuntime struct {
 	secretRuntime
 	application string
 	code        string
+	label       string
 }
 
 func (r applicationRuntime) ReaderID() string { return r.application }
 
 func (r applicationRuntime) Service(name string) (interface{}, bool) {
 	if name == "reader-config" {
-		return map[string]interface{}{"id": r.application, "analyzer_code": r.code}, true
+		return map[string]interface{}{"id": r.application, "analyzer_code": r.code, "label": r.label}, true
 	}
 	return r.secretRuntime.Service(name)
 }
@@ -60,7 +61,7 @@ func TestAllApplicationTemplatesKeepTypeSeparateFromClient(t *testing.T) {
 			base := m.rt.(secretRuntime)
 			m.settings["client_id"] = "obsolete-wss-override"
 			for _, client := range []string{cfg.Reader.Code, "", "station-adi", "station-ana"} {
-				m.rt = applicationRuntime{base, cfg.Reader.ID, client}
+				m.rt = applicationRuntime{base, cfg.Reader.ID, client, ""}
 				expected := client
 				if expected == "" {
 					expected = cfg.Reader.ID
@@ -95,7 +96,7 @@ func TestAllApplicationTemplatesKeepTypeSeparateFromClient(t *testing.T) {
 
 func TestClientIdentityComesOnlyFromAnalyzerCode(t *testing.T) {
 	m := secretModule(t)
-	m.rt = applicationRuntime{m.rt.(secretRuntime), "siui-bridge", "siui-bridge-local"}
+	m.rt = applicationRuntime{m.rt.(secretRuntime), "siui-bridge", "siui-bridge-local", ""}
 	m.settings["client_id"] = "old-override"
 	if m.clientID() != "siui-bridge-local" || m.Settings()["client_id"] != "siui-bridge-local" {
 		t.Fatal("legacy WSS override used")
@@ -109,9 +110,22 @@ func TestClientIdentityComesOnlyFromAnalyzerCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, code := range []string{"two words", strings.Repeat("a", 129)} {
-		m.rt = applicationRuntime{m.rt.(applicationRuntime).secretRuntime, "siui-bridge", code}
+		m.rt = applicationRuntime{m.rt.(applicationRuntime).secretRuntime, "siui-bridge", code, ""}
 		if _, err := m.accessToken(context.Background(), m.settingsSnapshot(), secretEquipmentAPI{strings.Repeat("s", 40)}, "30"); err == nil {
 			t.Fatal("invalid analyzer identity accepted")
+		}
+	}
+}
+
+func TestDisplayNameFallback(t *testing.T) {
+	for _, tc := range []struct{ label, code, want string }{
+		{" Dr. Preda Gabriel ", "B69134", "Dr. Preda Gabriel"},
+		{"   ", "B69134", "B69134"},
+		{"", "", "siui-bridge"},
+	} {
+		m := &Module{rt: applicationRuntime{application: "siui-bridge", code: tc.code, label: tc.label}}
+		if got := m.displayName(); got != tc.want {
+			t.Fatalf("got %q, want %q", got, tc.want)
 		}
 	}
 }

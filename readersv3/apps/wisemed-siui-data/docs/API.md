@@ -88,7 +88,7 @@ Filtre servicii complete și simplificate:
 - `isExam`, `opRoom`, `isConnectedService`, `highLevel`, `recByPC`, `formula`, `inClinic`: true/false, inclusiv array-uri. Sunt recunoscute și valorile XML 1/0.
 - `attr.{nume}`: egalitate pe atributele originale; numele și valorile sunt parametrizate SQL.
 
-`records/{kind}` acceptă `type`, `code`, `name`, `nameAll`, `q`, `qAll`, `attr.*`, flag-uri și paginare. `includeInactive` nu este acceptat. Sunt disponibile numai înregistrările valabile la import, fără câmpuri de valabilitate. `catalogues` acceptă `type`, `kind` și paginare. `categories` acceptă `code` / `partnerCategory`, `name`, `group`, `supported` și paginare.
+`records/{kind}` acceptă `type`, `code`, `name`, `nameAll`, `q`, `qAll`, `attr.*`, flag-uri și paginare. `includeInactive` nu este acceptat. Sunt disponibile numai înregistrările valabile la import, fără câmpuri de valabilitate, cu excepția `PhysicianSpeciality`. `catalogues` acceptă `type`, `kind` și paginare. `categories` acceptă `code` / `partnerCategory`, `name`, `group`, `supported` și paginare.
 
 Parametrii de control (`limit`, `start`, `after`), identificatorii din cale și selectoarele unei operații de scriere cer o singură valoare. Array-urile nu lansează importuri sau ștergeri în masă.
 
@@ -194,7 +194,7 @@ Importul CLIN/PARA construiește și medicamentele prezente în sursă. PHM este
 
 Schema PostgreSQL se migrează la versiunea 2, fără ștergerea importurilor. Versiunile existente păstrează serviciile accesibile; **trebuie reimportate o dată** pentru proiecția de medicamente. `drugProjectionReady=false` indică această situație, iar endpointurile de medicamente răspund 503 cu instrucțiunea de reimport. Nu se interpretează lipsa proiecției ca un catalog gol. Pentru prima reconstrucție folosiți upload manual; watcherul/WSM continuă să evite reimportarea automată a aceleiași date.
 
-La import sunt preasamblate medicamentele active și relațiile active la `asOf`, în aceeași tranzacție cu serviciile și activarea versiunii. Datele expirate și viitoare sunt excluse înainte de scriere. Câmpurile validFrom/validTo nu sunt stocate în nomenclatoare. Medicamentele sau definițiile active duplicate, referințele fundamentale lipsă și ciclurile ATC resping importul; versiunea anterioară rămâne accesibilă. Lipsa unei definiții opționale pe o relație păstrează codul original în atribute și îl marchează în `unresolvedReferences`.
+La import sunt preasamblate medicamentele active și relațiile active la `asOf`, în aceeași tranzacție cu serviciile și activarea versiunii. Datele expirate și viitoare sunt excluse înainte de scriere. Câmpurile validFrom/validTo nu sunt stocate în nomenclatoarele de medicamente. Medicamentele sau definițiile active duplicate, referințele fundamentale lipsă și ciclurile ATC resping importul; versiunea anterioară rămâne accesibilă. Lipsa unei definiții opționale pe o relație păstrează codul original în atribute și îl marchează în `unresolvedReferences`.
 
 Relații verificate pe XSD și arhivele CNAS furnizate:
 
@@ -277,7 +277,7 @@ Fișierele au dicționare proprii `Speciality`, `InsuranceHouse`, `InsuranceHous
 | `HEAD physicians/{stencil}?source=CNAS` | Verificare existență fără body |
 | `GET simple-physicians` | Rânduri plate per medic × asociere activă specialitate–contract |
 | `GET physician-catalogues` | Nomenclatoarele și statisticile din export |
-| `GET physician-records/{kind}` | Înregistrări curente, inclusiv `source`, fără câmpuri de valabilitate |
+| `GET physician-records/{kind}` | Înregistrări curente, inclusiv `source`, fără câmpuri de valabilitate, cu excepția `PhysicianSpeciality` |
 
 Tipul implicit pentru aceste endpointuri este PHYS. Listele folosesc `success`, `totalCount`, `rows`, `limit`, `start`, `nextStart`; nu acceptă `after` la căutarea medicilor. `physicians` numără medicii pe sursă; `simple-physicians` numără asocierile filtrate. Fără asocieri active, medicul rămâne în lista simplificată cu câmpuri ale relației `null`. Datele active se determină din perioadele XML la data importului; înregistrările istorice și viitoare nu se stochează. Înregistrările `PhysicianSpeciality` fără un medic activ corespunzător rămân în datele brute și în statistici; nu se inventează medici pentru acestea.
 
@@ -522,7 +522,7 @@ Răspuns: `success`, `totalCount` (identități distincte), `rows`, `limit`, `st
 
 Exemplul este ilustrativ. Codurile și ID-urile reale se citesc din răspuns. `id` identifică o entitate în baza curentă; pentru integrare și transfer între baze folosiți `kind` + `code` + `source`. Identitățile care dispar din toate categoriile sunt eliminate. Rândurile fără cod au identitate determinată din atributele relației, excluzând valabilitatea. Variantele identice se deduplică prin SHA-256 al reprezentării JSONB canonice, inclusiv copiii XML. Multiplicitatea originală este păstrată în `occurrences` din tabelul de apartenență.
 
-Filtre: `code`, `source`, `name`, `nameAll`, `q`, `qAll`, `attr.<atribut>`, `expand=true|false`, `limit` (1–1000), `start`. Filtrele de text ignoră diacriticele și cazul; array-urile au OR, sufixul All are AND. `atDate` și `includeInactive` nu sunt acceptate: sunt disponibile numai datele valabile la import, fără câmpuri de valabilitate.
+Filtre: `code`, `source`, `name`, `nameAll`, `q`, `qAll`, `attr.<atribut>`, `expand=true|false`, `limit` (1–1000), `start`. Filtrele de text ignoră diacriticele și cazul; array-urile au OR, sufixul All are AND. `atDate` și `includeInactive` nu sunt acceptate: sunt disponibile numai datele valabile la import, fără câmpuri de valabilitate, cu excepția `PhysicianSpeciality`.
 
 `expand=true` adaugă `references` fiecărei variante: atributul, tipul țintă, codul și înregistrările țintă active. Rezolvarea se face numai într-o categorie comună variantei și țintei. Referințele absente sunt vizibile cu `records: []`; nu sunt inventate. Expansiunea este pe un singur nivel și se execută după paginarea identităților.
 
@@ -544,7 +544,7 @@ Pe lângă ZIP, `POST /api/siui-data/upload?type=SICK` acceptă `Content-Type: a
 
 `DELETE /api/siui-data/imports/{id}` cere exclusiv sesiune locală WiseMED cu `user_type=-1`. Un administrator obișnuit, JWT sau principal WSM nu este suficient. Versiunile active și importurile în curs nu se pot șterge. Istoricul șters nu afectează catalogul comun curent.
 
-Schema v8 păstrează exclusiv datele valabile la data importului (`asOf`). Nu există worker de reevaluare zilnică sau interogări istorice ale nomenclatoarelor. Un import nou înlocuiește atomic categoria, elimină datele și proiecțiile versiunii anterioare și curăță variantele comune orfane. Istoricul păstrează numai metadate, SHA-256 și numărători; celelalte categorii sunt păstrate. XML-urile expirate/viitoare sunt filtrate înainte de COPY, inclusiv elementele imbricate. Valabilitățile se consumă la citirea XML și nu se păstrează în coloane, atribute ori răspunsuri.
+Schema v8 păstrează exclusiv datele valabile la data importului (`asOf`). Nu există worker de reevaluare zilnică sau interogări istorice ale nomenclatoarelor. Un import nou înlocuiește atomic categoria, elimină datele și proiecțiile versiunii anterioare și curăță variantele comune orfane. Istoricul păstrează numai metadate, SHA-256 și numărători; celelalte categorii sunt păstrate. XML-urile expirate/viitoare sunt filtrate înainte de COPY, inclusiv elementele imbricate. Valabilitățile se consumă la citirea XML. Excepție: `PhysicianSpeciality` păstrează datele efective `validFrom`/`validTo` ale contractelor active în atribute și răspunsuri; nu se păstrează contractele expirate/viitoare sau istoric.
 
 Exploratorul Debug încarcă automat lista din `nomenclatures?type=ALL` și afișează câte o rută concretă pentru fiecare nomenclator importat, cu categoriile disponibile. Exemplu: `GET /api/siui-data/nomenclatures/HealthDepartment?type=SPT`. Butonul de actualizare reîncarcă lista; ruta generică rămâne disponibilă.
 
@@ -566,3 +566,40 @@ Modulul `/siui-data-diagnoses` permite propuneri locale/AI, scoruri, revizuire u
 Rutele de căutare a medicamentelor acceptă `icd10Code`, `cim10Code`, `mappingStatus`, `minConfidence`, `relation`. Rezultatele explicite sunt primele; medicamentele fără nicio asociere de diagnostic rămân eligibile dacă respectă celelalte filtre și sunt la final. Paginarea se aplică după această ordonare. `diagnosisContextMatch=explicit|unrestricted` distinge situațiile. Lipsa asocierii nu reprezintă indicație medicală universală.
 
 Contractul complet, semantica certitudinii, configurarea cheii OpenAI și regulile de actualizare sunt în [DIAGNOSIS-MAPPING.md](DIAGNOSIS-MAPPING.md).
+
+### Integrarea contractelor de trimitere WiseMed
+
+`GET simple-physicians?contractsOnly=1` exclude medicii fără contract asociat, înainte de numărare și paginare. Parametrul acceptă `0`/`1`; omiterea păstrează comportamentul anterior. Rândul complet include `association_validFrom` și, dacă există, `association_validTo`, normalizate `YYYY-MM-DD`. Se păstrează numai datele efective de valabilitate ale contractelor active la import.
+
+Snapshoturile PHYS importate de versiunile care eliminau aceste date necesită reimport din XML/ZIP original. Pentru acest caz este permisă o reimportare cu aceleași date de ediție CNAS/OPSNAJ dacă lipsesc valabilitățile; sursele mai vechi rămân interzise. Nu se inventează valabilități din data importului.
+
+### Compatibilitate cu rețetele WiseMed
+
+`GET /api/siui-data/cldrugs` returnează câmpurile `d_*`, `clt_*`, `cld_*` folosite de rețetele WiseMed. JWT și drepturile API rămân obligatorii. Un rând reprezintă o variantă de compensare `CopaymentListDrug`; medicamentele fără compensare apar o singură dată. Relațiile de diagnostic/protocol nu multiplică rândurile. Prețurile și regulile se păstrează ca valori sursă, fără calcule de compensare.
+
+Filtrele au aceleași nume ca în rânduri, cu subșiruri fără diferențe de caz/diacritice; alternativele chips separate prin `;` folosesc OR, câmpurile diferite AND. `_filter_nume_categorie_boala` caută denumirea categoriei de boală. Paginare: `start`/`skip` și `limit` (1–1000); `totalCount` este totalul filtrat. `type` selectează nomenclatorul (implicit CLIN). `fid`, `cmd`, `fisaid` și `retetaid` sunt parametri de transport WiseMed, fără efect asupra datelor publice.
+
+### HTTPS terminat în nginx
+
+Dacă nginx transmite HTTP către SIUI Data, configurați IP-ul imediat al proxy-ului în `modules.siui-data.trusted_proxies`. Implicit lista este goală; headerele de proxy nu sunt acceptate de la alte adrese.
+
+```yaml
+modules:
+  siui-data:
+    trusted_proxies: ["127.0.0.1", "::1"]
+```
+
+Exemplu pentru nginx pe aceeași mașină (adaptați portul backend):
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:19117;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Authorization $http_authorization;
+}
+```
+
+Blocul trebuie să fie în serverul HTTPS nginx. Acesta suprascrie `X-Forwarded-Proto`, fără a prelua valoarea clientului. Dacă nginx este pe altă mașină/container, folosiți adresa lui văzută de backend, nu IP-ul clientului sau `X-Forwarded-For`. Backendul HTTP trebuie accesibil doar proxy-ului. Sunt acceptate IP-uri și CIDR-uri; listele de protocoale și headerele duplicate sunt respinse. Păstrați Host-ul public pentru verificarea Origin. Același mecanism se aplică JWT, emiterii tokenurilor, uploadurilor și operațiilor interne. După instalarea binarului actualizat și modificarea configurației, reporniți serviciul.
+
+Cheia globală poate fi încărcată din `modules.siui-data.jwt_secret_file` (cale către un fișier privat cu minimum 32 octeți). Fișierul are prioritate față de variabila indicată de `jwt_secret_env`; un fișier lipsă/gol împiedică pornirea modulului. `jwt_secret_env` conține numele variabilei, niciodată cheia propriu-zisă. Configurația locală folosește un fișier cu permisiuni 0600, iar PHP păstrează aceeași cheie în include_all.php.

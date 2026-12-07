@@ -1,0 +1,1812 @@
+[
+  {
+    "report": "DefaultClnMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        419.55,
+        595.35
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        420,
+        594.95996
+      ]
+    ],
+    "anchors": 0,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": null,
+    "median_abs_dy_pt": null,
+    "largest_differences": []
+  },
+  {
+    "report": "DefaultHomePalliativeProceduresPlanReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        792.1,
+        612.1
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        792,
+        612
+      ]
+    ],
+    "anchors": 31,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.031,
+    "median_abs_dy_pt": 1.023,
+    "largest_differences": [
+      {
+        "text": "DOMICILIU",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -17.435,
+        "dy_pt": -0.112
+      },
+      {
+        "text": "PALIATIVE",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -13.684,
+        "dy_pt": -0.112
+      },
+      {
+        "text": "SERVICII",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -7.803,
+        "dy_pt": -0.112
+      },
+      {
+        "text": "PENTRU",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -5.604,
+        "dy_pt": -0.112
+      },
+      {
+        "text": "serviciilor;",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.043,
+        "dy_pt": 1.323
+      },
+      {
+        "text": "domiciliu",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.075,
+        "dy_pt": 1.273
+      },
+      {
+        "text": "paliative",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.05,
+        "dy_pt": 1.273
+      },
+      {
+        "text": "asociate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.035,
+        "dy_pt": 1.273
+      },
+      {
+        "text": "Furnizorul",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.004,
+        "dy_pt": 1.273
+      },
+      {
+        "text": "C.U.I.",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.0,
+        "dy_pt": 1.273
+      },
+      {
+        "text": "evaluator.",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.031,
+        "dy_pt": 1.173
+      },
+      {
+        "text": "tabelul",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.058,
+        "dy_pt": 1.023
+      }
+    ]
+  },
+  {
+    "report": "DefaultLabANGIOMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        419.55,
+        595.35
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        420,
+        594.95996
+      ]
+    ],
+    "anchors": 0,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": null,
+    "median_abs_dy_pt": null,
+    "largest_differences": []
+  },
+  {
+    "report": "DefaultLabCTMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        419.55,
+        595.35
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        420,
+        594.95996
+      ]
+    ],
+    "anchors": 0,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": null,
+    "median_abs_dy_pt": null,
+    "largest_differences": []
+  },
+  {
+    "report": "DefaultLabMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        419.55,
+        595.35
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        420,
+        594.95996
+      ]
+    ],
+    "anchors": 0,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": null,
+    "median_abs_dy_pt": null,
+    "largest_differences": []
+  },
+  {
+    "report": "DefaultLabRMNMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        419.55,
+        595.35
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        420,
+        594.95996
+      ]
+    ],
+    "anchors": 1,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 1.495,
+    "median_abs_dy_pt": 1.214,
+    "largest_differences": [
+      {
+        "text": "NORMALA",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.495,
+        "dy_pt": -1.214
+      }
+    ]
+  },
+  {
+    "report": "DefaultLabSCINTMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        419.55,
+        595.35
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        420,
+        594.95996
+      ]
+    ],
+    "anchors": 0,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": null,
+    "median_abs_dy_pt": null,
+    "largest_differences": []
+  },
+  {
+    "report": "DefaultMedicalDeviceLetterReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        595.35,
+        842
+      ],
+      [
+        595.35,
+        842
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 104,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.024,
+    "median_abs_dy_pt": 0.399,
+    "largest_differences": [
+      {
+        "text": "asiguratului)",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.596,
+        "dy_pt": 17.501
+      },
+      {
+        "text": "numele",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.027,
+        "dy_pt": 17.501
+      },
+      {
+        "text": "Numele",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 16.051
+      },
+      {
+        "text": "e-mail",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.003,
+        "dy_pt": 14.601
+      },
+      {
+        "text": "prefixul",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.017,
+        "dy_pt": 12.601
+      },
+      {
+        "text": "inclusiv",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.014,
+        "dy_pt": 12.601
+      },
+      {
+        "text": "telefon/fax",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.003,
+        "dy_pt": 11.651
+      },
+      {
+        "text": "prescriptor:",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.018,
+        "dy_pt": 10.351
+      },
+      {
+        "text": "contact",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 10.351
+      },
+      {
+        "text": "Specialitatea",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.0,
+        "dy_pt": 9.401
+      },
+      {
+        "text": "recomandare)",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -3.937,
+        "dy_pt": 5.101
+      },
+      {
+        "text": "prenume",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.007,
+        "dy_pt": 6.401
+      }
+    ]
+  },
+  {
+    "report": "DefaultMedicalLetterMedReport",
+    "reference_pages": 3,
+    "html_pages": 3,
+    "page_sizes_reference": [
+      [
+        652.05,
+        842
+      ],
+      [
+        652.05,
+        842
+      ],
+      [
+        652.05,
+        842
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        652.07996,
+        841.91998
+      ],
+      [
+        652.07996,
+        841.91998
+      ],
+      [
+        652.07996,
+        841.91998
+      ]
+    ],
+    "anchors": 128,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.038,
+    "median_abs_dy_pt": 0.424,
+    "largest_differences": [
+      {
+        "text": "Pentru",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -33.401,
+        "dy_pt": -0.449
+      },
+      {
+        "text": "............",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -33.358,
+        "dy_pt": -0.449
+      },
+      {
+        "text": "furnizori",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": 9.9,
+        "dy_pt": -0.699
+      },
+      {
+        "text": "acestuia.",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.419,
+        "dy_pt": -4.849
+      },
+      {
+        "text": "aceasta.",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -2.838,
+        "dy_pt": -4.099
+      },
+      {
+        "text": "impune",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -2.835,
+        "dy_pt": -4.099
+      },
+      {
+        "text": "starea",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -2.814,
+        "dy_pt": -4.099
+      },
+      {
+        "text": "maladiilor",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -6.197,
+        "dy_pt": -0.399
+      },
+      {
+        "text": "C.A.S.A.O.P.S.N.A.J.,",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -5.593,
+        "dy_pt": -0.949
+      },
+      {
+        "text": "(episoade",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -6.168,
+        "dy_pt": -0.349
+      },
+      {
+        "text": "etape",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -6.164,
+        "dy_pt": -0.349
+      },
+      {
+        "text": "multe",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -6.159,
+        "dy_pt": -0.349
+      }
+    ]
+  },
+  {
+    "report": "DefaultMedicalLetterPalReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        652.05,
+        842
+      ],
+      [
+        652.05,
+        842
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        652.07996,
+        841.91998
+      ],
+      [
+        652.07996,
+        841.91998
+      ]
+    ],
+    "anchors": 89,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.055,
+    "median_abs_dy_pt": 1.694,
+    "largest_differences": [
+      {
+        "text": "starea",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": -527.717,
+        "dy_pt": 10.244
+      },
+      {
+        "text": "servicii.",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 91.622,
+        "dy_pt": 3.101
+      },
+      {
+        "text": ".................",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 87.19,
+        "dy_pt": 3.351
+      },
+      {
+        "text": "acesteia",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 71.022,
+        "dy_pt": 0.644
+      },
+      {
+        "text": "furnizare",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 71.019,
+        "dy_pt": 0.644
+      },
+      {
+        "text": "contracte",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 71.017,
+        "dy_pt": 0.644
+      },
+      {
+        "text": "aceasta.",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 49.545,
+        "dy_pt": -0.106
+      },
+      {
+        "text": "impune",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 49.539,
+        "dy_pt": -0.106
+      },
+      {
+        "text": "asiguratului,",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.574,
+        "dy_pt": -25.949
+      },
+      {
+        "text": "numele",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.007,
+        "dy_pt": -25.699
+      },
+      {
+        "text": "Data,",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.0,
+        "dy_pt": -25.699
+      },
+      {
+        "text": "internat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.023,
+        "dy_pt": -12.699
+      }
+    ]
+  },
+  {
+    "report": "DefaultMedicalLetterReport",
+    "reference_pages": 4,
+    "html_pages": 4,
+    "page_sizes_reference": [
+      [
+        595.35,
+        842
+      ],
+      [
+        595.35,
+        842
+      ],
+      [
+        595.35,
+        842
+      ],
+      [
+        595.35,
+        842
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 97,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.063,
+    "median_abs_dy_pt": 0.392,
+    "largest_differences": [
+      {
+        "text": "CNP/cod",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 53.096,
+        "dy_pt": -2.242
+      },
+      {
+        "text": "asigurare",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 53.065,
+        "dy_pt": -2.242
+      },
+      {
+        "text": "astfel",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -6.283,
+        "dy_pt": -0.742
+      },
+      {
+        "text": "trimitere",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.827,
+        "dy_pt": -1.392
+      },
+      {
+        "text": "bilete",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.813,
+        "dy_pt": -1.392
+      },
+      {
+        "text": "furnizor",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.171,
+        "dy_pt": -1.942
+      },
+      {
+        "text": "contractului",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.129,
+        "dy_pt": -1.942
+      },
+      {
+        "text": "potrivit",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.115,
+        "dy_pt": -1.942
+      },
+      {
+        "text": "terapeutic.",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.136,
+        "dy_pt": -1.742
+      },
+      {
+        "text": "protocolul",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.121,
+        "dy_pt": -1.742
+      },
+      {
+        "text": "acesteia",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.81,
+        "dy_pt": -0.442
+      },
+      {
+        "text": "clinic",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -3.148,
+        "dy_pt": -0.842
+      }
+    ]
+  },
+  {
+    "report": "DefaultPrescriptionReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        419.6,
+        595.35
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        420,
+        594.95996
+      ]
+    ],
+    "anchors": 0,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": null,
+    "median_abs_dy_pt": null,
+    "largest_differences": []
+  },
+  {
+    "report": "DefaultRECAProceduresPlanReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        652.05,
+        841.95
+      ],
+      [
+        652.05,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        652.07996,
+        841.91998
+      ],
+      [
+        652.07996,
+        841.91998
+      ]
+    ],
+    "anchors": 134,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 1.136,
+    "median_abs_dy_pt": 0.155,
+    "largest_differences": [
+      {
+        "text": "reabilitare;",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -10.194,
+        "dy_pt": -0.655
+      },
+      {
+        "text": "paralizie",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -6.842,
+        "dy_pt": -0.155
+      },
+      {
+        "text": "revizia",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -5.736,
+        "dy_pt": -0.155
+      },
+      {
+        "text": "maladiilor",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -5.716,
+        "dy_pt": -0.155
+      },
+      {
+        "text": "axilare,",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -4.635,
+        "dy_pt": -0.405
+      },
+      {
+        "text": "limfadenectomiei",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -4.605,
+        "dy_pt": -0.405
+      },
+      {
+        "text": "secundar",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -4.595,
+        "dy_pt": -0.405
+      },
+      {
+        "text": "limfedem",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -4.58,
+        "dy_pt": -0.405
+      },
+      {
+        "text": "asiguratului.",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": -4.622,
+        "dy_pt": -0.205
+      },
+      {
+        "text": "seria",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": -4.656,
+        "dy_pt": -0.155
+      },
+      {
+        "text": "anexei",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": -4.633,
+        "dy_pt": -0.155
+      },
+      {
+        "text": "conform",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": -4.624,
+        "dy_pt": -0.155
+      }
+    ]
+  },
+  {
+    "report": "DefaultSickLeaveReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        595.35,
+        842
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 1,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.007,
+    "median_abs_dy_pt": 0.473,
+    "largest_differences": [
+      {
+        "text": "IANUARIE",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.007,
+        "dy_pt": 0.473
+      }
+    ]
+  },
+  {
+    "report": "DefaultWLAngioMedicalNoteReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        595.35,
+        841.95
+      ],
+      [
+        595.35,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 86,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.008,
+    "median_abs_dy_pt": 0.207,
+    "largest_differences": [
+      {
+        "text": "decontate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.143,
+        "dy_pt": 0.243
+      },
+      {
+        "text": "pentru",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.129,
+        "dy_pt": 0.243
+      },
+      {
+        "text": "ANGIOGRAFIE",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.144,
+        "dy_pt": 0.043
+      },
+      {
+        "text": "Servicii",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.141,
+        "dy_pt": 0.043
+      },
+      {
+        "text": "recomandate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.015,
+        "dy_pt": 0.765
+      },
+      {
+        "text": "antiaritmice",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.033,
+        "dy_pt": -0.693
+      },
+      {
+        "text": "antihipertensive",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.015,
+        "dy_pt": -0.693
+      },
+      {
+        "text": "efectuate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.016,
+        "dy_pt": 0.665
+      },
+      {
+        "text": "trebuie",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.031,
+        "dy_pt": -0.543
+      },
+      {
+        "text": "cumarinice",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.021,
+        "dy_pt": -0.543
+      },
+      {
+        "text": "Salariat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "Spec.",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.003,
+        "dy_pt": 0.557
+      }
+    ]
+  },
+  {
+    "report": "DefaultWLCTMedicalNoteReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        595.35,
+        841.95
+      ],
+      [
+        595.35,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 60,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.005,
+    "median_abs_dy_pt": 0.207,
+    "largest_differences": [
+      {
+        "text": "Servicii",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.125,
+        "dy_pt": -0.407
+      },
+      {
+        "text": "decontate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.14,
+        "dy_pt": -0.207
+      },
+      {
+        "text": "pentru",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.133,
+        "dy_pt": -0.207
+      },
+      {
+        "text": "Diagnostic",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.002,
+        "dy_pt": 1.254
+      },
+      {
+        "text": "recomandate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.012,
+        "dy_pt": 0.765
+      },
+      {
+        "text": "efectuate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.012,
+        "dy_pt": 0.665
+      },
+      {
+        "text": "Spec.",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "Salariat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.002,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "justifice",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.03,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "categorii",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "Asigurat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.004,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "clinice",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.003,
+        "dy_pt": 0.507
+      }
+    ]
+  },
+  {
+    "report": "DefaultWLClnMedicalNoteReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        595.35,
+        841.95
+      ],
+      [
+        595.35,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 65,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.009,
+    "median_abs_dy_pt": 0.357,
+    "largest_differences": [
+      {
+        "text": "regim",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.766,
+        "dy_pt": 1.107
+      },
+      {
+        "text": "pacientului",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.741,
+        "dy_pt": 1.107
+      },
+      {
+        "text": "sanitare",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.763,
+        "dy_pt": 0.957
+      },
+      {
+        "text": "spitalizare",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.743,
+        "dy_pt": 0.657
+      },
+      {
+        "text": "Co-asigurat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.011,
+        "dy_pt": 1.104
+      },
+      {
+        "text": "Salariat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.002,
+        "dy_pt": 1.054
+      },
+      {
+        "text": "Ucenic",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.018,
+        "dy_pt": 0.804
+      },
+      {
+        "text": "Handicap",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.009,
+        "dy_pt": 0.754
+      },
+      {
+        "text": "Student",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.002,
+        "dy_pt": 0.754
+      },
+      {
+        "text": "Acorduri",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 0.704
+      },
+      {
+        "text": "Copil",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.004,
+        "dy_pt": 0.704
+      },
+      {
+        "text": "Pensionar",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.004,
+        "dy_pt": 0.704
+      }
+    ]
+  },
+  {
+    "report": "DefaultWLLabMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        595.35,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 57,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.008,
+    "median_abs_dy_pt": 0.257,
+    "largest_differences": [
+      {
+        "text": "pentru",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.137,
+        "dy_pt": 0.493
+      },
+      {
+        "text": "decontate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.136,
+        "dy_pt": 0.493
+      },
+      {
+        "text": "paraclinice",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.119,
+        "dy_pt": 0.493
+      },
+      {
+        "text": "recomandate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.008,
+        "dy_pt": 0.865
+      },
+      {
+        "text": "efectuate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.008,
+        "dy_pt": 0.765
+      },
+      {
+        "text": "Salariat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "Accidente",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.011,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "profesionale/Daune",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.01,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "European",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.008,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "diagnostic",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.005,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "Student",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.0,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "DocMed",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.156,
+        "dy_pt": 0.343
+      }
+    ]
+  },
+  {
+    "report": "DefaultWLPrevMedicalNoteReport",
+    "reference_pages": 1,
+    "html_pages": 1,
+    "page_sizes_reference": [
+      [
+        595.35,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 44,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.013,
+    "median_abs_dy_pt": 0.257,
+    "largest_differences": [
+      {
+        "text": "pachetul",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -2.4,
+        "dy_pt": 0.243
+      },
+      {
+        "text": "pentru",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 2.377,
+        "dy_pt": 0.243
+      },
+      {
+        "text": "preventive",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -2.362,
+        "dy_pt": 0.243
+      },
+      {
+        "text": "efectuate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.016,
+        "dy_pt": 1.165
+      },
+      {
+        "text": "ANEXA",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.011,
+        "dy_pt": 0.593
+      },
+      {
+        "text": "pacient",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.012,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "identificare",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.001,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "paraclinice:",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.057,
+        "dy_pt": 0.457
+      },
+      {
+        "text": "servicii",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.049,
+        "dy_pt": 0.457
+      },
+      {
+        "text": "DocMed",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.156,
+        "dy_pt": 0.343
+      },
+      {
+        "text": "furnizorul",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.037,
+        "dy_pt": 0.457
+      },
+      {
+        "text": "desemnate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.025,
+        "dy_pt": 0.457
+      }
+    ]
+  },
+  {
+    "report": "DefaultWLRMNMedicalNoteReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        595.35,
+        841.95
+      ],
+      [
+        595.35,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 94,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.007,
+    "median_abs_dy_pt": 0.207,
+    "largest_differences": [
+      {
+        "text": "decontate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.14,
+        "dy_pt": 0.243
+      },
+      {
+        "text": "pentru",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.133,
+        "dy_pt": 0.243
+      },
+      {
+        "text": "Servicii",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.131,
+        "dy_pt": 0.043
+      },
+      {
+        "text": "recomandate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.012,
+        "dy_pt": 0.765
+      },
+      {
+        "text": "Diagnostic",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.0,
+        "dy_pt": 0.754
+      },
+      {
+        "text": "contrast:",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.015,
+        "dy_pt": -0.693
+      },
+      {
+        "text": "efectuate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.012,
+        "dy_pt": 0.665
+      },
+      {
+        "text": "EXAMINARE!!!",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.058,
+        "dy_pt": -0.543
+      },
+      {
+        "text": "PENTRU",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.052,
+        "dy_pt": -0.543
+      },
+      {
+        "text": "asigurat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.016,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "identificare",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.005,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "Salariat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.002,
+        "dy_pt": 0.557
+      }
+    ]
+  },
+  {
+    "report": "DefaultWLScintiMedicalNoteReport",
+    "reference_pages": 2,
+    "html_pages": 2,
+    "page_sizes_reference": [
+      [
+        595.35,
+        841.95
+      ],
+      [
+        595.35,
+        841.95
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 68,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 0.008,
+    "median_abs_dy_pt": 0.207,
+    "largest_differences": [
+      {
+        "text": "SCINTIGRAFIE",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.143,
+        "dy_pt": -0.207
+      },
+      {
+        "text": "Servicii",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.142,
+        "dy_pt": -0.207
+      },
+      {
+        "text": "decontate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -1.14,
+        "dy_pt": -0.007
+      },
+      {
+        "text": "pentru",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 1.133,
+        "dy_pt": -0.007
+      },
+      {
+        "text": "recomandate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.015,
+        "dy_pt": 0.765
+      },
+      {
+        "text": "Diagnostic",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.002,
+        "dy_pt": 0.754
+      },
+      {
+        "text": "efectuate",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.016,
+        "dy_pt": 0.665
+      },
+      {
+        "text": "Salariat",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.005,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "Spec.",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": 0.003,
+        "dy_pt": 0.557
+      },
+      {
+        "text": "justifice",
+        "page_reference": 2,
+        "page_html": 2,
+        "dx_pt": 0.027,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "Acorduri",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.009,
+        "dy_pt": 0.507
+      },
+      {
+        "text": "Pensionar",
+        "page_reference": 1,
+        "page_html": 1,
+        "dx_pt": -0.008,
+        "dy_pt": 0.507
+      }
+    ]
+  },
+  {
+    "report": "ElectronicSickLeaveReport",
+    "reference_pages": 3,
+    "html_pages": 3,
+    "page_sizes_reference": [
+      [
+        595.35,
+        842
+      ],
+      [
+        595.35,
+        842
+      ],
+      [
+        595.35,
+        842
+      ]
+    ],
+    "page_sizes_html": [
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ],
+      [
+        594.95996,
+        841.91998
+      ]
+    ],
+    "anchors": 129,
+    "anchors_wrong_page": 0,
+    "median_abs_dx_pt": 1.688,
+    "median_abs_dy_pt": 2.918,
+    "largest_differences": [
+      {
+        "text": "emise",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -32.584,
+        "dy_pt": -14.618
+      },
+      {
+        "text": "casele",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -31.693,
+        "dy_pt": -9.718
+      },
+      {
+        "text": "medico-chirurgicale,",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -23.862,
+        "dy_pt": -14.368
+      },
+      {
+        "text": "desemnat",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -30.006,
+        "dy_pt": -7.218
+      },
+      {
+        "text": "depun",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -27.199,
+        "dy_pt": -9.718
+      },
+      {
+        "text": "familie",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -21.897,
+        "dy_pt": -14.618
+      },
+      {
+        "text": "cazul",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -21.113,
+        "dy_pt": -14.118
+      },
+      {
+        "text": "concediului",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -27.186,
+        "dy_pt": -7.468
+      },
+      {
+        "text": "pensii,",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -23.579,
+        "dy_pt": -9.468
+      },
+      {
+        "text": "ordin,",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -18.581,
+        "dy_pt": -14.118
+      },
+      {
+        "text": "medical;",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -24.453,
+        "dy_pt": -7.968
+      },
+      {
+        "text": "mandatat",
+        "page_reference": 3,
+        "page_html": 3,
+        "dx_pt": -24.676,
+        "dy_pt": -7.218
+      }
+    ]
+  }
+]

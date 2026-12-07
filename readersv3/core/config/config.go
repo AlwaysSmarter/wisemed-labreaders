@@ -85,14 +85,19 @@ func (c *Config) ApplyDefaults() {
 	syncLoggingMirror(c)
 	syncResultsMirror(c)
 
-	if c.Reader.Label == "" {
-		c.Reader.Label = "Reader v3"
-	}
+	// Keep an omitted display label empty so WSM can fall back to installation/type.
+	c.Reader.Label = strings.TrimSpace(c.Reader.Label)
 	if c.Reader.AnalyzerName == "" {
 		c.Reader.AnalyzerName = c.Reader.Label
+		if c.Reader.AnalyzerName == "" {
+			c.Reader.AnalyzerName = c.Reader.ID
+		}
 	}
 	if c.Reader.AnalyzerCode == "" {
 		c.Reader.AnalyzerCode = strings.ToLower(strings.ReplaceAll(c.Reader.Label, " ", "-"))
+		if c.Reader.AnalyzerCode == "" {
+			c.Reader.AnalyzerCode = c.Reader.ID
+		}
 	}
 	if c.LocalHTTP.Address == "" {
 		c.LocalHTTP.Address = "127.0.0.1:18080"

@@ -81,6 +81,16 @@ func (m *Module) Init(rt module.Runtime) error {
 	if cfg.JWTSecretEnv != "" {
 		m.key = []byte(os.Getenv(cfg.JWTSecretEnv))
 	}
+	if cfg.JWTSecretFile != "" {
+		secret, err := os.ReadFile(cfg.JWTSecretFile)
+		if err != nil {
+			return fmt.Errorf("read JWT secret file: %w", err)
+		}
+		m.key = []byte(strings.TrimSpace(string(secret)))
+		if len(m.key) < 32 {
+			return errors.New("JWT secret file must contain at least 32 bytes")
+		}
+	}
 	if len(m.key) > 0 && len(m.key) < 32 {
 		return errors.New("JWT secret must have at least 32 bytes")
 	}
@@ -218,7 +228,7 @@ func (m *Module) authenticate(next http.Handler) http.Handler {
 		if r.Method != "GET" && r.Method != "HEAD" && r.Header.Get("Origin") != "" {
 			u, e := url.Parse(r.Header.Get("Origin"))
 			scheme := "https"
-			if r.TLS == nil {
+			if !m.requestHTTPS(r) {
 				scheme = "http"
 			}
 			if e != nil || u.Host != r.Host || u.Scheme != scheme {
@@ -228,7 +238,7 @@ func (m *Module) authenticate(next http.Handler) http.Handler {
 		}
 		h := r.Header.Get("Authorization")
 		if h != "" {
-			if r.TLS == nil || !strings.HasPrefix(h, "Bearer ") || len(h) > 8192 {
+			if !m.requestHTTPS(r) || !strings.HasPrefix(h, "Bearer ") || len(h) > 8192 {
 				failure(w, 401, "Bearer JWT requires HTTPS")
 				return
 			}

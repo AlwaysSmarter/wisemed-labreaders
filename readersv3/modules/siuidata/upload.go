@@ -32,8 +32,8 @@ func (m *Module) uploadHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Large files use HTTPS directly; the WSM adapter has a much smaller body limit.
-	if r.TLS == nil {
-		failure(w, 400, "upload requires direct HTTPS")
+	if !m.requestHTTPS(r) {
+		failure(w, 400, "upload requires HTTPS")
 		return
 	}
 	m.workMu.Lock()

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"gopkg.in/yaml.v3"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +14,8 @@ import (
 )
 
 type settings struct {
+	JWTSecretFile     string            `json:"jwt_secret_file"`
+	TrustedProxies    []string          `json:"trusted_proxies"`
 	AIWorkers         int               `json:"ai_workers"`
 	AIReasoningEffort string            `json:"ai_reasoning_effort"`
 	AIAPIKey          string            `json:"ai_api_key"`
@@ -39,6 +42,14 @@ func defaultSettings() settings {
 	return settings{AIWorkers: 4, AIReasoningEffort: "low", AIModel: "gpt-5-mini", JWTSecretEnv: "WISEMED_SIUI_DATA_JWT_SECRET", PGHost: "127.0.0.1", PGPort: 5432, PGSSLMode: "prefer", PGMaxConns: 20, UploadDir: "./catalogue-uploads", MaxUploadMiB: 4096, MaxXMLMiB: 16384, ImportMinutes: 120, LocalPollSeconds: 30}
 }
 func (c settings) validate() error {
+	for _, proxy := range c.TrustedProxies {
+		if _, err := netip.ParseAddr(proxy); err != nil {
+			if _, err := netip.ParsePrefix(proxy); err != nil {
+				return errors.New("trusted_proxies must contain IP addresses or CIDRs")
+			}
+		}
+	}
+
 	if c.AIWorkers < 1 || c.AIWorkers > 8 {
 		return errors.New("AI workers must be 1..8")
 	}

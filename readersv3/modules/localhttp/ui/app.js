@@ -7445,9 +7445,10 @@ function renderWSSPeers(peers) {
   const body = table.createTBody();
   for (const peer of peers) {
     const id = String(peer.connection_id || peer.id || "");
-    target.add(new Option(`${peer.client_id || id} · ${peer.equipment_id || "fără echipament"}`, id));
+    const displayName = peer.display_name || peer.client_id || peer.reader_id || id;
+    target.add(new Option(`${displayName} · ${peer.equipment_id || "fără echipament"}`, id));
     const row = body.insertRow();
-    [peer.client_id ? `${peer.client_id} / ${id}` : id, peer.reader_id, peer.equipment_id, peer.remote_ip, peer.connected_at].forEach(value => { row.insertCell().textContent = String(value || "—"); });
+    [`${displayName} / ${peer.client_id || id}`, peer.reader_id, peer.equipment_id, peer.remote_ip, peer.connected_at].forEach(value => { row.insertCell().textContent = String(value || "—"); });
     const actions = row.insertCell();
     const select = document.createElement("button"); select.type = "button"; select.textContent = "Selectează";
     select.addEventListener("click", () => { target.value = id; }); actions.append(select);

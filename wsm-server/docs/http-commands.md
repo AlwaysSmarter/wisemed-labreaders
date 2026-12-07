@@ -129,3 +129,36 @@ finalizarea CNAS, downloadul ori livrarea callwmapi. Pentru reluare folosiți ac
 Verificare locală cu clienți WSS simulați, inclusiv PHP/ext-curl către HTTP WSM
 prin TLS 1.2 cu CA verificată, răspuns API 422 păstrat și așteptare mai lungă
 decât timeoutul HTTP obișnuit al serverului. Nu confirmă instalarea sau CNAS real.
+
+## Identitate și nume afișat
+
+`client_id` identifică unic instalarea în `tenant_id`; `reader_id` este tipul
+aplicației și poate apărea la mai multe instalări. O cheie existentă (inclusiv
+pending/inactive) rezervă ID-ul de client până la ștergere sau modificarea
+explicită a asocierii. O a doua conexiune cu același client este refuzată.
+
+Descoperirea acceptă filtre exacte, combinate prin AND:
+`GET /api/connections?client_id=B69134&reader_id=siui-bridge`.
+Aceleași câmpuri sunt acceptate în payload-ul WSS `list_connections`.
+`client_type` rămâne un filtru opțional independent.
+
+Toate conexiunile returnează `display_name`: numele transmis în hello,
+apoi `client_id`, apoi `reader_id` pentru clienți vechi. Numele este descriptiv,
+nu identificator de autentificare sau selecție. Cheile offline folosesc fallback-ul;
+numele configurat pe echipament apare după conectare.
+
+```php
+$bridges = $wsm->listClients('siui-bridge', [], [
+    'client_id' => 'B69134', 'reader_id' => 'siui-bridge',
+]);
+// În WiseMED:
+$bridges = $cnas->get_siui_bridges($wsm, $error, $fileId, ['client_id'=>'B69134']);
+```
+
+```js
+const clients = await wsm.listClients({client_id:'station-1', reader_id:'wisemed-pias-ecard'});
+// display_name / displayName sunt nume de afișare; id / connectionID indică sesiunea.
+```
+
+Wrapper-ele PHP și JavaScript aplică filtrele și local pentru servere WSM vechi.
+Sunt necesare rebuild/restart WSM și readere pentru transmiterea numelui nou.

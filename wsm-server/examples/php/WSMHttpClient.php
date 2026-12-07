@@ -54,11 +54,36 @@ final class WSMHttpClient
 
     public function getOptions(): array { return $this->options; }
 
-    /** Lists this tenant's connected clients; null means every client type. */
-    public function listClients(?string $clientType = null, array $options = []): array
+    /** Exact optional client_id/reader_id filters, intersected within this tenant. */
+    public function listClients(?string $clientType = null, array $options = [], array $filters = []): array
     {
-        $query = $clientType === null ? '' : '?' . http_build_query(['client_type' => $clientType]);
-        return $this->request('GET', '/api/connections' . $query, null, $options)['connections'];
+        self::filterClientList([], $filters); // Validate before making any request.
+        if ($clientType !== null) $filters['client_type'] = $clientType;
+        $query = $filters ? '?' . http_build_query($filters) : '';
+        $clients = $this->request('GET', '/api/connections' . $query, null, $options)['connections'];
+        // Also filter locally for compatibility with older WSM servers.
+        return self::filterClientList($clients, $filters);
+    }
+
+    /** Shared discovery semantics for every reader/utility, including legacy names. */
+    public static function filterClientList(array $clients, array $filters = []): array
+    {
+        foreach ($filters as $key => $value) {
+            if (!in_array($key, ['client_id', 'reader_id', 'client_type'], true) || !is_string($value)) {
+                throw new InvalidArgumentException('WSM filters must be string client_id, reader_id or client_type.');
+            }
+        }
+        $result = [];
+        foreach ($clients as $client) {
+            foreach ($filters as $key => $value) {
+                if ($value !== '' && (string)($client[$key] ?? '') !== $value) continue 2;
+            }
+            $client['display_name'] = trim((string)($client['display_name'] ?? ''));
+            if ($client['display_name'] === '') $client['display_name'] = (string)($client['client_id'] ?? '');
+            if ($client['display_name'] === '') $client['display_name'] = (string)($client['reader_id'] ?? '');
+            $result[] = $client;
+        }
+        return $result;
     }
 
     /** First client in WSM order (oldest connection first), without a fixed equipment ID. */

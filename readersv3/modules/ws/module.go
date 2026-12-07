@@ -230,7 +230,7 @@ func (m *Module) Status() map[string]interface{} {
 	if !m.nextRetry.IsZero() {
 		remaining = max(0, int(time.Until(m.nextRetry).Seconds()+0.999))
 	}
-	return map[string]interface{}{"connected": m.connected, "phase": m.phase, "connection_id": m.connID, "reader_id": m.rt.ReaderID(), "client_id": m.clientID(), "equipment_id": m.equipmentID, "connected_at": m.connectedAt, "next_retry_at": m.nextRetry, "retry_in_seconds": remaining, "retry_interval_seconds": 30, "last_error": m.lastError, "paused": m.paused, "url": asString(m.settings["url"]), "enabled": asString(m.settings["enabled"]) != "false" && strings.TrimSpace(asString(m.settings["url"])) != ""}
+	return map[string]interface{}{"connected": m.connected, "phase": m.phase, "connection_id": m.connID, "reader_id": m.rt.ReaderID(), "client_id": m.clientID(), "display_name": m.displayName(), "equipment_id": m.equipmentID, "connected_at": m.connectedAt, "next_retry_at": m.nextRetry, "retry_in_seconds": remaining, "retry_interval_seconds": 30, "last_error": m.lastError, "paused": m.paused, "url": asString(m.settings["url"]), "enabled": asString(m.settings["enabled"]) != "false" && strings.TrimSpace(asString(m.settings["url"])) != ""}
 }
 func (m *Module) Reconnect() {
 	m.mu.Lock()
@@ -406,7 +406,7 @@ func (m *Module) runSession(ctx context.Context, settings map[string]interface{}
 	conn.SetReadLimit(8 * 1024 * 1024)
 	conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	conn.SetReadDeadline(time.Now().Add(10 * time.Second))
-	hello := Envelope{Type: "hello", Payload: map[string]interface{}{"client_type": m.clientType(), "client_id": m.clientID(), "reader_id": m.rt.ReaderID(), "equipment_id": equipment}}
+	hello := Envelope{Type: "hello", Payload: map[string]interface{}{"client_type": m.clientType(), "client_id": m.clientID(), "reader_id": m.rt.ReaderID(), "equipment_id": equipment, "display_name": m.displayName()}}
 	// Descriptive metadata only; authorization continues to use signed identities.
 	if service, ok := m.rt.Service("analyzer-config"); ok {
 		if settings, ok := service.(map[string]interface{}); ok {
@@ -748,6 +748,16 @@ func (m *Module) clientRole() string {
 	return "reader"
 }
 
+// Display metadata is independent from signed routing identities.
+func (m *Module) displayName() string {
+	if svc, ok := m.rt.Service("reader-config"); ok {
+		if identity, ok := svc.(map[string]interface{}); ok {
+			return firstNonEmpty(strings.TrimSpace(asString(identity["label"])), m.clientID(), m.rt.ReaderID())
+		}
+	}
+	return firstNonEmpty(m.clientID(), m.rt.ReaderID())
+}
+
 // The Identity section owns both identities for every reader and utility.
 // A legacy modules.wisemed-ws.client_id must never override the analyzer code.
 func (m *Module) clientID() string {
@@ -760,6 +770,10 @@ func (m *Module) clientID() string {
 }
 
 func (m *Module) validateIdentity() error {
+	if len(m.displayName()) > 256 {
+		return errors.New("Numele afișat în WSM poate avea maximum 256 bytes. Corectați Identitate și reporniți aplicația.")
+	}
+
 	if !clientIDPattern.MatchString(m.rt.ReaderID()) || !clientIDPattern.MatchString(m.clientID()) {
 		return errors.New("Identitate WSM invalidă: Reader ID și Cod analizor trebuie să aibă maximum 128 caractere (litere, cifre, punct, _, : sau -). Corectați Identitate și reporniți aplicația.")
 	}

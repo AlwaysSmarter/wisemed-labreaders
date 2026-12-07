@@ -23,7 +23,7 @@ func (m *Module) clientsHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != "GET" && r.Method != "HEAD" {
-		if r.TLS == nil {
+		if !m.requestHTTPS(r) {
 			failure(w, 400, "HTTPS required")
 			return
 		}

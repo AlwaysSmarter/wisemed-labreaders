@@ -736,3 +736,24 @@ identity (WSM client_id, fallback reader.id only when empty). WSM settings show
 both read-only; obsolete modules.wisemed-ws.client_id must not override Identity.
 Keep analyzer_code visible in utility identity settings. Changes require restart
 and matching server key bindings, without automatic secret regeneration.
+
+### 2026-12-07 — shared WSM display names
+
+All applications using modules/ws send display_name from reader.label, falling
+back to analyzer_code/client_id then ReaderID. Identity UI labels the existing
+field “Nume afișat în WSM”, limits it to 256 UTF-8 bytes server-side and permits
+empty labels. Config defaults no longer invent “Reader v3” for a missing label;
+missing name/code use ReaderID when no label exists. WSM status and shared peer
+selector expose/display the name. Restart after identity changes. No runtime
+configurations or deployed binaries were changed.
+Validation: readersv3 go test ./... passed; config/ws/localhttp targeted race tests
+passed. WiseMED PHP discovery and 72h transport regression tests passed, together
+with all 70 eCard UI tests including display-name fallback and unchanged selection.
+
+### 2026-12-07 — CNAS audit, prescription preview and document series
+
+SIUI bridge exposes authenticated POST /api/siui/prescription/barcode (JSON/PNG) and /api/siui/prescription/preview (JSON/HTML/PDF). PEBarcode XSD, ZIP and ECC200 DataMatrix round-trip tested; preview explicitly not certified against electronic RPT. Reject unresolved ???/urn:wisemed:cnas:unresolved before SOAP. WiseMED PHP companion implements durable PE/SL series import/generation, local doctor assignment, explicit imported-consumption reconciliation and atomic counters. Migration docs/cnas-document-series-migration.sql is NOT applied; no deployment/live CNAS calls. Audit output/pdf/cnas-audit-2026-12-07.pdf and outputs/cnas-audit-20261207; all 22 Crystal templates exported using official SAP Java SP32, proprietary runtime not redistributed. Remaining mapping uncertainty and incomplete DocMed builders detailed in PHP docs/engineering/cnas-audit-2026-12-07.md.
+
+### 2026-12-07 — 22 CNAS RPT templates reconstructed as native HTML
+
+Portable source-derived definitions (2,047 main objects, 68 subreport objects), embedded fonts and safe expression evaluator live in readersv3/modules/siui/assets/reports. Runtime does not load Crystal/Java or external resources. GET /api/siui/reports and POST /api/siui/reports/{id} expose authenticated HTML/JSON/PDF; PDF uses the existing Chromium renderer/printReady protocol. Companion WiseMED libs/cnas/CnasHtmlReports.php renders HTML locally with synchronized assets; no database mappings or automatic replacement of every clinical print action is claimed. Migration/extraction tools are in tools/cnas-crystal-preview; native builder/tests/docs in tools/cnas-html. Offline gallery/archive: outputs/cnas-html-20261207. Eight source templates are preprinted overlays and are blank without data; do not invent missing backgrounds or unhide the prescription detail section. Fourteen contain form graphics. The 22 same-fixture HTML previews match the source export's 37 pages and unique anchor page assignments; residual font/raster differences are quantified, NOT certified pixel-perfect or legally compliant. Existing approximate electronic-prescription preview is separate; these source conversions do not establish an official electronic-prescription layout. No deployment/DB changes/CNAS submissions.

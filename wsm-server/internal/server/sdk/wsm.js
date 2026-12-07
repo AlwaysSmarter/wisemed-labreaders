@@ -186,14 +186,18 @@
     serverStatus() {return this.serverCommand('server.status');}
     equipmentStatus(ids) {return this.serverCommand('equipment.status',Array.isArray(ids)?{equipment_ids:ids.map(String)}:{equipment_id:String(ids)});}
     controlTicket(equipmentID) {return this.serverCommand('control.ticket',{equipment_id:String(equipmentID)});}
-    async listClients() {
-      const data = await this._request('list_connections',{},undefined,'connections');
-      this.clients = (data.connections || []).map(c => ({...c,connectionID:c.id,clientID:c.client_id,clientType:c.client_type,equipmentID:c.equipment_id,readerID:c.reader_id}));
-      return this.clients;
+    async listClients(filters = {}) {
+      if(!filters || typeof filters !== 'object' || Array.isArray(filters) || Object.entries(filters).some(([k,v])=>!['client_id','reader_id','client_type'].includes(k)||typeof v!=='string')) throw error('invalid_filter','Use string client_id, reader_id and/or client_type filters.');
+      const data = await this._request('list_connections',filters,undefined,'connections');
+      const matches = c=>Object.entries(filters).every(([k,v])=>!v||c[k]===v);
+      const clients = (data.connections || []).map(c => ({...c,connectionID:c.id,clientID:c.client_id,clientType:c.client_type,equipmentID:c.equipment_id,readerID:c.reader_id,display_name:c.display_name?.trim()||c.client_id||c.reader_id||'',displayName:c.display_name?.trim()||c.client_id||c.reader_id||''})).filter(matches);
+      // A filtered refresh must not erase terminals used by other shared consumers.
+      this.clients = [...this.clients.filter(c=>!matches(c)), ...clients];
+      return clients;
     }
-    async getClientsByType(type) {
+    async getClientsByType(type, filters = {}) {
       if(typeof type !== 'string') throw error('invalid_type','Client type must be a string.');
-      const matches = (await this.listClients()).filter(c => c.clientType === type);
+      const matches = (await this.listClients({...filters,client_type:type})).filter(c => c.clientType === type);
       return matches.length ? matches : null;
     }
     async _target(client) {

@@ -186,15 +186,8 @@ func (s *Server) connections(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := s.hub.Snapshot(claims.TenantID)
-	if kind := r.URL.Query().Get("client_type"); kind != "" {
-		filtered := make([]ConnectionInfo, 0)
-		for _, c := range v {
-			if c.ClientType == kind {
-				filtered = append(filtered, c)
-			}
-		}
-		v = filtered
-	}
+	q := r.URL.Query()
+	v = filterConnections(v, q.Get("client_type"), q.Get("client_id"), q.Get("reader_id"))
 	writeJSON(w, 200, map[string]interface{}{"tenant_id": claims.TenantID, "connections": v, "count": len(v), "stats": s.hub.Stats(claims.TenantID)})
 }
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
@@ -356,7 +349,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			}
 			registered = true
 			_ = ws.SetReadDeadline(now.Add(time.Duration(cfg.Server.ReadTimeoutMS) * time.Millisecond))
-			s.hub.send(conn, Envelope{Type: "hello_ack", Payload: map[string]interface{}{"connection_id": conn.ID, "tenant_id": conn.TenantID, "equipment_id": conn.EquipmentID, "client_type": conn.ClientType, "client_id": conn.ClientID, "reader_id": conn.ReaderID, "subject": conn.Subject, "expires_at": claims.ExpiresAt.Time, "auth_refresh": true}})
+			s.hub.send(conn, Envelope{Type: "hello_ack", Payload: map[string]interface{}{"connection_id": conn.ID, "tenant_id": conn.TenantID, "equipment_id": conn.EquipmentID, "client_type": conn.ClientType, "client_id": conn.ClientID, "reader_id": conn.ReaderID, "display_name": conn.DisplayName, "subject": conn.Subject, "expires_at": claims.ExpiresAt.Time, "auth_refresh": true}})
 			s.hub.Broadcast(conn.TenantID, presence(conn, "connected"))
 			s.gate.RUnlock()
 			log.Printf("ws connected %s", connectionLogFields(conn))
@@ -414,7 +407,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 func presence(c *Connection, event string) Envelope {
-	return Envelope{Type: "presence", Payload: map[string]interface{}{"event": event, "connection_id": c.ID, "client_type": c.ClientType, "client_id": c.ClientID, "reader_id": c.ReaderID, "equipment_id": c.EquipmentID}}
+	return Envelope{Type: "presence", Payload: map[string]interface{}{"event": event, "connection_id": c.ID, "client_type": c.ClientType, "client_id": c.ClientID, "reader_id": c.ReaderID, "display_name": c.DisplayName, "equipment_id": c.EquipmentID}}
 }
 func policyClose(ws *websocket.Conn, reason string) {
 	_ = ws.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, reason), time.Now().Add(time.Second))
@@ -576,7 +569,10 @@ func (s *Server) dispatch(c *Connection, claims *AuthClaims, m Envelope, cfg *co
 		response.Payload = map[string]interface{}{"server_time": time.Now().UTC()}
 	case "list_connections":
 		response.Type = "connections"
-		response.Payload = map[string]interface{}{"connections": s.hub.Snapshot(c.TenantID)}
+		clientType, _ := m.Payload["client_type"].(string)
+		clientID, _ := m.Payload["client_id"].(string)
+		readerID, _ := m.Payload["reader_id"].(string)
+		response.Payload = map[string]interface{}{"connections": filterConnections(s.hub.Snapshot(c.TenantID), clientType, clientID, readerID)}
 	case "subscribe", "unsubscribe":
 		topic := m.Payload["topic"].(string)
 		ok := false

@@ -1,0 +1,54 @@
+[
+  {
+    "test": "tests/siui/document_series_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/unresolved_mapping_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/document_validation_xml_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/document_validation_source_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/document_validation_ledger_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/document_validation_transport_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/prescription_validation_response_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/validation72h_services_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/validation72h_batch_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/validation72h_appid_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/validation72h_wsm_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/siui_medications_test.php",
+    "exit": 0
+  },
+  {
+    "test": "tests/siui/referring_contracts_test.php",
+    "exit": 0
+  }
+]

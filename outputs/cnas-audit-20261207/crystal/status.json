@@ -1,0 +1,90 @@
+[
+  {
+    "report": "DefaultClnMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultHomePalliativeProceduresPlanReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultLabANGIOMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultLabCTMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultLabMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultLabRMNMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultLabSCINTMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultMedicalDeviceLetterReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultMedicalLetterMedReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultMedicalLetterPalReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultMedicalLetterReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultPrescriptionReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultRECAProceduresPlanReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultSickLeaveReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultWLAngioMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultWLCTMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultWLClnMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultWLLabMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultWLPrevMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultWLRMNMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "DefaultWLScintiMedicalNoteReport.rpt",
+    "exit": 0
+  },
+  {
+    "report": "ElectronicSickLeaveReport.rpt",
+    "exit": 0
+  }
+]

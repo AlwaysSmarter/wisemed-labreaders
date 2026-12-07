@@ -32,7 +32,15 @@ func (m *Module) physiciansHTTP(ctx context.Context, w http.ResponseWriter, r *h
 			delete(f, alias)
 		}
 	}
-	known := map[string]bool{"type": true, "partnerCategory": true, "limit": true, "start": true}
+	contractsOnly, err := f.one("contractsOnly")
+	if err != nil || (contractsOnly != "" && contractsOnly != "1" && contractsOnly != "0") {
+		failure(w, 400, "contractsOnly must be 0 or 1")
+		return
+	}
+	if contractsOnly == "1" {
+		relations = append(relations, "COALESCE(a.contract_no,'')<>''")
+	}
+	known := map[string]bool{"contractsOnly": true, "type": true, "partnerCategory": true, "limit": true, "start": true}
 	for name, column := range map[string]string{"stencil": "p.stencil", "source": "p.source"} {
 		known[name] = true
 		if len(f[name]) > 0 {

@@ -1,0 +1,640 @@
+[
+  {
+    "report": "DefaultClnMedicalNoteReport",
+    "source_sha256": "537425e8e190a54ab2fa8894699785fe3da35b8e3dc87ffb5c379be04b1ed48a",
+    "html_sha256": "95722354e5646180e83d7afd560eb65a887082f182157ff410af71221a30696d",
+    "source_objects": 90,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 283,
+        "Bottom": 283,
+        "Left": 283,
+        "Right": 283
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 7825,
+      "PageContentHeight": 11341,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA5",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultHomePalliativeProceduresPlanReport",
+    "source_sha256": "a0b60f25df6a2abcd07ec1533ea3013f6017b5f3762a49f9a2c239ea80b575c5",
+    "html_sha256": "c9a164de6038c9a7f7c7fd431a9fa329bd7f6dc0dbcb7d99e909d243924dd777",
+    "source_objects": 32,
+    "source_subreports": 2,
+    "kind": "form",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 15842,
+      "PageContentHeight": 12242,
+      "PaperOrientation": "Landscape",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultLabANGIOMedicalNoteReport",
+    "source_sha256": "7f81bae1da5bb22d0016d7258c56df1ffe22bf3cecfa7b2fe8d27590cb9993f6",
+    "html_sha256": "9a845dab11501b8e8cd9a40ed0bdb1ccb76025388235296b298059903ca2889a",
+    "source_objects": 85,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 283,
+        "Bottom": 283,
+        "Left": 283,
+        "Right": 283
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 7825,
+      "PageContentHeight": 11341,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA5",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultLabCTMedicalNoteReport",
+    "source_sha256": "aebde5fd8acdec05a5f581302594e6fa943e7d1ae1b2f64e4732b0345e4dfe26",
+    "html_sha256": "34ee6b6db5ef52cd53d08989fd2af517ae9f3af760c45ab466c86091e2599899",
+    "source_objects": 82,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 283,
+        "Bottom": 283,
+        "Left": 283,
+        "Right": 283
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 7825,
+      "PageContentHeight": 11341,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA5",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultLabMedicalNoteReport",
+    "source_sha256": "ebd4f747a49af26a7f082437960194058b1fc6c6fbdaeb476938eb7a588cef2e",
+    "html_sha256": "47374d84911db344dc448ad4d2f9544ecb89d8cada66780f6b00175b7bdc5b02",
+    "source_objects": 84,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 283,
+        "Bottom": 283,
+        "Left": 283,
+        "Right": 283
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 7825,
+      "PageContentHeight": 11341,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA5",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultLabRMNMedicalNoteReport",
+    "source_sha256": "f66172e5bb6d7b6b41f40b3011012d12f38e7513f881b30b0cba3dcb0a9c1653",
+    "html_sha256": "a0902d98fe0535e493fd72e5eb0f9d8991118e009129faeea33303ab5977f01c",
+    "source_objects": 97,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 283,
+        "Bottom": 283,
+        "Left": 283,
+        "Right": 283
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 7825,
+      "PageContentHeight": 11341,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA5",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultLabSCINTMedicalNoteReport",
+    "source_sha256": "031d0bda21f7a14aba62aa05d0800b97f91abf4b311326ae8cfda798c0b9fe1c",
+    "html_sha256": "2ff660bb309e87e72620c50984bb68cbd8adf4afc4ebcab80982250e9067df0e",
+    "source_objects": 83,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 283,
+        "Bottom": 283,
+        "Left": 283,
+        "Right": 283
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 7825,
+      "PageContentHeight": 11341,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA5",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultMedicalDeviceLetterReport",
+    "source_sha256": "bdba31339f8e25026358361aceb44ad7027612ecc2ea11e24f4a288daa5711e9",
+    "html_sha256": "9920cb541159d9d8f66160270a708ac4884a39c16f3421cee493e66db2714ad3",
+    "source_objects": 50,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16840,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultMedicalLetterMedReport",
+    "source_sha256": "a5e6c50a5a574a0425d93a95a1e231e086164978b84e00326c4f1d28e4f7b844",
+    "html_sha256": "1489296edba0b37c557b438a2368b2e73509beecfdc917777c21d8f03b093ea9",
+    "source_objects": 39,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 3,
+    "sample_pages": 3,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 432,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 13041,
+      "PageContentHeight": 16408,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultMedicalLetterPalReport",
+    "source_sha256": "7ef2076eda2314a14cf1844a2911f90ffe73fec32a3520e8bd8821a3f055f80f",
+    "html_sha256": "c605e03f95608b1ba504c19c408c5906d28701b1258ef6b28c7002331402325f",
+    "source_objects": 20,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 13041,
+      "PageContentHeight": 16840,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultMedicalLetterReport",
+    "source_sha256": "71ced9a66ba9440225ceb9ea97899eb9f6bf11e1c42025d72a116e7946d65f7d",
+    "html_sha256": "25994ea96a7a332d5c5891bfcef1b62fafa6d9d6938d729fabdc32e4d82ed5d4",
+    "source_objects": 89,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 4,
+    "sample_pages": 4,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16840,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultPrescriptionReport",
+    "source_sha256": "a1fa7f3e30c34968a8dc0041b6764714b5a94fdf90ddef45a7ecd591f26e5b59",
+    "html_sha256": "5ece5b29070eb306f59fb84cd58046add4a16be91ae17424b36fd31a7de7dbbe",
+    "source_objects": 65,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 8392,
+      "PageContentHeight": 11907,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA5",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultRECAProceduresPlanReport",
+    "source_sha256": "cca4ad196ff509380fc6a2eee0348ad8dfa6dfad66f693d7a9c452456df8588c",
+    "html_sha256": "a19aa76289c7964726faddb0cb888ddca248d57137fe767a3019ffe5cc0a0549",
+    "source_objects": 77,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 13041,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperLetter",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultSickLeaveReport",
+    "source_sha256": "01d9684bf753ef6fbebf0c9d177904ba74bde8418405f60e99ee0d83b85a1abf",
+    "html_sha256": "370baa55b36c288119a8be0c2569cc6e624ed3d055433174fb90a302b4b1abab",
+    "source_objects": 126,
+    "source_subreports": 0,
+    "kind": "preprinted_overlay",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16840,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  },
+  {
+    "report": "DefaultWLAngioMedicalNoteReport",
+    "source_sha256": "dfc2285cb03df1f1fcb9c585f808947c51a5ad9044da0c6b34b0051f99f8d44d",
+    "html_sha256": "5dcb37d97454efa66e595afbc4c37915b91265092db22e94b5013b4bb508c9c6",
+    "source_objects": 110,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultWLCTMedicalNoteReport",
+    "source_sha256": "6ba3b6759553e2eec73c10520d0c2cae70254de05182cbb73bc5255df263d84e",
+    "html_sha256": "94c3f8a0e3358f2f4c5a07760c59f31529298adff7a27bcd063472eddbe70806",
+    "source_objects": 110,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultWLClnMedicalNoteReport",
+    "source_sha256": "3572cf6f028b042eca96436605b03b456105b4d4c5dd000c367d6cb2a5c6458b",
+    "html_sha256": "07e903daf80e3bf2fab5a50feaf45dee2fc035e106776470d17c26ac12318601",
+    "source_objects": 126,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultWLLabMedicalNoteReport",
+    "source_sha256": "500245bebb19e0ec35e85343c00afd53cd4423814c3b098560acf17adbbb0ad9",
+    "html_sha256": "c562406b04d63ceb9575ca7a32c5884b2a2397d1e7e84cbddd3c79e995669882",
+    "source_objects": 117,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultWLPrevMedicalNoteReport",
+    "source_sha256": "c6779c347f16bcf900c57958f7838afa9e90e1d5cb33fe2c80a81d3cb2a8f0e8",
+    "html_sha256": "723295eb1e52a1e7f9de5658c7eb309bbea11d24cf491a0d45696c6128310983",
+    "source_objects": 59,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 1,
+    "sample_pages": 1,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultWLRMNMedicalNoteReport",
+    "source_sha256": "80c7b402b8ba5152144e467612c79815f1817947685c818b2a3dcca300d58292",
+    "html_sha256": "c2559d220a03979aac03d31b85c92096300cd531e5af6850654e3a4d89ecdd05",
+    "source_objects": 115,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "DefaultWLScintiMedicalNoteReport",
+    "source_sha256": "7f2c200ce0e3e85695337cbd87b7f8e50555e3915ca62a336f238e365673203a",
+    "html_sha256": "7e6691e72094046cf4df9c42380bb82372227f7cdc6fc01aa66fc0a36babae11",
+    "source_objects": 112,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 2,
+    "sample_pages": 2,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "DISPLAY",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16839,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "noPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": false
+    }
+  },
+  {
+    "report": "ElectronicSickLeaveReport",
+    "source_sha256": "2e7de79c3acdcea7ba2c3b1a5d5b3a17a42077446c45eda1c6c70122d69b104a",
+    "html_sha256": "bbc4937d11ef25f707e223ee75f34f3d169300c23cec9822be00defd34808f34",
+    "source_objects": 279,
+    "source_subreports": 0,
+    "kind": "form",
+    "blank_pages": 3,
+    "sample_pages": 3,
+    "source_page_twips": {
+      "PageMargins": {
+        "Top": 0,
+        "Bottom": 0,
+        "Left": 0,
+        "Right": 0
+      },
+      "PrinterName": "",
+      "DriverName": "",
+      "PortName": "",
+      "PageContentWidth": 11907,
+      "PageContentHeight": 16840,
+      "PaperOrientation": "Portrait",
+      "PaperSize": "PaperA4",
+      "PaperSource": "Auto",
+      "PrinterDuplex": "Simplex",
+      "PrinterType": "defaultPrinter",
+      "DissociatePageSizeAndPrinterPaperSize": true
+    }
+  }
+]

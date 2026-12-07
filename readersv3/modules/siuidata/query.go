@@ -229,6 +229,10 @@ func (m *Module) queryHTTP(w http.ResponseWriter, r *http.Request, route string)
 		}
 		route = "records/" + kind
 	}
+	if route == "cldrugs" {
+		m.wiseMedDrugsHTTP(ctx, w, r, tx, f, ids, meta)
+		return
+	}
 	if route == "drugs" || route == "simple-drugs" || route == "drug-compensations" || route == "drug-relations" || strings.HasPrefix(route, "drugs/") {
 		m.drugsHTTP(ctx, w, r, tx, route, f, ids, meta)
 		return

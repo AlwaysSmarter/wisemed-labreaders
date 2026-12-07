@@ -175,7 +175,7 @@ func isSIUIServiceClientType(kind string) bool {
 }
 
 func validateHelloAgainstClaims(h HelloPayload, c *AuthClaims) error {
-	if len(h.EquipmentType) > 128 || len(h.EquipmentName) > 256 {
+	if len(h.EquipmentType) > 128 || len(h.EquipmentName) > 256 || len(h.DisplayName) > 256 {
 		return errors.New("equipment metadata too long")
 	}
 	if c == nil || !(h.ClientType == c.Role || c.Role == "service" && isSIUIServiceClientType(h.ClientType)) || h.ClientID != c.ClientID || h.ReaderID != c.ReaderID || h.EquipmentID != "" && h.EquipmentID != c.EquipmentID || h.UserID != "" && h.UserID != c.Subject || h.Label != "" && h.Label != c.Label {

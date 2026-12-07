@@ -141,9 +141,6 @@ func (f queryFilters) searchClauses(args *[]any, dest *[]string, column string) 
 			}
 			and := []string{}
 			for _, word := range words {
-				if len([]rune(word)) < 2 {
-					return fmt.Errorf("search words must have at least 2 characters")
-				}
 				*args = append(*args, likePattern(word))
 				and = append(and, fmt.Sprintf(column+" LIKE $%d", len(*args)))
 			}

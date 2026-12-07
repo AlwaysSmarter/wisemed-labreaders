@@ -149,9 +149,10 @@ Răspuns:
 {"type":"hello_ack","payload":{"connection_id":"<id-generat>","tenant_id":"clinic-a","client_type":"reader","client_id":"reader-client-1","reader_id":"reader-1","subject":"reader-1","expires_at":"2026-09-22T12:05:00Z"}}
 ```
 
-Este permisă o singură conexiune înregistrată per `(tenant_id, client_id)`
-și per `(tenant_id, equipment_id)` nenul. Regula client_id se aplică și browserelor
-și serviciilor. `reader_id` reprezintă tipul aplicației și poate fi comun mai multor
+Pentru readere și servicii este permisă o singură conexiune înregistrată per
+`(tenant_id, client_id)` și per `(tenant_id, equipment_id)` nenul. Conexiunile cu
+rolul autentificat `browser` sunt exceptate de la ambele verificări și nu rezervă
+identitățile echipamentelor; mai multe taburi pot folosi aceleași credențiale. `reader_id` reprezintă tipul aplicației și poate fi comun mai multor
 echipamente din același tenant. Cheile generate leagă client_id; valoarea implicită
 la creare este reader_id, iar alte instalări trebuie să aleagă un client_id distinct.
 Ferestrele de control primesc client_id unice emise de server. Comenzile HTTP

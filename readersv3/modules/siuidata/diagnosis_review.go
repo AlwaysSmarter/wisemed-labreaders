@@ -49,7 +49,7 @@ func (m *Module) diagnosisAdminHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method != "GET" {
 		u, e := url.Parse(r.Header.Get("Origin"))
-		if r.TLS == nil || r.Header.Get("X-SIUI-Internal") != "1" || (r.Header.Get("Origin") != "" && (e != nil || u.Host != r.Host || u.Scheme != "https")) {
+		if !m.requestHTTPS(r) || r.Header.Get("X-SIUI-Internal") != "1" || (r.Header.Get("Origin") != "" && (e != nil || u.Host != r.Host || u.Scheme != "https")) {
 			failure(w, 403, "HTTPS same-origin internal request required")
 			return
 		}

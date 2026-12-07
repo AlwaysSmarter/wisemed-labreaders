@@ -150,3 +150,12 @@ identificați stația prin metadatele sender_client_id/equipment_id.
 
 Actualizarea surselor necesită rebuild și distribuirea WSM și a aplicațiilor.
 Configurațiile, cheile și binarele instalate nu sunt schimbate automat.
+
+### Nume afișat în WSM
+
+În Identitate, „Nume afișat în WSM” folosește câmpul existent `reader.label`.
+Este trimis ca `display_name` la conectarea tuturor readerelor/utilitarelor.
+Dacă este gol, se folosește ID-ul clientului (`reader.analyzer_code`), apoi
+`reader.id`. Numele are maximum 256 bytes UTF-8. Reporniți aplicația după
+modificarea identității pentru a publica noul nume. Numele nu schimbă cheia sau
+identitatea instalării. WSM refuză două conexiuni cu același client în același tenant.

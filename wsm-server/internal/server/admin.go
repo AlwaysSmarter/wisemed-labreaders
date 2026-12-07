@@ -374,8 +374,13 @@ func (s *Server) adminLogout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]interface{}{"ok": true})
 }
 func (s *Server) deviceView(c *config.Config, id string, d config.Device) map[string]interface{} {
-	online := s.equipmentStatus(d.TenantID, d.EquipmentID)["online"] == true
-	return map[string]interface{}{"key_state": c.Security.Keys[id].AccessState(), "client_id": d.ClientID, "key_id": id, "equipment_id": d.EquipmentID, "reader_id": d.ReaderID, "subject": d.Subject, "tenant_id": d.TenantID, "issuer": c.Tenants[d.TenantID].Issuer, "audience": c.Security.Audience, "scopes": d.EffectiveScopes(), "roles": c.Security.Keys[id].Roles, "online": online}
+	status := s.equipmentStatus(d.TenantID, d.EquipmentID)
+	online := status["online"] == true
+	displayName := connectionDisplayName(d.ClientID, d.ReaderID)
+	if connection, ok := status["connection"].(ConnectionInfo); ok {
+		displayName = connection.DisplayName
+	}
+	return map[string]interface{}{"display_name": displayName, "key_state": c.Security.Keys[id].AccessState(), "client_id": d.ClientID, "key_id": id, "equipment_id": d.EquipmentID, "reader_id": d.ReaderID, "subject": d.Subject, "tenant_id": d.TenantID, "issuer": c.Tenants[d.TenantID].Issuer, "audience": c.Security.Audience, "scopes": d.EffectiveScopes(), "roles": c.Security.Keys[id].Roles, "online": online}
 }
 func (s *Server) adminDevices(w http.ResponseWriter, r *http.Request) {
 	c, sess, ok := s.requireAdmin(w, r, false)

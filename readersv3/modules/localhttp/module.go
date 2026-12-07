@@ -771,6 +771,11 @@ func (m *Module) handleReaderSettings(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "error": "invalid json body"})
 			return
 		}
+		req.ReaderLabel = strings.TrimSpace(req.ReaderLabel)
+		if len(req.ReaderLabel) > 256 {
+			writeJSON(w, http.StatusBadRequest, map[string]interface{}{"ok": false, "error": "Numele afișat în WSM poate avea maximum 256 bytes."})
+			return
+		}
 		mode := normalizeRepeatMode(req.RepeatMode)
 		commType := strings.TrimSpace(req.AnalyzerCommType)
 		protocol := strings.TrimSpace(req.AnalyzerProtocol)
@@ -792,9 +797,6 @@ func (m *Module) handleReaderSettings(w http.ResponseWriter, r *http.Request) {
 		nextSQLitePath := strings.TrimSpace(req.SQLitePath)
 		if isShimadzuGenericProtocol(protocol) || (protocol == "" && isShimadzuGenericProtocol(currentProtocol)) {
 			nextDBName, nextSQLitePath = shimadzuGenericDatabaseSettings(nextDBName, nextSQLitePath, requestedSubtype)
-			if strings.TrimSpace(req.ReaderLabel) == "" {
-				req.ReaderLabel = "Shimatzu"
-			}
 			if strings.TrimSpace(req.AnalyzerName) == "" {
 				req.AnalyzerName = "Shimatzu"
 			}
@@ -1148,7 +1150,7 @@ func (m *Module) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Password:      req.Password,
 		MedicalUnitID: strings.TrimSpace(req.MedicalUnitID),
 		DeviceID:      m.rt.ReaderID(),
-		DeviceName:    m.readerSetting("analyzer_name", m.readerSetting("label", m.rt.ReaderID())),
+		DeviceName:    m.readerSetting("analyzer_name", m.readerSetting("label", "")),
 	})
 	if err != nil {
 		writeJSON(w, http.StatusUnauthorized, map[string]interface{}{"ok": false, "error": err.Error()})
@@ -2736,11 +2738,11 @@ func (m *Module) readerPayload() map[string]interface{} {
 	return map[string]interface{}{
 		"id":                m.rt.ReaderID(),
 		"client_id":         firstNonEmpty(m.readerSetting("analyzer_code", ""), m.rt.ReaderID()),
-		"label":             m.readerSetting("label", m.rt.ReaderID()),
+		"label":             m.readerSetting("label", ""),
 		"medical_unit_id":   medicalUnitID,
 		"equipment_id":      equipmentID,
 		"equipment_type_id": equipmentTypeID,
-		"analyzer_name":     m.readerSetting("analyzer_name", m.readerSetting("label", m.rt.ReaderID())),
+		"analyzer_name":     m.readerSetting("analyzer_name", m.readerSetting("label", "")),
 		"analyzer_code":     m.readerSetting("analyzer_code", ""),
 		"comm_type":         m.analyzerSetting("comm_type", ""),
 		"protocol":          m.analyzerSetting("protocol", ""),
@@ -2946,8 +2948,8 @@ func (m *Module) readerSettingsPayload() map[string]interface{} {
 	settings := map[string]interface{}{
 		"repeat_mode":                     m.currentRepeatMode(),
 		"reader_id":                       m.readerSetting("id", m.rt.ReaderID()),
-		"reader_label":                    m.readerSetting("label", m.rt.ReaderID()),
-		"analyzer_name":                   m.readerSetting("analyzer_name", m.readerSetting("label", m.rt.ReaderID())),
+		"reader_label":                    m.readerSetting("label", ""),
+		"analyzer_name":                   m.readerSetting("analyzer_name", m.readerSetting("label", "")),
 		"analyzer_code":                   m.readerSetting("analyzer_code", ""),
 		"db_name":                         m.readerSetting("db_name", ""),
 		"local_http_address":              asString(m.rt.ModuleSettings(m.ID())["address"]),
@@ -3031,7 +3033,7 @@ func (m *Module) readerSettingsPayload() map[string]interface{} {
 
 	settings["repeat_mode"] = firstNonEmpty(asString(localHTTP["repeat_mode"]), asString(settings["repeat_mode"]))
 	settings["reader_id"] = firstNonEmpty(strings.TrimSpace(cfg.Reader.ID), asString(settings["reader_id"]))
-	settings["reader_label"] = firstNonEmpty(strings.TrimSpace(cfg.Reader.Label), asString(settings["reader_label"]))
+	settings["reader_label"] = strings.TrimSpace(cfg.Reader.Label)
 	settings["analyzer_name"] = firstNonEmpty(strings.TrimSpace(cfg.Reader.AnalyzerName), asString(settings["analyzer_name"]))
 	settings["analyzer_code"] = firstNonEmpty(strings.TrimSpace(cfg.Reader.AnalyzerCode), asString(settings["analyzer_code"]))
 	settings["db_name"] = firstNonEmpty(strings.TrimSpace(cfg.Reader.DBName), asString(settings["db_name"]))

@@ -221,3 +221,20 @@ test('generic topic subscriptions are restored after reconnect',async()=>{
   next.answer(next.sent.at(-1),'subscribe_ack',{ok:true});await tick();
  }finally{wsm.disconnect();}
 });
+
+test('discovery intersects installation and application filters and exposes display names',async()=>{
+ const {wsm,ws}=await connected();try{
+  wsm.clients=[{id:'ecard',client_id:'station',reader_id:'wisemed-pias-ecard'}];
+  const pending=wsm.listClients({client_id:'doctor',reader_id:'siui-bridge'});await tick();
+  const req=ws.sent.at(-1);assert.deepEqual(req.payload,{client_id:'doctor',reader_id:'siui-bridge'});
+  ws.answer(req,'connections',{connections:[
+   {id:'1',client_id:'doctor',reader_id:'siui-bridge',display_name:'Dr. Preda'},
+   {id:'2',client_id:'other',reader_id:'siui-bridge'},
+   {id:'3',client_id:'doctor',reader_id:'other'}
+  ]});
+  const result=await pending;assert.equal(result.length,1);assert.equal(result[0].displayName,'Dr. Preda');assert.ok(wsm.clients.some(c=>c.id==='ecard'));
+  const legacy=wsm.listClients();await tick();ws.answer(ws.sent.at(-1),'connections',{connections:[{client_id:'old'},{reader_id:'legacy'}]});
+  assert.deepEqual((await legacy).map(c=>c.display_name),['old','legacy']);
+  await assert.rejects(wsm.listClients({client_id:[]}),{code:'invalid_filter'});
+ }finally{wsm.disconnect();}
+});

@@ -53,6 +53,9 @@ $wsm = new WSMHttpClient(getenv('WSM_TEST_URL'), getenv('WSM_TEST_JWT'), [
     'connectTimeout'=>500, 'requestTimeout'=>2000, 'totalTimeout'=>5000,
 ], getenv('WSM_TEST_CA'));
 $client = $wsm->firstClient('reader');
+$matches = $wsm->listClients(null, [], ['client_id'=>$client['client_id'], 'reader_id'=>$client['reader_id']]);
+if (count($matches) !== 1 || $matches[0]['display_name'] !== $client['client_id']) exit(3);
+if ($wsm->listClients(null, [], ['client_id'=>$client['client_id'], 'reader_id'=>'wrong-type']) !== []) exit(4);
 $response = $wsm->callAPI($client, 'GET', '/api/status');
 if ($response['status'] !== 422 || $response['body']['error'] !== 'fixture_error') exit(2);
 echo 'PHP_HTTP_OK';

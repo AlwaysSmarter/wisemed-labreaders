@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 
 // Identity fields are immutable after Register; activity/topics use the hub lock.
 type ConnectionInfo struct {
+	DisplayName   string    `json:"display_name"`
 	EquipmentType string    `json:"equipment_type,omitempty"`
 	EquipmentName string    `json:"equipment_name,omitempty"`
 	EquipmentID   string    `json:"equipment_id,omitempty"`
@@ -64,14 +66,20 @@ func (h *Hub) Register(c *Connection, hello HelloPayload) bool {
 	if _, ok := h.connections[c.ID]; ok {
 		return false
 	}
-	// Application types may repeat; client and equipment instances must be unique per tenant.
+	// Browser tabs share credentials and have independent connection IDs.
+	// ClientType is validated against the authenticated role before registration.
+	// Only non-browser connections reserve client/equipment identities.
 	for _, other := range h.connections {
+		if hello.ClientType == "browser" || other.ClientType == "browser" {
+			continue
+		}
 		if c.TenantID == other.TenantID && (other.ClientID == hello.ClientID || c.EquipmentID != "" && other.EquipmentID == c.EquipmentID) {
 			return false
 		}
 	}
 	c.ClientType = hello.ClientType
 	c.ClientID = hello.ClientID
+	c.DisplayName = connectionDisplayName(hello.DisplayName, hello.ClientID, hello.ReaderID)
 	c.ReaderID = hello.ReaderID
 	c.Label = hello.Label
 	c.EquipmentType = hello.EquipmentType
@@ -231,4 +239,25 @@ func (c *Connection) Close() {
 			_ = c.conn.Close()
 		}
 	})
+}
+
+// Display metadata never participates in authentication or routing.
+func connectionDisplayName(values ...string) string {
+	for _, value := range values {
+		if value = strings.TrimSpace(value); value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+// Filters are intersected inside the authenticated tenant snapshot.
+func filterConnections(connections []ConnectionInfo, clientType, clientID, readerID string) []ConnectionInfo {
+	result := make([]ConnectionInfo, 0)
+	for _, c := range connections {
+		if (clientType == "" || c.ClientType == clientType) && (clientID == "" || c.ClientID == clientID) && (readerID == "" || c.ReaderID == readerID) {
+			result = append(result, c)
+		}
+	}
+	return result
 }

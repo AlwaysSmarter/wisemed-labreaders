@@ -99,7 +99,9 @@ to stderr/journal and omit credentials, query strings and medical message bodies
 Envelope: type, request_id, correlation_id, target, payload; the server stamps
 sender identity/tenant/scopes and transport metadata. Never trust caller-provided
 sender fields. IDs are bound at hello and cannot be changed by repeated hello.
-Only one connection per tenant+client_id and nonempty tenant+equipment_id is allowed.
+Only non-browser connections enforce uniqueness per tenant+client_id and nonempty
+tenant+equipment_id. Authenticated browsers may share both identities across tabs;
+each tab retains its own connection_id and does not reserve equipment identities.
 reader_id denotes the application type and may repeat within a tenant.
 
 Targets include connection/reader/equipment, their explicit ID lists, client_type,
@@ -1039,3 +1041,24 @@ Local checks passed: server race tests and main compilation, footer escaping,
 two offline builder tests (wrapper/export consistency and concurrent archive
 recovery), six offline updater tests including numbered releases, shell syntax
 and git diff whitespace checks.
+
+### 2026-12-07 — display names and exact discovery filters
+
+Hello/ConnectionInfo now expose display_name, bounded to 256 bytes and normalized
+as explicit name → client_id → reader_id. HTTP /api/connections and WSS
+list_connections intersect client_type/client_id/reader_id inside tenant snapshots.
+SDK listClients(filters) and PHP listClients(type, options, filters) preserve
+legacy APIs, normalize returned names and filter locally for older servers.
+Admin clients/devices and reader peer lists display names; offline keys fall back
+to client/type (names are not persisted into key registry). Existing tenant-local
+client uniqueness in live connections, static/managed keys, enrollment and edits
+remains enforced, including pending/inactive keys. Deletion frees the binding.
+WiseMED PHP get_siui_bridges now accepts identity filters; eCard picker shows
+names without changing equipment-based selection. Source changes only; no live
+services, configuration, tokens or installed binaries changed.
+
+Validation: full WSM go test -race ./... passed; after admin display changes,
+server/config race tests passed again. PHP wrapper HTTPS integration verifies
+combined identity filters. All 37 targeted SDK/admin Node tests passed. The wider
+SIUI SDK suite has an existing catalog parity failure for report/package (those
+catalog/route/test files are unchanged). No live WSM/CNAS/hardware test performed.

@@ -97,7 +97,7 @@ func (m *Module) issueTokenHTTP(w http.ResponseWriter, r *http.Request, subject 
 		failure(w, 403, "local WiseMED administrator browser session required")
 		return
 	}
-	if r.TLS == nil {
+	if !m.requestHTTPS(r) {
 		failure(w, 400, "HTTPS required")
 		return
 	}

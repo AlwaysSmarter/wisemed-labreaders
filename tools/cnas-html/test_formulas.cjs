@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');const F=require('../../readersv3/modules/siui/assets/reports/formulas.js');
+const env={field:n=>({'Row.flag':false,'Row.code':'PENS600','Row.qty':1234.5,'Row.date':new Date('2026-12-07T00:00:00Z')})[n]??null};
+assert.equal(F.evaluate("if {Row.code}='PENS' then '1' else if {Row.code}='PENS600' then '2' else ' '",env),'2');
+assert.equal(F.evaluate("if not {Row.flag} and not isnull({Row.code}) then 'X' else ''",env),'X');
+assert.equal(F.evaluate("if isnull({Missing}) then 'missing' else left({Missing},1)",env),'missing');
+assert.equal(F.evaluate("if (((524288 mod 2^20) \\ 2^19)>0) then 'DA' else 'NU'",env),'DA');
+assert.equal(F.evaluate("Mid(Split('J10;J20',';')[2],1,3)",env),'J20');
+assert.equal(F.evaluate("Cstr({Row.date},'ddMMyyyy')",env),'07122026');
+assert.equal(F.evaluate("DateDiff('d',{Row.date},{Row.date})+1",env),1);
+assert.equal(F.evaluate("Cstr({Row.qty})",env),'1,234.50');
+assert.equal(F.evaluate("Mid(Cstr(2026),4,2)",env),'26');
+assert.equal(F.evaluate("iva(2,b2i({Row.flag}),[1,0])",env),true);
+assert.throws(()=>F.evaluate("eval('alert(1)')",env),/Unsupported/);
+assert.throws(()=>F.parse("{Row.code}; process.exit()"),/Unsupported|Unparsed/);
+const reports=JSON.parse(fs.readFileSync('readersv3/modules/siui/assets/reports/reports.json'));let count=0;
+function walk(v){if(!v||typeof v!=='object')return;if(v.text!==undefined){F.parse(v.text);count++;}if(v.Syntax==='Crystal'&&v.Text){F.parse(v.Text);count++;}for(const x of Object.values(v))walk(x)}walk(reports);
+console.log('PASS formula semantics, nulls, dates, bit flags, indexing, numeric formats and injection rejection;',count,'source expressions parsed');

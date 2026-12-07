@@ -21,7 +21,7 @@ func TestApplicationTypeSharedButClientAndEquipmentUnique(t *testing.T) {
 	if !register("a", "adi", "30", "siui-bridge") || !register("a", "ana", "31", "siui-bridge") {
 		t.Fatal("shared application type rejected")
 	}
-	if register("a", "adi", "32", "reader") || register("a", "other", "30", "reader") || register("a", "adi", "", "browser") {
+	if register("a", "adi", "32", "reader") || register("a", "other", "30", "reader") {
 		t.Fatal("duplicate identity accepted")
 	}
 	if !register("b", "adi", "30", "siui-bridge") {
@@ -191,5 +191,142 @@ func TestConcurrentCreationCannotReserveSameClientTwice(t *testing.T) {
 	persisted, err := config.ReadDevices(c.Security.DeviceKeysFile)
 	if err != nil || len(persisted) != 1 {
 		t.Fatal("duplicate persisted", err)
+	}
+}
+
+func TestDisplayNamesAndDiscoveryFilters(t *testing.T) {
+	h := NewHub()
+	for _, tc := range []struct{ tenant, client, reader, name, want string }{
+		{"a", "one", "siui-bridge", " Dr. Preda ", "Dr. Preda"},
+		{"a", "two", "siui-bridge", "", "two"},
+		{"a", "", "legacy", "", "legacy"},
+		{"b", "one", "siui-bridge", "Other tenant", "Other tenant"},
+	} {
+		c := h.NewConnection(nil, tc.tenant, 8)
+		if !h.Register(c, HelloPayload{ClientType: "reader", ClientID: tc.client, ReaderID: tc.reader, DisplayName: tc.name}) {
+			t.Fatal("register")
+		}
+		if c.DisplayName != tc.want {
+			t.Fatalf("display name %q", c.DisplayName)
+		}
+	}
+	all := h.Snapshot("a")
+	if len(filterConnections(all, "", "", "siui-bridge")) != 2 {
+		t.Fatal("shared reader type")
+	}
+	got := filterConnections(all, "reader", "one", "siui-bridge")
+	if len(got) != 1 || got[0].DisplayName != "Dr. Preda" {
+		t.Fatal("combined filters", got)
+	}
+	if len(filterConnections(all, "", "one", "other")) != 0 {
+		t.Fatal("filters must intersect")
+	}
+	c := claimsFor("a", "reader", "one")
+	if validateHelloAgainstClaims(HelloPayload{DisplayName: strings.Repeat("x", 257)}, &c) == nil {
+		t.Fatal("unbounded display name")
+	}
+}
+
+func TestDeletedClientKeyCanBeCreatedAgain(t *testing.T) {
+	s, _ := adminFixture(t, `{"user_type":-1,"token":"LOGIN"}`)
+	cookie, csrf := loginAdmin(t, s, "a")
+	body := `{"equipment_id":"50","reader_id":"siui-bridge","client_id":"B69134"}`
+	if w := adminCall(s, "POST", "/admin/api/devices", body, cookie, csrf); w.Code != 201 {
+		t.Fatal(w.Code)
+	}
+	if w := adminCall(s, "POST", "/admin/api/devices", body, cookie, csrf); w.Code != 409 {
+		t.Fatal(w.Code)
+	}
+	var key string
+	for id, d := range s.current().Devices {
+		if d.ClientID == "B69134" {
+			key = id
+		}
+	}
+	if w := adminCall(s, "DELETE", "/admin/api/devices/"+key, "", cookie, csrf); w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if w := adminCall(s, "POST", "/admin/api/devices", body, cookie, csrf); w.Code != 201 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
+func TestWebSocketDiscoveryFilters(t *testing.T) {
+	f := newFixture(t)
+	_, _ = f.connect(t, "a", "reader", "station-one")
+	_, _ = f.connect(t, "a", "reader", "station-two")
+	_, _ = f.connect(t, "b", "reader", "station-one")
+	browser, _ := f.connect(t, "a", "browser", "operator")
+	send(t, browser, Envelope{Type: "list_connections", RequestID: "filter", Payload: map[string]interface{}{"client_id": "station-one"}})
+	reply := readType(t, browser, "connections")
+	list := reply.Payload["connections"].([]interface{})
+	if len(list) != 1 {
+		t.Fatal(list)
+	}
+	c := list[0].(map[string]interface{})
+	if c["tenant_id"] != "a" || c["display_name"] != "station-one" {
+		t.Fatal(c)
+	}
+	send(t, browser, Envelope{Type: "list_connections", RequestID: "none", Payload: map[string]interface{}{"client_id": "station-one", "reader_id": "missing"}})
+	if got := readType(t, browser, "connections").Payload["connections"].([]interface{}); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestWSSBrowserTabsShareCredentials(t *testing.T) {
+	for _, equipment := range []string{"", "shared-equipment"} {
+		t.Run("equipment="+equipment, func(t *testing.T) {
+			f := newFixture(t)
+			claims := claimsFor("a", "browser", "shared-browser")
+			claims.EquipmentID = equipment
+			token := signed(t, f.cfg, claims, "a-key")
+			tabs := make([]*websocket.Conn, 0, 10)
+			ids := make(map[string]bool)
+			for range 10 {
+				ws, _, err := f.dialer.Dial("wss"+strings.TrimPrefix(f.http.URL, "https")+"/ws", http.Header{"Authorization": []string{"Bearer " + token}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { ws.Close() })
+				send(t, ws, Envelope{Type: "hello", Payload: map[string]interface{}{"client_type": "browser", "client_id": claims.ClientID, "equipment_id": equipment}})
+				id := readType(t, ws, "hello_ack").Payload["connection_id"].(string)
+				if ids[id] {
+					t.Fatal("tabs share connection ID")
+				}
+				ids[id] = true
+				tabs = append(tabs, ws)
+			}
+			// Every tab remains usable after all ten have connected.
+			for _, ws := range tabs {
+				send(t, ws, Envelope{Type: "list_connections", RequestID: "tabs"})
+				if got := readType(t, ws, "connections").Payload["connections"].([]interface{}); len(got) != 10 {
+					t.Fatalf("got %d tabs", len(got))
+				}
+			}
+		})
+	}
+}
+
+func TestBrowserDoesNotReserveDeviceIdentity(t *testing.T) {
+	for _, browserFirst := range []bool{false, true} {
+		h := NewHub()
+		kinds := []string{"reader", "browser", "browser"}
+		if browserFirst {
+			kinds = []string{"browser", "browser", "reader"}
+		}
+		for _, kind := range kinds {
+			c := h.NewConnection(nil, "a", 8)
+			c.EquipmentID = "shared"
+			if !h.Register(c, HelloPayload{ClientType: kind, ClientID: "shared"}) {
+				t.Fatalf("rejected %s, browserFirst=%t", kind, browserFirst)
+			}
+		}
+		for _, kind := range []string{"reader", "service"} {
+			c := h.NewConnection(nil, "a", 8)
+			c.EquipmentID = "shared"
+			if h.Register(c, HelloPayload{ClientType: kind, ClientID: "shared"}) {
+				t.Fatalf("accepted duplicate %s", kind)
+			}
+		}
 	}
 }

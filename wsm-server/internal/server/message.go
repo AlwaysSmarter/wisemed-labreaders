@@ -26,6 +26,7 @@ type Target struct {
 }
 
 type HelloPayload struct {
+	DisplayName   string `json:"display_name,omitempty"`
 	EquipmentType string `json:"equipment_type,omitempty"`
 	EquipmentName string `json:"equipment_name,omitempty"`
 	EquipmentID   string `json:"equipment_id,omitempty"`

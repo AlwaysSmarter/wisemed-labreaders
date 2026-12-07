@@ -240,7 +240,7 @@ async function run(command){
  output('wsm › '+command.trim());
  if(parsed.command==='clients'){
   const data=await api('clients');
-  output(data.clients.length?data.clients.map(c=>`${c.id} | ${c.client_type} | ${c.client_id} | ${c.label||'—'} | equipment=${c.equipment_id||'—'} | reader=${c.reader_id||'—'} | IP=${c.remote_ip||'—'} | conectat=${c.connected_at} | topics=${(c.topics||[]).join(',')}`).join('\n'):'Niciun client conectat.');return;
+  output(data.clients.length?data.clients.map(c=>`${c.id} | ${c.client_type} | ${c.client_id} | ${c.display_name||c.client_id||c.reader_id||'—'} | equipment=${c.equipment_id||'—'} | reader=${c.reader_id||'—'} | IP=${c.remote_ip||'—'} | conectat=${c.connected_at} | topics=${(c.topics||[]).join(',')}`).join('\n'):'Niciun client conectat.');return;
  }
  if(['kick','reconnect','message'].includes(parsed.command)){
   const data=await api('clients/action','POST',{id:parsed.id,action:parsed.command,...(parsed.command==='message'?{message:parsed.message}:{})});
@@ -330,7 +330,7 @@ async function run(command){
  }
  if(['devices','list'].includes(parsed.command)){
   const data=await api('devices');const devices=data.devices||[];
-  outputKeyRows(devices,item=>`${item.equipment_id} | ${item.reader_id||'orice reader'} | client=${item.client_id||'—'} | ${item.key_id} | ${item.online?'online':'offline'}`);return;
+  outputKeyRows(devices,item=>`${item.display_name||item.client_id||item.reader_id||'—'} | ${item.equipment_id} | ${item.reader_id||'orice reader'} | client=${item.client_id||'—'} | ${item.key_id} | ${item.online?'online':'offline'}`);return;
  }
  if(['edit','delete'].includes(parsed.command)){
   const listed=await api('devices');const device=(listed.devices||[]).find(item=>item.equipment_id===parsed.equipment_id);

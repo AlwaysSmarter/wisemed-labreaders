@@ -302,6 +302,10 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, map[string]any{"ok": true, "operations": operations(), "insurance_houses": insuranceHouses(), "docmed_defaults": map[string]string{"providerCode": fiscal, "providerInsuranceHouse": cas, "insuranceHouseCode": cas}})
 	case route == "openapi.json" && r.Method == "GET":
 		respond(w, 200, openAPIDocument(m.rt.ReaderID()))
+	case route == "reports" || strings.HasPrefix(route, "reports/"):
+		m.cnasReportsHTTP(w, r, route)
+	case strings.HasPrefix(route, "prescription/"):
+		m.prescriptionPrintHTTP(w, r, route)
 	case strings.HasPrefix(route, "invoice/"):
 		m.invoiceHTTP(w, r, route, admin)
 	case route == "report/package":

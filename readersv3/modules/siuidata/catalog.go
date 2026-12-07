@@ -391,15 +391,23 @@ func catalogueLockKey(typ string) int32 {
 	}
 }
 
-// Dates are consumed only while reading the source; stored records are current
-// snapshots with no validity fields, including nested XML records.
+// Current snapshots retain contract validity for local referring-contract identity.
+// Other nomenclatures continue to discard validity after filtering.
 func currentRecord(r *xmlRecord, day string) (bool, error) {
 	_, _, keep, err := validity(r.Attributes, day)
 	if err != nil || !keep {
 		return false, err
 	}
-	delete(r.Attributes, "validFrom")
-	delete(r.Attributes, "validTo")
+	if r.Kind == "PhysicianSpeciality" {
+		for _, key := range []string{"validFrom", "validTo"} {
+			if r.Attributes[key] != "" {
+				r.Attributes[key], _ = date(r.Attributes[key]) // validity already validated above
+			}
+		}
+	} else {
+		delete(r.Attributes, "validFrom")
+		delete(r.Attributes, "validTo")
+	}
 	children := r.Children[:0]
 	for _, child := range r.Children {
 		keep, err := currentRecord(&child, day)

@@ -39,6 +39,9 @@ try {
 `
 
 func validateSchema(ctx context.Context, schema string, data []byte) error {
+	if bytes.Contains(data, []byte("???")) || bytes.Contains(data, []byte("urn:wisemed:cnas:unresolved")) {
+		return errors.New("unresolved CNAS mapping (???): sending is blocked")
+	}
 	base := "assets/schemas/validation/"
 	limit := maxData
 	names := []string{schema, "CommonReportingTypes.xsd", "CommonReportingTypesPE.xsd"}
