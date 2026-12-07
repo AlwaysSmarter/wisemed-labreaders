@@ -33,12 +33,13 @@ function scope(names, globals) {
   return ctx;
 }
 test('ecard local and remote routes exclude laboratory subviews', () => {
-  for (const remote of [false, true]) for (const path of ['/', '/orders', '/qc', '/daily-details', '/settings/analytes', '/settings/qc', '/settings/reader', '/settings/wss', '/settings/ecard', '/debug/ecard']) {
+  for (const remote of [false, true]) for (const path of ['/', '/orders', '/qc', '/daily-details', '/settings/analytes', '/settings/qc', '/settings/reader', '/settings/wss', '/settings/ecard', '/debug/ecard', '/debug/ecard/events']) {
     const state = {ecardMode:true};
     const ctx = scope(['currentUIPath','viewFromLocation','settingsSubViewFromLocation','pathForView'], {
       state, window:{location:{pathname:remote?'/control/':path}, WSM_REMOTE:remote?{route:()=>path}:null}
     });
-    assert.equal(ctx.viewFromLocation(), path.startsWith('/settings')?'analytes':path==='/debug/ecard'?'debug':'overview');
+    assert.equal(ctx.viewFromLocation(), path.startsWith('/settings')?'analytes':path==='/debug/ecard/events'?'ecard-events':path==='/debug/ecard'?'debug':'overview');
+    assert.equal(ctx.pathForView('ecard-events'), '/debug/ecard/events');
     state.settingsSubView = ctx.settingsSubViewFromLocation();
     assert.equal(state.settingsSubView, path === '/settings/wss'?'wss':path==='/settings/ecard'?'ecard':'reader');
     assert.equal(ctx.pathForView('analytes'), '/settings/'+state.settingsSubView);

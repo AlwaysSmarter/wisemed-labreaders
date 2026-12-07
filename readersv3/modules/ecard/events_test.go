@@ -104,3 +104,41 @@ func TestVisualStateEventsAreAvailableAtMinimalVerbosity(t *testing.T) {
 		t.Fatal("debug event leaked")
 	}
 }
+
+func TestEventContractSnapshotAndOwnership(t *testing.T) {
+	m := testModule(t)
+	m.rt = eventRuntime{publisher: &eventPublisher{}, level: 5}
+	first := testRequest()
+	first.Contract = Contract{CIF: "7991962", CUI: "7991962", Number: "2046", Date: "2023-06-28", House: "CAS-DJ", ProviderType: "CLN"}
+	second := first
+	second.Contract.Number = "2047"
+	seed(t, m.store, "contract-a", first, 0)
+	seed(t, m.store, "contract-b", second, 0)
+	m.emitEvent("owner", "contract-a", "worker", "operation_finished", nil)
+	m.emitEvent("owner", "contract-b", "worker", "operation_finished", nil)
+	m.emitEvent("other", "contract-a", "sdk", "test", nil)
+	m.emitEvent("", "", "pcsc", "reader_connected", nil)
+	// The event snapshot survives deletion of the source job and a fresh API read.
+	if _, err := m.store.db.Exec(`DELETE FROM jobs`); err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	m.events(w, httptest.NewRequest("GET", "/api/ecard/events", nil), "owner")
+	var out struct {
+		Items []struct {
+			Contract  *Contract `json:"contract"`
+			Operation string    `json:"operation"`
+		}
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Items) != 3 || out.Items[0].Contract == nil || *out.Items[0].Contract != first.Contract || out.Items[1].Contract == nil || *out.Items[1].Contract != second.Contract || out.Items[0].Operation != "sign" || out.Items[2].Contract != nil {
+		t.Fatalf("unexpected snapshots: %s", w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	m.events(w, httptest.NewRequest("GET", "/api/ecard/events", nil), "other")
+	if strings.Contains(w.Body.String(), "7991962") {
+		t.Fatal("another owner's contract leaked")
+	}
+}

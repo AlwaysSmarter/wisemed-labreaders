@@ -10,7 +10,7 @@ func TestECardUIRefreshRoutes(t *testing.T) {
 	m := &Module{rt: &wssSecretRuntime{services: map[string]interface{}{
 		"analyzer-config": map[string]interface{}{"protocol": "ecard"},
 	}}}
-	for _, path := range []string{"/", "/settings", "/settings/reader", "/settings/wss", "/settings/ecard", "/debug", "/debug/ecard", "/debug/wsm"} {
+	for _, path := range []string{"/", "/settings", "/settings/reader", "/settings/wss", "/settings/ecard", "/debug", "/debug/ecard", "/debug/ecard/events", "/debug/wsm"} {
 		t.Run(path, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			m.handleIndex(w, httptest.NewRequest("GET", path, nil))

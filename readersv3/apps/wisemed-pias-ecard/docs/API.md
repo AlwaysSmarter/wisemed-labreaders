@@ -450,7 +450,20 @@ Istoricul apelurilor include și intrări `SDK`, chiar dacă operația finală e
 
 ## Jurnal de evenimente
 
-Debug include **Evenimente în timp real**, cu buton de afișare live și filtru.
+**Debug eCard → Evenimente în timp real** (`/debug/ecard/events`) este o pagină
+separată de operațiile și diagnosticul eCard, disponibilă local și prin WSM.
+Pagina de loguri nu pornește citiri la inserarea cardului și nu solicită PIN.
+Include buton de afișare live, filtru text și
+selector pentru tupla contractuală exactă: cod furnizor (`cif`), CUI (`cui`),
+număr (`number`), data contractului (`date`), CAS (`house`), tip furnizor
+(`provider_type`). Fiecare eveniment nou asociat unui job salvează `operation`
+și `contract` la nivelul evenimentului, din cererea originală a jobului și cu
+verificarea proprietarului. Același snapshot este transmis live prin WSM și
+păstrat criptat în istoric. Selecția curentă din UI nu modifică atribuirea.
+Evenimentele hardware fără job și evenimentele vechi fără snapshot sunt marcate
+„Fără contract asociat”; nu li se atribuie ultimul contract folosit. Selectorul
+filtrează lista încărcată în browser (maximum 1.000 de evenimente), fără să
+modifice retenția existentă sau să migreze retroactiv evenimentele vechi.
 `GET /api/ecard/events?after=0` returnează până la 100 de evenimente în ordine,
 cu `items` și `cursor`; următoarea cerere folosește cursorul drept `after`.
 La afișare live, interfața verifică evenimentele la fiecare secundă și păstrează

@@ -1091,6 +1091,7 @@ const els = {
     orders: document.getElementById("view-orders"),
     qc: document.getElementById("view-qc"),
     debug: document.getElementById("view-debug"),
+    "ecard-events": document.getElementById("view-ecard-events"),
     history: document.getElementById("view-history"),
     operations: document.getElementById("view-operations"),
     wsm: document.getElementById("view-wsm"),
@@ -1248,11 +1249,12 @@ function bindEvents() {
       if(isSIUIMode()) window.history.replaceState({},"","/settings/siui");
       if(isESignatureMode()) window.history.replaceState({},"","/settings/pad");
     }
-    if (link.dataset.view === "debug" && !isHistoryMode() && !isSIUIMode() && !isSIUIDataMode() && !state.debugEnabled) {
+    if (link.dataset.view === "debug" && !state.ecardMode && !isHistoryMode() && !isSIUIMode() && !isSIUIDataMode() && !state.debugEnabled) {
       activateView("wsm"); return;
     }
     activateView(link.dataset.view);
   }));
+  document.getElementById("debug-ecard-events-link").addEventListener("click", () => activateView("ecard-events"));
   document.getElementById("debug-wsm-link").addEventListener("click", () => activateView("wsm"));
   document.getElementById("debug-communication-link").addEventListener("click", () => activateView("debug"));
   els.navSublinks.forEach((link) => link.addEventListener("click", () => {
@@ -1443,14 +1445,14 @@ window.wiseMEDECardRequest=async(path,method,body)=>{
  return {ok:response.ok,status:response.status,data:await response.json()};
 };
 async function mountECardPanel(mode) {
- const id=mode==="settings"?"settings-panel-ecard":"ecard-debug-panel";
+ const id=mode==="settings"?"settings-panel-ecard":mode==="events"?"ecard-events-panel":"ecard-debug-panel";
  let panel=document.getElementById(id);
  if(panel){panel.hidden=false;return;}
  panel=document.createElement("article");panel.id=id;panel.className="panel full-span";
- const container=mode==="settings"?els.views.analytes:els.views.debug;
+ const container=mode==="settings"?els.views.analytes:mode==="events"?els.views["ecard-events"]:els.views.debug;
  if(mode!=="settings")Array.from(container.children).forEach(node=>node.hidden=true);
  container.append(panel);panel.textContent="Se încarcă interfața eCard…";
- try{const data=await api("/api/ecard/ui");const frame=document.createElement("iframe");frame.title=mode==="settings"?"Configurare cititor eCard":"Debug endpointuri eCard";frame.dataset.mode=mode;frame.style="width:100%;height:78vh;border:0";frame.srcdoc=data.html;panel.replaceChildren(frame);}catch(error){panel.textContent=error.message;const retry=document.createElement("button");retry.textContent="Reîncearcă";retry.onclick=()=>{panel.remove();mountECardPanel(mode)};panel.append(retry);}
+ try{const data=await api("/api/ecard/ui");const frame=document.createElement("iframe");frame.title=mode==="settings"?"Configurare cititor eCard":mode==="events"?"Evenimente în timp real eCard":"Debug endpointuri eCard";frame.dataset.mode=mode;frame.style="width:100%;height:78vh;border:0";frame.srcdoc=data.html;panel.replaceChildren(frame);}catch(error){panel.textContent=error.message;const retry=document.createElement("button");retry.textContent="Reîncearcă";retry.onclick=()=>{panel.remove();mountECardPanel(mode)};panel.append(retry);}
 }
 
 async function loadECardDashboard() {
@@ -1963,7 +1965,7 @@ async function refreshAppUpdateStatus(force = false) {
 }
 
 function syncDebugNavVisibility() {
- if(state.ecardMode){els.debugNavLink.hidden=false;els.debugNavLink.textContent="Debug eCard";document.getElementById("debug-submenu").hidden=true;return;}
+ if(state.ecardMode){els.debugNavLink.hidden=false;els.debugNavLink.textContent="Debug eCard";document.getElementById("debug-submenu").hidden=false;document.getElementById("debug-wsm-link").hidden=true;document.getElementById("debug-communication-link").hidden=false;document.getElementById("debug-communication-link").textContent="Operații și diagnostic";document.getElementById("debug-ecard-events-link").hidden=false;return;}
   if (!els.debugNavLink) return;
   if(state.aiMode){els.debugNavLink.hidden=true;document.getElementById("debug-submenu").hidden=true;return;}
   const enabled = (isSIUIMode() || isHistoryMode() || isSIUIDataMode() || !!state.debugEnabled) && (Number(state.session?.user_type) || 0) <= 0;
@@ -2128,6 +2130,7 @@ function onAppUpdateIndicatorClick(event) {
 
 function activateView(name, pushHistory = true) {
  if(state.aiMode && !["analytes","wsm","help"].includes(name)) name="analytes";
+ if(name==="ecard-events"&&!state.ecardMode) name="overview";
  if(name==="history"&&!isHistoryMode()) name="overview";
  if(name==="operations"&&!isSIUIMode()) name="overview";
  if((state.formatterMode && ["orders","qc","daily-details","debug"].includes(name)) || (state.ecardMode && ["orders","qc","daily-details"].includes(name))) name="overview";
@@ -2149,7 +2152,8 @@ function activateView(name, pushHistory = true) {
   }
   if (name === "wsm" && (Number(state.session?.user_type) || 0) > 0) name = "overview";
   state.currentView = name;
-  els.navLinks.forEach((link) => link.classList.toggle("active", link.dataset.view === (name === "wsm" ? "debug" : name)));
+  els.navLinks.forEach((link) => link.classList.toggle("active", link.dataset.view === (["wsm","ecard-events"].includes(name) ? "debug" : name)));
+  document.getElementById("debug-ecard-events-link").classList.toggle("active", name === "ecard-events");
   document.getElementById("debug-wsm-link").classList.toggle("active", name === "wsm");
   document.getElementById("debug-communication-link").classList.toggle("active", name === "debug");
   if(name !== "analytes") els.navSublinks.forEach(link => link.classList.remove("active"));
@@ -2163,6 +2167,7 @@ function activateView(name, pushHistory = true) {
       window.history.pushState({ view: name }, "", path);
     }
   }
+  if(state.ecardMode && name==="ecard-events"){mountECardPanel("events");return;}
   if(state.ecardMode && name==="debug"){mountECardPanel("debug");return;}
   if(name === "history") {loadCentralHistory();return;}
   if(name === "overview" && isSIUIDataMode()) {mountSIUIDataDashboard();return;}
@@ -2219,7 +2224,7 @@ function renderTopbarTitle() {
  if(state.currentView==="history"){document.getElementById("dashboard-title").textContent="Istoric";return;}
  if(state.currentView==="operations"){document.getElementById("dashboard-title").textContent="Operations";return;}
  if(state.currentView === "wsm"){document.getElementById("dashboard-title").textContent="Debug · WSM";return;}
- if(state.ecardMode){document.getElementById("dashboard-title").textContent=state.currentView==="analytes" ? (state.settingsSubView==="wss" ? "WSM / WSS" : state.settingsSubView==="ecard"?"Cititor și terminal eCard":"Server și actualizări") : (state.currentView==="debug"?"Debug eCard":"PIAS eCard");return;}
+ if(state.ecardMode){document.getElementById("dashboard-title").textContent=state.currentView==="analytes" ? (state.settingsSubView==="wss" ? "WSM / WSS" : state.settingsSubView==="ecard"?"Cititor și terminal eCard":"Server și actualizări") : (state.currentView==="ecard-events"?"Evenimente în timp real eCard":state.currentView==="debug"?"Debug eCard":"PIAS eCard");return;}
  if(state.formatterMode){document.getElementById("dashboard-title").textContent=state.currentView==="analytes" ? (state.settingsSubView==="wss" ? "WSS" : "Server și actualizări") : "HTML Print Formatter";return;}
   if (state.currentView === "analytes" && state.settingsSubView === "wss") { document.getElementById("dashboard-title").textContent = "WSS"; return; }
  if(isESignatureMode()) {
@@ -2275,6 +2280,7 @@ function renderTopbarTitle() {
 function viewFromLocation() {
  if(state.aiMode) return currentUIPath()==="/debug/wsm" ? "wsm" : "analytes";
  if(currentUIPath() === "/debug/wsm") return "wsm";
+ if(state.ecardMode && currentUIPath()==="/debug/ecard/events") return "ecard-events";
  if(state.ecardMode && currentUIPath().startsWith("/debug")) return "debug";
  if(state.ecardMode || state.formatterMode) return currentUIPath().startsWith("/settings") ? "analytes" : "overview";
  if(isHistoryMode()) return currentUIPath()==="/history" ? "history" : currentUIPath()==="/debug" ? "debug" : currentUIPath().startsWith("/settings") ? "analytes" : "overview";
@@ -2318,6 +2324,7 @@ function settingsSubViewFromLocation() {
 }
 
 function pathForView(name) {
+ if(state.ecardMode && name==="ecard-events")return "/debug/ecard/events";
  if(state.ecardMode && name==="debug")return "/debug/ecard";
  if(state.ecardMode && name==="analytes" && state.settingsSubView==="ecard")return "/settings/ecard";
  if(state.aiMode) return name==="wsm" ? "/debug/wsm" : state.settingsSubView==="wss" ? "/settings/wss" : "/settings/reader";

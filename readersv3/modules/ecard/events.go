@@ -52,6 +52,20 @@ func (m *Module) emitEvent(owner, job, source, kind string, data interface{}) {
 		}
 	}
 	v := map[string]interface{}{"time": time.Now().UTC().Format(time.RFC3339Nano), "job": job, "source": source, "event": kind, "type": eventType(source, kind), "subtype": kind, "data": data}
+	// Snapshot the immutable job identity before persistence and live publication.
+	// Never attribute idle hardware events to the last selected contract.
+	if job != "" {
+		var blob []byte
+		var request Request
+		if err := m.store.db.QueryRow(`SELECT request FROM jobs WHERE id=? AND owner=?`, job, owner).Scan(&blob); err == nil {
+			if err := m.store.open(blob, job, &request); err == nil {
+				v["operation"] = request.Operation
+				if request.Contract.Validate() == nil {
+					v["contract"] = request.Contract
+				}
+			}
+		}
+	}
 	raw, e := json.Marshal(v)
 	full := raw
 	if len(raw) > 65536 {
