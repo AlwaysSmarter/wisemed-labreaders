@@ -140,6 +140,12 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		failure(w, 409, "wait for active uploads/imports before changing settings")
 		return
 	}
+	m.dbMu.Lock()
+	defer m.dbMu.Unlock()
+	if m.dbInit != nil {
+		failure(w, 409, "wait for database initialization/migration before changing settings")
+		return
+	}
 	cfg, e := config.Load(m.rt.ConfigPath())
 	if e != nil {
 		failure(w, 500, "cannot load configuration")
@@ -165,13 +171,11 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		failure(w, 500, "cannot save configuration")
 		return
 	}
-	m.dbMu.Lock()
 	old := m.db
 	m.db = nil
 	m.cfgMu.Lock()
 	m.cfg = c
 	m.cfgMu.Unlock()
-	m.dbMu.Unlock()
 	if old != nil {
 		old.Close()
 	}

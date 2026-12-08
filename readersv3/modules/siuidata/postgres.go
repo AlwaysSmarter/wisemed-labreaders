@@ -223,21 +223,68 @@ func ensurePostgresSchema(ctx context.Context, p *pgxpool.Pool) error {
 	return tx.Commit(ctx)
 }
 
+type databaseInitialization struct {
+	done chan struct{}
+	db   *pgxpool.Pool
+	err  error
+}
+
 func (m *Module) database(ctx context.Context) (*pgxpool.Pool, error) {
+	return m.databaseWithConnector(ctx, connectPostgres)
+}
+
+// A request may stop waiting, but it must never cancel or restart a migration.
+// Only module shutdown cancels initialization; concurrent callers share it.
+func (m *Module) databaseWithConnector(ctx context.Context, connect func(context.Context, settings) (*pgxpool.Pool, error)) (*pgxpool.Pool, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	m.dbMu.Lock()
-	defer m.dbMu.Unlock()
+	if m.workCtx == nil || m.workCtx.Err() != nil {
+		m.dbMu.Unlock()
+		return nil, errors.New("SIUI Data is not running")
+	}
 	if m.db != nil {
-		return m.db, nil
+		db := m.db
+		m.dbMu.Unlock()
+		return db, nil
 	}
-	m.cfgMu.RLock()
-	c := m.cfg
-	m.cfgMu.RUnlock()
-	if c.PGRootCert != "" {
-		c.PGRootCert = m.rt.ResolvePath(c.PGRootCert)
+	pending := m.dbInit
+	if pending == nil {
+		m.cfgMu.RLock()
+		c := m.cfg
+		m.cfgMu.RUnlock()
+		if c.PGRootCert != "" {
+			c.PGRootCert = m.rt.ResolvePath(c.PGRootCert)
+		}
+		pending = &databaseInitialization{done: make(chan struct{})}
+		m.dbInit = pending
+		go func() {
+			if m.rt != nil {
+				m.rt.Logf("siui-data: initializing PostgreSQL and migrating schema; catalogue requests wait until ready")
+			}
+			pending.db, pending.err = connect(m.workCtx, c)
+			if m.rt != nil {
+				if pending.err != nil {
+					m.rt.Logf("siui-data: PostgreSQL initialization failed: %v", pending.err)
+				} else {
+					m.rt.Logf("siui-data: PostgreSQL ready, schema version %d", latestSchemaVersion)
+				}
+			}
+			m.dbMu.Lock()
+			m.db = pending.db
+			m.dbInit = nil
+			close(pending.done)
+			m.dbMu.Unlock()
+		}()
 	}
-	var e error
-	m.db, e = connectPostgres(ctx, c)
-	return m.db, e
+	m.dbMu.Unlock()
+	select {
+	case <-ctx.Done():
+		return nil, fmt.Errorf("SIUI Data pregateste baza de date; reincercati dupa finalizarea migrarii: %w", ctx.Err())
+	case <-pending.done:
+		return pending.db, pending.err
+	}
 }
 
 // Rendering is set based in PostgreSQL. No full catalogue or relationship map is

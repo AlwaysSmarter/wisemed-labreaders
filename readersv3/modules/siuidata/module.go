@@ -41,6 +41,7 @@ type Module struct {
 	cfgMu       sync.RWMutex
 	dbMu        sync.Mutex
 	db          *pgxpool.Pool
+	dbInit      *databaseInitialization
 	workMu      sync.Mutex
 	workWG      sync.WaitGroup
 	running     int
@@ -157,6 +158,8 @@ func (m *Module) Init(rt module.Runtime) error {
 	return nil
 }
 func (m *Module) Start(ctx context.Context) error {
+	// Initialize on the module lifetime, independently of browser requests.
+	go func() { _, _ = m.database(m.workCtx) }()
 	localDone := make(chan struct{})
 	go func() { defer close(localDone); m.watchLocal(ctx) }()
 	defer func() {
@@ -166,6 +169,12 @@ func (m *Module) Start(ctx context.Context) error {
 		m.workMu.Unlock()
 		<-localDone
 		m.workWG.Wait()
+		m.dbMu.Lock()
+		pending := m.dbInit
+		m.dbMu.Unlock()
+		if pending != nil {
+			<-pending.done
+		}
 		m.dbMu.Lock()
 		if m.db != nil {
 			m.db.Close()

@@ -12,12 +12,12 @@ logging:
 modules:
     app-updates:
         app_id: barcodeprinter-v3
-        auto_download: true
+        auto_download: "true"
         base_url: http://127.0.0.1:19090
         channel: stable
         current_version: 1.0.0
         download_dir: ./updates
-        enabled: true
+        enabled: "true"
     barcode-printer:
         auth_password: admin
         auth_username: admin
@@ -317,46 +317,49 @@ modules:
         processed_dir: ./processed
     wisemed-api:
         api_key_echipament: '-'
-        cfg_wisemed_ip: ldse.wisemed.eu
+        cfg_wisemed_ip: hitmed.wisemed.eu
         cfg_wisemed_key: 27c490bb-c9e4-47aa-bf6d-ebd2a1add35e
         cfg_wisemed_path: /wisemed-api/apiv2
         cfg_wisemed_port: "443"
         cfg_wisemed_protocol: https
-        cod_echipament: TGMURES1
-        echipament_id: "159"
-        login_token: 1182-6607d779d62b147b112a04f389542086
+        cod_echipament: barcodeprinter-v3-radulocal
+        echipament_id: "41"
+        login_token: 1204-0908722aef57c0574014a0ac97fa2043
         login_user_id: "1"
         nr_rackuri: "0"
         numar_serial_echipament: TGMURES1-001
         nume_pe_raport_final: WiseMED Barcode Utility
         pozitii_pe_rack: "0"
         producator_echipament: WiseMED
-        tip_de_echipament_id: "2"
-        unitate_medicala_id: "19"
+        tip_de_echipament_id: "3"
+        unitate_medicala_id: "1"
     wisemed-ws:
         audience: wsm-server
         auth_mode: device_key
         ca_file: ""
+        device_secret: WH7K0di2Xbfh7mVBNB5Wc5h0Kqxl53NP9qsj3rPsaX8
         enabled: true
         heartbeat_ms: 15000
-        issuer: ""
-        key_id: ""
-        reconnect_delay_ms: 5000
+        issuer: https://hitmed.wisemed.eu
+        key_id: device-FbYG3qRWf3M0TYV0VmU8wNuK_NHBJGdLaBNXCS9Bo3Y
+        reconnect_delay_ms: 30000
+        scopes: route:reply,route:event,route:command,devices:debug,connections:read,server:status,api:invoke,api:admin,route:broadcast,topics:subscribe,wisemed:proxy
         secret_file: ""
-        tenant_id: ""
+        subject: device-FbYG3qRWf3M0TYV0VmU8wNuK_NHBJGdLaBNXCS9Bo3Y
+        tenant_id: hitmed
         token_file: ""
         token_path: ""
-        url: wss://wslocal.wisemed.eu/ws
+        url: wss://ws.wisemed.eu/ws
 reader:
-    analyzer_code: TGMURES1
-    analyzer_name: WiseMED Barcode Utility
+    analyzer_code: barcodeprinter-v3-radulocal
+    analyzer_name: BC Radu local
     db_name: barcodeprinter-v3.db
     id: barcodeprinter-v3
-    label: Barcode Printer
+    label: BC Radu local
 results:
     auto_confirm_wisemed: false
 wisemed_ws:
     enabled: true
     heartbeat_ms: 15000
-    reconnect_delay_ms: 5000
-    url: wss://wslocal.wisemed.eu/ws
+    reconnect_delay_ms: 30000
+    url: wss://ws.wisemed.eu/ws

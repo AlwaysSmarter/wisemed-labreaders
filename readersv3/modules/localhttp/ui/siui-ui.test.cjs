@@ -66,7 +66,7 @@ test('SIUI hides analyzer and results settings while retaining CNAS, server and 
  const sections=[{hidden:false},{hidden:false}];
  const links=['siui','reader','wss','astm-specimens'].map(name=>({dataset:{settingsSubview:name},hidden:false}));
  const submenu={hidden:true};
- const ctx=scope(['applyBarcodeModeUI'],{state:{language:'ro'},els:{settingsSubmenu:submenu,navSublinks:links},isSIUIMode:()=>true,barcodeNavButton:()=>({}),document:{querySelectorAll:()=>sections,getElementById:()=>({})}});
+ const ctx=scope(['applySIUIIdentityLabels','applyBarcodeModeUI'],{state:{language:'ro'},els:{settingsSubmenu:submenu,navSublinks:links},isSIUIMode:()=>true,barcodeNavButton:()=>({}),document:{querySelectorAll:()=>sections,getElementById:()=>({})}});
  ctx.applyBarcodeModeUI();assert.ok(sections.every(s=>s.hidden));assert.equal(submenu.hidden,false);assert.deepEqual(links.map(l=>l.hidden),[false,false,false,true]);
 });
 test('download reconstruction uses every offset and rejects a stalled response',async()=>{

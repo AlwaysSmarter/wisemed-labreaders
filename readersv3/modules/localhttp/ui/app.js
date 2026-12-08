@@ -1581,7 +1581,41 @@ function barcodeNavButton(viewName) {
   return document.querySelector(`.nav-link[data-view="${viewName}"]`);
 }
 
+function applySIUIIdentityLabels() {
+  const form = els.readerSettingsForm;
+  if (!isSIUIMode() || !form) return;
+  const english = state.language === "en";
+  const fields = [
+    ["reader_id", "Tip aplicație (Reader ID)", "Application type (Reader ID)",
+      "Pentru SIUI Bridge, folosește siui-bridge.", "For SIUI Bridge, use siui-bridge."],
+    ["analyzer_code", "Parafă medic / legal (Client ID WSM)", "Doctor stamp / legal (WSM Client ID)",
+      "Introdu parafa exactă din Employee Details → Parafă (stamp_for_doctor), de exemplu B69134. Pentru reprezentantul legal, introdu legal. Validarea individuală la 72h caută întâi bridge-ul medicului și, numai dacă lipsește, bridge-ul legal. Salvează și repornește aplicația.",
+      "Enter the exact stamp from Employee Details → Doctor stamp (stamp_for_doctor), e.g. B69134. For the legal representative, enter legal. Individual 72h validation selects the doctor's bridge first and uses legal only when it is absent. Save and restart the application."],
+    ["reader_label", "Nume afișat în WSM (medic / reprezentant legal)", "WSM display name (doctor / legal representative)",
+      "Exemplu: Dr. Popescu sau Reprezentant legal. Selecția bridge-ului folosește parafa / legal din Client ID, nu acest nume.",
+      "Example: Dr. Smith or Legal representative. Bridge selection uses the stamp / legal Client ID, not this name."],
+  ];
+  for (const [name, roLabel, enLabel, roHelp, enHelp] of fields) {
+    const field = form.elements.namedItem(name);
+    const label = field?.closest("label");
+    if (!label) continue;
+    const title = label.querySelector("span");
+    if (title) title.textContent = english ? enLabel : roLabel;
+    const helpId = `siui-identity-${name}-help`;
+    let help = document.getElementById(helpId);
+    if (!help) { help = document.createElement("small"); help.id = helpId; help.className = "small muted"; label.append(help); }
+    help.textContent = english ? enHelp : roHelp;
+    field.setAttribute("aria-describedby", helpId);
+  }
+  form.elements.namedItem("analyzer_code").placeholder = "B69134 / legal";
+  const description = form.querySelector(".settings-section-identity .settings-section-head > p");
+  if (description) description.textContent = english
+    ? "The WSM Client ID identifies the doctor's bridge (stamp) or the legal representative's bridge (legal). Configure the SIUI certificate and licence separately."
+    : "Client ID-ul WSM identifică bridge-ul medicului (parafa) sau al reprezentantului legal (legal). Certificatul și licența SIUI se configurează separat.";
+}
+
 function applyBarcodeModeUI() {
+ applySIUIIdentityLabels();
  if(state.ecardMode) {applyECardUI();return;}
  if(state.aiMode) {applyWiseMEDAIUI();return;}
  for(const id of ["siui-data-versions-nav","siui-data-explorer-nav","siui-data-diagnoses-nav","siui-data-setup-nav"]){const link=document.getElementById(id);if(link)link.hidden=!isSIUIDataMode()||!!window.WSM_REMOTE;}
@@ -7304,7 +7338,7 @@ function renderWSSPanel() {
       <label data-wss-auth="device_key">Audiență JWT<input name="audience"></label>
       <label data-wss-auth="device_key">Subiect JWT<input name="subject"></label>
       <label>Tip aplicație (Reader ID)<output id="wss-reader-type"></output></label>
-      <label>ID client / instalare<output id="wss-client-identity"></output><small>Preluat din Identitate → Cod analizor. Unic în tenant și identic cu Client ID-ul cheii WSM. Modifică identitatea în setările aplicației și repornește.</small></label>
+      <label>${isSIUIMode() ? "Parafă medic / legal (Client ID WSM)" : "ID client / instalare"}<output id="wss-client-identity"></output><small>${isSIUIMode() ? "Preluat din Identitate → Parafă medic / legal. Folosește parafa exactă din Employee Details pentru medic sau legal pentru reprezentantul legal." : "Preluat din Identitate → Cod analizor."} Unic în tenant și identic cu Client ID-ul cheii WSM. Modifică identitatea în setările aplicației și repornește.</small></label>
       <label data-wss-auth="device_key">Cheie WSS<input name="device_secret" type="password" autocomplete="new-password" spellcheck="false"><small>Cheia generată în consola WSM. Lasă gol pentru a păstra cheia salvată.</small></label>
       <label data-wss-auth="device_key">Fișier cheie pe calculatorul echipamentului<input name="secret_file" autocomplete="off" spellcheck="false"></label>
       <label data-wss-auth="token_file">Fișier JWT pe calculatorul echipamentului<input name="token_file" autocomplete="off" spellcheck="false"></label>

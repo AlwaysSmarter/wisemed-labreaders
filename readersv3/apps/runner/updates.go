@@ -82,8 +82,8 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 	downloadDir := resolveConfigPath(cfg, firstNonEmpty(strSetting(settings, "download_dir"), "./updates"))
 	if resp.Mandatory {
 		mandatoryConsolef("app-updates: update obligatoriu detectat pentru %s: %s -> %s", appID, currentVersion, resp.LatestVersion)
-		mandatoryConsolef("app-updates: incepe download-ul in %s", downloadDir)
 	}
+	startupConsolef("app-updates: incepe download-ul in %s", downloadDir)
 	log.Printf("app-updates: download request start url=%s target_dir=%s mandatory=%t", resp.DownloadURL, downloadDir, resp.Mandatory)
 	if resp.Mandatory {
 		mandatoryConsolef("app-updates: download url %s", resp.DownloadURL)
@@ -109,9 +109,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 			}
 			lastProgress = percent
 			log.Printf("app-updates: download progress %d%% received=%s total=%s speed=%s/s", percent, formatBytes(progress.ReceivedBytes), formatBytes(progress.TotalBytes), formatBytes(speed))
-			if resp.Mandatory {
-				mandatoryConsolef("app-updates: progres download %d%% (%s / %s, %s/s)", percent, formatBytes(progress.ReceivedBytes), formatBytes(progress.TotalBytes), formatBytes(speed))
-			}
+			startupConsolef("app-updates: progres download %d%% (%s / %s, %s/s)", percent, formatBytes(progress.ReceivedBytes), formatBytes(progress.TotalBytes), formatBytes(speed))
 			return
 		}
 		if progress.ReceivedBytes == lastProgress {
@@ -122,21 +120,19 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		}
 		lastProgress = progress.ReceivedBytes
 		log.Printf("app-updates: download progress received=%s speed=%s/s", formatBytes(progress.ReceivedBytes), formatBytes(speed))
-		if resp.Mandatory {
-			mandatoryConsolef("app-updates: downloadat %s (%s/s)", formatBytes(progress.ReceivedBytes), formatBytes(speed))
-		}
+		startupConsolef("app-updates: downloadat %s (%s/s)", formatBytes(progress.ReceivedBytes), formatBytes(speed))
 	})
 	if err != nil {
 		if resp.Mandatory {
 			mandatoryConsolef("app-updates: eroare download: %v", err)
 			return fmt.Errorf("mandatory update download failed: %w", err)
 		}
-		log.Printf("app-updates: download failed: %v", err)
+		startupConsolef("app-updates: eroare download: %v", err)
 		return nil
 	}
 	log.Printf("app-updates: download completed path=%s sha256=%s", filePath, checksum)
+	startupConsolef("app-updates: download complet in %s", filePath)
 	if resp.Mandatory {
-		mandatoryConsolef("app-updates: download complet in %s", filePath)
 		mandatoryConsolef("app-updates: checksum descarcat %s", checksum)
 	}
 	if resp.ChecksumSHA256 != "" && !strings.EqualFold(strings.TrimSpace(resp.ChecksumSHA256), checksum) {
@@ -149,7 +145,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 			log.Printf("app-updates: mandatory update checksum mismatch but application will continue with UI warning: %v", err)
 			return nil
 		}
-		log.Printf("app-updates: %v", err)
+		startupConsolef("app-updates: eroare checksum: %v", err)
 		return nil
 	}
 	// Immutable Docker images are replaced by the host updater. Keep the shared
@@ -176,7 +172,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		}
 		return errUpdateStarted
 	}
-	log.Printf("app-updates: optional update downloaded to %s", filePath)
+	startupConsolef("app-updates: update descarcat in %s; aplicarea automata nu este activa pentru acest mod de rulare/pachet", filePath)
 	return nil
 }
 
