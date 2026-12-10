@@ -84,7 +84,7 @@ func (m *Module) wiseMedDrugsHTTP(ctx context.Context, w http.ResponseWriter, r 
 	where := []string{"d.import_id=ANY($1::uuid[])"}
 	columns := wiseMedDrugColumns()
 	columns["_filter_nume_categorie_boala"] = columns["cld_diseaseName"]
-	ignored := map[string]bool{"type": true, "partnerCategory": true, "limit": true, "start": true, "fid": true, "sfid": true, "cmd": true, "fisaid": true, "retetaid": true, "_dc": true, "siui_data": true}
+	ignored := map[string]bool{"type": true, "partnerCategory": true, "limit": true, "start": true, "fid": true, "sfid": true, "cmd": true, "fisaid": true, "retetaid": true, "_dc": true, "siui_data": true, "icd10Code": true, "cim10Code": true, "listCodes": true, "listOptions": true}
 	for key, values := range f {
 		if ignored[key] {
 			continue
@@ -94,7 +94,7 @@ func (m *Module) wiseMedDrugsHTTP(ctx context.Context, w http.ResponseWriter, r 
 			failure(w, 400, "unknown WiseMed medicine filter: "+key)
 			return
 		}
-		// Chip values separated by ';' are alternatives; separate fields use AND.
+		// Every name fragment must match; list/code chips remain alternatives.
 		alternatives := []string{}
 		for _, v := range values {
 			for _, part := range strings.Split(v, ";") {
@@ -103,15 +103,78 @@ func (m *Module) wiseMedDrugsHTTP(ctx context.Context, w http.ResponseWriter, r 
 					continue
 				}
 				args = append(args, likePattern(normalizeText(part)))
-				alternatives = append(alternatives, fmt.Sprintf("siui_data_drug_fold(COALESCE(%s,'')) LIKE $%d ESCAPE E'\\\\'", column, len(args)))
+				if key == "d_name" {
+					column = "d.name_normalized"
+				}
+				expression := "siui_data_drug_fold(COALESCE(" + column + ",''))"
+				if key == "d_name" {
+					expression = column
+				}
+				alternatives = append(alternatives, fmt.Sprintf("%s LIKE $%d ESCAPE E'\\\\'", expression, len(args)))
 			}
 		}
 		if len(alternatives) > 0 {
-			where = append(where, "("+strings.Join(alternatives, " OR ")+")")
+			operator := " OR "
+			if key == "d_name" {
+				operator = " AND "
+			}
+			where = append(where, "("+strings.Join(alternatives, operator)+")")
 		}
+	}
+	if len(f["icd10Code"])+len(f["cim10Code"]) > 0 {
+		checks, err := diagnosisContextChecks(f, &args)
+		if err != nil {
+			failure(w, 400, err.Error())
+			return
+		}
+		// Strict context is opt-in in the editor. Do not mix in unlinked drugs.
+		where = append(where, "EXISTS(SELECT 1 FROM siui_data_drug_diagnoses dx JOIN siui_data_diagnosis_nodes i ON i.kind='ICD10' AND i.code=dx.icd10 WHERE dx.import_id=d.import_id AND dx.drug_code=d.code AND ("+checks+"))")
+		// A drug may have several compensation rows: reject explicit mismatches.
+		where = append(where, "(NULLIF(t.attributes->>'hgIcd10','') IS NULL OR EXISTS(SELECT 1 FROM siui_data_diagnosis_nodes i WHERE i.kind='ICD10' AND i.code=t.attributes->>'hgIcd10' AND ("+checks+")))")
+	}
+	if raw, err := f.one("listCodes"); err != nil {
+		failure(w, 400, err.Error())
+		return
+	} else if raw != "" {
+		codes := []string{}
+		for _, code := range strings.Split(raw, ";") {
+			if code = strings.TrimSpace(code); code != "" {
+				codes = append(codes, code)
+			}
+		}
+		args = append(args, codes)
+		where = append(where, fmt.Sprintf("COALESCE(t.copayment_list,'')=ANY($%d::text[])", len(args)))
 	}
 	from := "siui_data_drugs d LEFT JOIN siui_data_drug_terms t ON t.import_id=d.import_id AND t.drug_code=d.code AND t.source_kind='CopaymentListDrug'"
 	condition := strings.Join(where, " AND ")
+	options, err := f.one("listOptions")
+	if err != nil || (options != "" && options != "1") {
+		failure(w, 400, "invalid listOptions")
+		return
+	}
+	if options == "1" {
+		rows, err := tx.Query(ctx, "SELECT DISTINCT t.copayment_list,COALESCE(t.document->'copaymentList'->>'description',''),COALESCE(t.document->'copaymentList'->>'percent','') FROM "+from+" WHERE "+condition+" AND t.copayment_list<>'' ORDER BY 1,2,3", args...)
+		if err != nil {
+			failure(w, 503, "cannot query compensation lists")
+			return
+		}
+		defer rows.Close()
+		items := []map[string]string{}
+		for rows.Next() {
+			var code, name, percent string
+			if err = rows.Scan(&code, &name, &percent); err != nil {
+				failure(w, 503, "cannot read compensation lists")
+				return
+			}
+			items = append(items, map[string]string{"code": code, "name": name, "percent": percent})
+		}
+		if rows.Err() != nil {
+			failure(w, 503, "cannot read compensation lists")
+			return
+		}
+		listOutput(w, 200, items, int64(len(items)), meta)
+		return
+	}
 	var total int64
 	if e = tx.QueryRow(ctx, "SELECT count(*) FROM "+from+" WHERE "+condition, args...).Scan(&total); e != nil {
 		failure(w, 503, "cannot count WiseMed medicines")

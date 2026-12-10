@@ -28,6 +28,9 @@ func DownloadIdentity(address, fallback string, data []byte) (string, string) {
 	ext, mime := ".download", "application/octet-stream"
 	if len(data) >= 4 && (bytes.HasPrefix(data, []byte{'P', 'K', 3, 4}) || bytes.HasPrefix(data, []byte{'P', 'K', 5, 6}) || bytes.HasPrefix(data, []byte{'P', 'K', 7, 8})) {
 		ext, mime = ".zip", "application/zip"
+	} else if bytes.HasPrefix(data, []byte("%PDF-")) {
+		// Keep the existing History MIME allowlist compatible with deployed receivers.
+		ext = ".pdf"
 	} else {
 		head := bytes.TrimSpace(bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf}))
 		if bytes.HasPrefix(head, []byte("<")) || bytes.HasPrefix(head, []byte{0xff, 0xfe, '<', 0}) || bytes.HasPrefix(head, []byte{0xfe, 0xff, 0, '<'}) {
@@ -35,7 +38,7 @@ func DownloadIdentity(address, fallback string, data []byte) (string, string) {
 		}
 	}
 	previous := path.Ext(name)
-	if strings.EqualFold(previous, ".zip") || strings.EqualFold(previous, ".xml") || strings.EqualFold(previous, ".download") {
+	if strings.EqualFold(previous, ".zip") || strings.EqualFold(previous, ".xml") || strings.EqualFold(previous, ".download") || strings.EqualFold(previous, ".pdf") {
 		name = strings.TrimSuffix(name, previous)
 	}
 	if len(name) > 170 {

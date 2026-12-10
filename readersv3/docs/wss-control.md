@@ -159,3 +159,11 @@ Dacă este gol, se folosește ID-ul clientului (`reader.analyzer_code`), apoi
 `reader.id`. Numele are maximum 256 bytes UTF-8. Reporniți aplicația după
 modificarea identității pentru a publica noul nume. Numele nu schimbă cheia sau
 identitatea instalării. WSM refuză două conexiuni cu același client în același tenant.
+
+## WiseMED Cron
+
+Utilitarul `wisemed-cron` expune `/api/cron/` prin `api.request`: creare joburi,
+coadă/stare, anulare/amânare, răspunsuri, notificări, audit și statistici.
+În consola remote, Server și actualizări include controalele Cron. Identitatea
+owner este compusă din tenantul și subiectul atestate; nu acordă acces global din
+`api:admin`. Detalii: [README Cron](../apps/wisemed-cron/README.md).

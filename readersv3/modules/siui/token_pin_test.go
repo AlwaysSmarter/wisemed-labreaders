@@ -268,3 +268,39 @@ func TestPINThreeRejectionsResetOnlyOnSuccess(t *testing.T) {
 		t.Fatal("fourth automatic attempt allowed", err)
 	}
 }
+
+func TestPINHTTPSelectedCertificatesRemainIndependent(t *testing.T) {
+	v, active := testPIN(t)
+	m := &Module{cfg: active, rt: &testRuntime{}}
+	for _, cert := range []string{"CERT-A", "CERT-B"} {
+		w := httptest.NewRecorder()
+		request := httptest.NewRequest("PUT", "/api/siui/token-pin?certificate_store=CurrentUser&certificate_thumbprint="+cert, strings.NewReader(`{"pin":"`+cert+`-pin"}`))
+		request.Header.Set("Content-Type", "application/json")
+		m.tokenPINHTTP(w, request)
+		if w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
+	for _, cert := range []string{"CERT-A", "CERT-B"} {
+		selected := active
+		selected.Thumbprint = cert
+		p, finish, err := v.begin(selected)
+		if err != nil || string(p) != cert+"-pin" {
+			t.Fatalf("wrong PIN for %s: %v", cert, err)
+		}
+		finish(pinSuccess)
+	}
+	w := httptest.NewRecorder()
+	request := httptest.NewRequest("PUT", "/api/siui/token-pin?certificate_store=CurrentUser&certificate_thumbprint=CERT-B", strings.NewReader(`{"forget":true}`))
+	request.Header.Set("Content-Type", "application/json")
+	m.tokenPINHTTP(w, request)
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	if configured, _, _ := v.status(active); !configured {
+		t.Fatal("deleted active certificate PIN")
+	}
+	if m.cfg.Thumbprint != active.Thumbprint {
+		t.Fatal("changed active certificate")
+	}
+}

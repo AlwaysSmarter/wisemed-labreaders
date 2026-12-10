@@ -13,7 +13,7 @@ func RequestFiles(parameters map[string]string) map[string][]byte {
 		if !ValidID(key) {
 			continue
 		}
-		if strings.HasSuffix(strings.ToLower(key), "xml") {
+		if strings.HasSuffix(strings.ToLower(key), "xml") || key == "xmlForm" {
 			out["request-"+key] = []byte(value)
 		}
 		if key == "invoiceFile" {

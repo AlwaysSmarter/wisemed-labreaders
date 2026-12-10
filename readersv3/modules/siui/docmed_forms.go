@@ -199,6 +199,10 @@ func buildDocMedRequest(op Operation, raw json.RawMessage) (string, error) {
 	if model == nil || op.Group != "docmed" {
 		return "", errors.New("formular DocMED indisponibil")
 	}
+	return buildStructuredRequest(model, raw, op.Name, docMedNS, docMedXMLLimit)
+}
+
+func buildStructuredRequest(model *docMedFormNode, raw json.RawMessage, name, namespace string, limit int) (string, error) {
 	var out bytes.Buffer
 	encoder := xml.NewEncoder(&out)
 	nodes := 0
@@ -210,7 +214,7 @@ func buildDocMedRequest(op Operation, raw json.RawMessage) (string, error) {
 		}
 		start := xml.StartElement{Name: xml.Name{Local: model.Name}}
 		if depth == 0 {
-			start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: "xmlns"}, Value: docMedNS})
+			start.Attr = append(start.Attr, xml.Attr{Name: xml.Name{Local: "xmlns"}, Value: namespace})
 		}
 		if model.Value != nil {
 			value, err := docMedFieldValue(*model.Value, raw, path)
@@ -288,14 +292,14 @@ func buildDocMedRequest(op Operation, raw json.RawMessage) (string, error) {
 		}
 		return encoder.EncodeToken(start.End())
 	}
-	if err := emit(*model, raw, op.Name, 0); err != nil {
+	if err := emit(*model, raw, name, 0); err != nil {
 		return "", err
 	}
 	if err := encoder.Flush(); err != nil {
 		return "", err
 	}
-	if out.Len() > docMedXMLLimit {
-		return "", errors.New("cererea DocMED depășește 32 MiB")
+	if out.Len() > limit {
+		return "", errors.New("cererea depășește limita XML")
 	}
 	return out.String(), nil
 }

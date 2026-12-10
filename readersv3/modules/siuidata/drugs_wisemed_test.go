@@ -20,7 +20,10 @@ func TestWiseMedDrugContract(t *testing.T) {
 		q           string
 		total, size int
 	}{
-		{"", 4, 4}, {"d_name=stiinta", 2, 2}, {"d_name=stiinta%3Bibuprofen", 3, 3},
+		{"", 4, 4}, {"d_name=stiinta", 2, 2}, {"d_name=stiinta%3Bibuprofen", 0, 0}, {"d_name=para%3BSTIINTA", 2, 2}, {"d_name=%20para%20%3B%3Bstiinta%20", 2, 2}, {"d_name=para%3Bstiinta&limit=1&start=1", 2, 1},
+		{"icd10Code=994", 3, 3}, {"icd10Code=unknown", 0, 0}, {"cim10Code=unknown", 0, 0},
+		{"icd10Code=994&listCodes=C1", 1, 1}, {"listCodes=A%3BC1", 3, 3}, {"listCodes=C", 0, 0}, {"listCodes=%3B", 0, 0},
+		{"listOptions=1", 2, 2}, {"listOptions=1&icd10Code=unknown", 0, 0},
 		{"d_code=D1&clt_code=A", 1, 1}, {"clt_percent=100", 1, 1}, {"cld_needApproval=P", 1, 1},
 		{"d_isSpecial=true", 2, 2}, {"cld_maxPrice=10.0000", 1, 1}, {"d_code=D3", 1, 1},
 		{"d_name=stiinta&limit=1&skip=1", 2, 1}, {"d_name=stiinta&limit=1&start=2", 2, 0},
@@ -30,6 +33,14 @@ func TestWiseMedDrugContract(t *testing.T) {
 		var p flatPage
 		if e := json.Unmarshal(body, &p); e != nil || status != 200 || p.Total != tc.total || len(p.Rows) != tc.size {
 			t.Fatalf("%s: %d %s", tc.q, status, body)
+		}
+		if strings.Contains(tc.q, "listOptions=1") {
+			for _, row := range p.Rows {
+				if row["code"] == "" || row["percent"] == "" {
+					t.Fatalf("invalid list: %v", row)
+				}
+			}
+			continue
 		}
 		for _, row := range p.Rows {
 			for k := range wiseMedDrugColumns() {
@@ -53,7 +64,7 @@ func TestWiseMedDrugContract(t *testing.T) {
 			t.Fatal("invented compensation")
 		}
 	}
-	for _, q := range []string{"skip=1&start=2", "skip=-1", "limit=1001", "unknown=1"} {
+	for _, q := range []string{"skip=1&start=2", "skip=-1", "limit=1001", "unknown=1", "listOptions=0", "listOptions=1&listOptions=2"} {
 		status, _ := apiCall(t, s, "GET", prefix+"cldrugs?"+q, "", nil)
 		if status != 400 {
 			t.Fatalf("accepted %s: %d", q, status)

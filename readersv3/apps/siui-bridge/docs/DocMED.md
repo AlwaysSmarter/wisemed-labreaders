@@ -35,7 +35,7 @@ Toate rutele de mai jos sunt **POST `/api/siui/docmed/<operație>`**. Interfața
 | `GetMedicalDocumentXml` | `MedicalDocumentDownloader` — `/download/ws` | Citire; utilizator autentificat |
 | `GetMedicalDocument` | `MedicalDocumentDownloader` — `/download/ws` | Citire; utilizator autentificat |
 
-Catalogul complet este disponibil în `GET /api/siui/catalog`, grupul `docmed`; conține elementele Request/Response, fișierele XSD, calea SOAP, modelul `form` și un `request_example` sintetic pentru clienții avansați. `docmed_defaults` precompletează codul fiscal și CAS-ul configurat. OpenAPI include toate cele 63 de operații: 41 SIUI/SIPE și 22 DocMED. Exemplele nu reprezintă documente reale și nu se trimit fără înlocuirea datelor cu cele corespunzătoare operației dorite.
+Catalogul complet este disponibil în `GET /api/siui/catalog`, grupul `docmed`; conține elementele Request/Response, fișierele XSD, calea SOAP, modelul `form` și un `request_example` sintetic pentru clienții avansați. `docmed_defaults` precompletează codul fiscal și CAS-ul configurat. OpenAPI include 68 de operații: 41 SIUI/SIPE, 22 DocMED și 5 pentru formulare de tratament. Exemplele nu reprezintă documente reale și nu se trimit fără înlocuirea datelor cu cele corespunzătoare operației dorite.
 
 ## Verificarea unui document vechi fără modificarea lui
 
@@ -142,3 +142,17 @@ Erorile disting `DocMED request validation` (cererea locală) de `DocMED respons
 Un SOAP Fault este păstrat separat de răspunsurile medicale validate. `result.docmed.fault` conține `code`, `reason`, `actor`, `detail`, `detail_xml` și `http_status`, cu limite de dimensiune pentru afișare. `SOAPFault.xml` este descărcabil prin fișierul execuției, inclusiv când starea este `unknown`. Licența, antetul de autentificare și tokenul OCSP cunoscute sunt mascate înainte de persistare/afișare. Detaliile nu se scriu în logurile operaționale.
 
 Pentru o scriere, `write_may_have_been_applied=true` arată că fault-ul nu constituie dovada neexecutării. `GenDocumentSeries` rămâne `unknown`, fără retrimitere automată; verifică întâi `GetDocumentSeries` pentru același tip de document. Un apel vechi pentru care s-a păstrat numai eroarea generică nu poate recupera retroactiv corpul SOAP Fault. Nu se generează alte serii numai pentru a obține un mesaj de diagnostic.
+
+## Carnete de rețete WiseMED
+
+Carnetele de rețete din exportul SIUI `<provider><Series><Serie .../></Series></provider>`
+folosesc `SiuiWS.generatePrescriptionSeries` și `SiuiWS.getPrescriptionSeriesInfo`,
+prin `/api/siui/general/`, nu operațiile DocMED de serii. `PE` din schema DocMED
+nu justifică substituirea acestui flux SIUI. WiseMED descarcă fișierul rezultat prin
+`/api/siui/calls/<id>/file?offset=...`, validează `ePrescriptionSeries.xsd` și îl
+înregistrează în Carnete rețete. Generarea păstrează medicul selectat; importul
+seriilor existente nu resetează asignările sau numerele consumate.
+
+Operațiile DocMED rămân explicite pentru documentele lor: încărcare, descărcare,
+consum/deconsum, stare și serii de documente medicale. Nu se substituie validările
+`SiuiValidateWS` sau operațiile `EPrescriptionWS` cu operații DocMED cu denumiri similare.

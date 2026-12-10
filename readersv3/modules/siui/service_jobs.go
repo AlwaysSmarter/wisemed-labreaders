@@ -193,6 +193,23 @@ func (m *Module) serviceHTTP(w http.ResponseWriter, r *http.Request, route, owne
 		fail(w, 400, err.Error())
 		return
 	}
+	if in.Fields != nil && op.Group == "tratament" && op.Name == "sendTreatmentForm" {
+		if in.Parameters != nil {
+			fail(w, 400, "supply either fields or parameters")
+			return
+		}
+		args, err := treatmentFields(in.Fields)
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
+		in.Parameters = map[string]*string{}
+		for k, v := range args {
+			value := v
+			in.Parameters[k] = &value
+		}
+		in.Fields = nil
+	}
 	if in.Fields != nil {
 		if op.Group != "docmed" || len(in.Parameters) > 0 {
 			fail(w, 400, "supply either DocMED fields or parameters, not both")
@@ -222,6 +239,12 @@ func (m *Module) serviceHTTP(w http.ResponseWriter, r *http.Request, route, owne
 	if err := validateParameters(op, parameters, nullParameters...); err != nil {
 		fail(w, 400, err.Error())
 		return
+	}
+	if op.Group == "tratament" && op.Name == "sendTreatmentForm" {
+		if err := validateSchema(r.Context(), "TherapeuticalFormRequest.xsd", []byte(parameters["xmlForm"])); err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
 	}
 	if !operationIDPattern.MatchString(in.OperationID) {
 		fail(w, 400, "operation_id required (1–128 identifier characters)")
@@ -375,6 +398,9 @@ func (m *Module) runServiceWork(parent context.Context, job serviceWork) {
 			result["file"] = file
 			result["values"] = []string{}
 		}
+	}
+	if err == nil && job.Operation.Group == "tratament" {
+		err = m.storeTreatmentResult(job, values, result)
 	}
 	if err == nil {
 		enrichInsuredResult(job.Operation.Name, values, result)

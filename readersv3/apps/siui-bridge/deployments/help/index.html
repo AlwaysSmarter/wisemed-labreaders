@@ -1579,4 +1579,112 @@ Erorile disting `DocMED request validation` (cererea locală) de `DocMED respons
 Un SOAP Fault este păstrat separat de răspunsurile medicale validate. `result.docmed.fault` conține `code`, `reason`, `actor`, `detail`, `detail_xml` și `http_status`, cu limite de dimensiune pentru afișare. `SOAPFault.xml` este descărcabil prin fișierul execuției, inclusiv când starea este `unknown`. Licența, antetul de autentificare și tokenul OCSP cunoscute sunt mascate înainte de persistare/afișare. Detaliile nu se scriu în logurile operaționale.
 
 Pentru o scriere, `write_may_have_been_applied=true` arată că fault-ul nu constituie dovada neexecutării. `GenDocumentSeries` rămâne `unknown`, fără retrimitere automată; verifică întâi `GetDocumentSeries` pentru același tip de document. Un apel vechi pentru care s-a păstrat numai eroarea generică nu poate recupera retroactiv corpul SOAP Fault. Nu se generează alte serii numai pentru a obține un mesaj de diagnostic.
+
+
+# Formulare de tratament special — SiuiTreatmentFormWS
+
+Contract: PIAS 3.7.34 (20.10.2026), §5.29, WSDL 14.10.2026 și
+TherapeuticalFormRequest.xsd din StructuriRaportare 29.10.2026.
+
+## Transport și acces
+
+SOAP 1.1 RPC/encoded, namespace
+`http://specialFiles.webservices.utils.svapnt.siveco.ro`, SOAPAction gol.
+Destinație: `base_url + /svapntws/services/SiuiTreatmentFormWS`, implicit
+`https://siui.e-pias.ro/svapntws/services/SiuiTreatmentFormWS`.
+Folosește certificatul, credențialele și sesiunea OCSP SIUI existente.
+
+Toate rutele sunt POST `/api/siui/tratament/&lt;metodă&gt;`, accesibile cu sesiune,
+JWT HTTPS sau prin adaptorul WSM `api.request`. Corpul comun conține un
+`operation_id` stabil și `parameters`. Metodele de scriere cer administrator.
+Nu sunt operații DocMED și nu folosesc împachetarea CMS/ZIP din sendReport.
+
+| Metodă | Parametri, în ordinea WSDL | Rezultat |
+|---|---|---|
+| sendTreatmentForm | formTypeCode, providerCode, cid, xmlForm | refID |
+| confirmTreatmentForm | formTypeCode, providerCode, stencilNo, cid, refID | PDF Base64 |
+| interruptTreatmentForm | formTypeCode, providerCode, stencilNo, cid, refID | PDF Base64 |
+| interruptTreatmentFormWithReason | formTypeCode, providerCode, stencilNo, cid, refID, interruptionReasonCode | PDF Base64 |
+| getJustificationTreatmentForm | formTypeCode, providerCode, cid, fromDate, toDate, refID | PDF Base64; citire |
+
+Toți parametrii sunt string; fromDate/toDate sunt XML dateTime.
+`interruptionReasonCode` se alege din nomenclatorul TreatmentDiscontinuationReasons.
+Codurile de formular/schemă trebuie preluate din nomenclatoarele valabile.
+
+## Transmitere prin câmpuri
+
+`sendTreatmentForm` acceptă alternativ `fields`, cu structura XML reprezentată
+prin obiecte. `fields` și `parameters` se exclud reciproc. Serverul construiește XML
+și derivă formTypeCode, providerCode și cid din aceleași câmpuri.
+
+```json
+{
+  &quot;operation_id&quot;: &quot;formular-demo-001&quot;,
+  &quot;fields&quot;: {
+    &quot;providerCode&quot;: &quot;123&quot;, &quot;providerName&quot;: &quot;FURNIZOR EXEMPLU&quot;,
+    &quot;insuranceHouse&quot;: &quot;CAS-DJ&quot;, &quot;contractNo&quot;: &quot;CONTRACT-EXEMPLU&quot;,
+    &quot;contractType&quot;: &quot;CLIN&quot;, &quot;formDate&quot;: &quot;2026-12-10&quot;,
+    &quot;formType&quot;: &quot;J05AP&quot;, &quot;stencilNo&quot;: &quot;AB123&quot;,
+    &quot;therapeuticalForm&quot;: {
+      &quot;AppID&quot;: &quot;formular-demo-001&quot;, &quot;medicalSheetDate&quot;: &quot;2026-12-10&quot;,
+      &quot;pid&quot;: &quot;1000000000000&quot;, &quot;cid&quot;: &quot;12345678901234567890&quot;,
+      &quot;diseaseCategoryCode&quot;: &quot;G4&quot;, &quot;schemaCode&quot;: &quot;J05AP.26-G4-E&quot;,
+      &quot;treatmentState&quot;: &quot;0&quot;, &quot;startDate&quot;: &quot;2026-12-10&quot;, &quot;endDate&quot;: &quot;2027-03-04&quot;
+    }
+  }
+}
+```
+
+Exemplu sintetic de structură, fără valoare de recomandare medicală; identitățile,
+contractul, schema și perioada se înlocuiesc cu datele reale autorizate.
+
+Pentru XML avansat se trimit exact `formTypeCode`, `providerCode`, `cid`, `xmlForm`
+în `parameters`. `xmlForm` este XML simplu în namespace `http://www.cnas.ro/siui/2.0`.
+Antetul și CID-ul trebuie să corespundă parametrilor exteriori.
+
+Validarea XSD se execută înainte de înregistrarea cererii și din nou înainte de
+contactarea CNAS. DTD/directivele, namespace-ul incorect, câmpurile necunoscute,
+datele invalide și endDate anterior startDate sunt respinse. Limita XML: 1 MiB;
+răspunsul SOAP folosește limita SIUI existentă de 1 MiB.
+`treatmentState`: 0 inițiere, 1 continuare, 2 întrerupere.
+
+## Confirmare și rezultate
+
+Cererea întoarce `call.id`. Se urmărește prin `GET /api/siui/calls/{id}`.
+La transmitere, `result.treatment.refID` și `result.values[0]` păstrează referința CNAS.
+Înregistrarea nu confirmă automat tratamentul.
+
+```json
+{
+  &quot;operation_id&quot;: &quot;confirmare-demo-001&quot;,
+  &quot;parameters&quot;: {
+    &quot;formTypeCode&quot;: &quot;J05AP&quot;, &quot;providerCode&quot;: &quot;123&quot;, &quot;stencilNo&quot;: &quot;AB123&quot;,
+    &quot;cid&quot;: &quot;12345678901234567890&quot;, &quot;refID&quot;: &quot;REFERINTA_RETURNATA_DE_CNAS&quot;
+  }
+}
+```
+
+PDF-urile sunt decodificate din Base64, verificate pentru antet PDF și salvate local.
+`result.file` permite descărcarea în fragmente prin endpointul existent
+`/api/siui/calls/{id}/file?offset=0`. Baza de date nu păstrează PDF-ul Base64 în
+rezultatul de polling. Arhiva History include XML-ul original și PDF-ul;
+PDF-ul este transportat în History ca application/octet-stream cu extensia .pdf,
+pentru compatibilitate cu receptorii existenți.
+
+Repetarea aceluiași operation_id cu același conținut urmărește apelul existent;
+conținutul diferit produce conflict. Nu există retrimitere automată către CNAS.
+O scriere cu rezultat ambiguu, răspuns gol sau PDF neconform rămâne `unknown`.
+
+## Interfață
+
+Debug → **FORMULARE DE TRATAMENT**. Transmiterea are câmpuri individuale în română,
+secțiune pacient/tratament, date calendaristice și listă pentru starea tratamentului.
+Câmpurile opționale sunt separate. După succes, **Pregătește confirmarea formularului**
+completează refID, furnizorul, CID-ul, parafa și tipul de formular; operatorul apasă
+explicit transmiterea confirmării. PDF-ul este disponibil în rezultatul apelului.
+Toate cele cinci metode sunt prezente în catalog și OpenAPI.
+
+Verificări locale: XSD real, transport SOAP simulat, acces, deduplicare, erori ambigue,
+persistență/descărcare PDF și teste DOM transmitere → confirmare. Nu s-au trimis
+formulare reale în CNAS pentru verificarea implementării.
 </pre></html>

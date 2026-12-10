@@ -35,12 +35,15 @@ func openAPIDocument(readerIDs ...string) map[string]any {
 		if op.Group == "docmed" {
 			properties["requestXml"] = map[string]any{"type": "string", "example": op.RequestExample, "description": "Complete " + op.RequestElement + " XML in " + docMedNS + "; validated against the bundled DocMED XSD."}
 		}
+		if op.Name == "sendTreatmentForm" {
+			properties["xmlForm"] = map[string]any{"type": "string", "description": "Plain TherapeuticalFormRequest XML in http://www.cnas.ro/siui/2.0; XSD validated before submission. No ZIP/Base64 packaging. formType, providerCode and cid must match the SOAP parameters."}
+		}
 		paths["/api/siui/"+op.Group+"/"+op.Name] = map[string]any{"post": map[string]any{
 			"operationId": op.Name, "tags": []string{op.Group}, "summary": op.Label, "description": "CNAS " + op.Service + ". Returns a durable execution ID. No automatic retry. Poll /api/siui/calls/{id}. DocMED has structured messages and a chunked XML response file; DocMED business errors produce failed. Legacy SIUI values must be inspected for business errors.",
 			"x-cnas-mutating": op.Mutating, "requestBody": map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"operation_id", "parameters"}, "properties": map[string]any{"operation_id": map[string]any{"type": "string", "pattern": operationIDPattern.String()}, "parameters": parameterSchema, "callwmapi": wmCallbackSchema()}}}}},
 			"responses": map[string]any{"202": map[string]any{"description": "Queued; response.call.id identifies the execution"}, "200": map[string]any{"description": "Existing execution for this operation_id; not submitted again"}, "400": map[string]any{"description": "Invalid input"}, "401": map[string]any{"description": "Authentication required"}, "403": map[string]any{"description": "Administrator required for mutations"}, "409": map[string]any{"description": "Conflicting operation_id, missing configuration or token busy"}, "503": map[string]any{"description": "Windows/token or worker unavailable"}},
 		}}
-		if op.Group == "docmed" && op.Form != nil {
+		if op.Form != nil {
 			action := paths["/api/siui/"+op.Group+"/"+op.Name].(map[string]any)["post"].(map[string]any)
 			body := action["requestBody"].(map[string]any)["content"].(map[string]any)["application/json"].(map[string]any)["schema"].(map[string]any)
 			body["required"] = []string{"operation_id"}

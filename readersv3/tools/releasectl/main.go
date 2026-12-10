@@ -1501,6 +1501,10 @@ func renderWixSource(manifest runtimeManifest) string {
 		out = strings.ReplaceAll(out, "5C17D0C1-7A9A-4A47-B220-wisemed-ai", "5C17D0C1-7A9A-4A47-B220-779138A16040")
 		out = strings.ReplaceAll(out, "WiseMED wisemed-ai", "WiseMED AI")
 	}
+	if manifest.App.ID == "wisemed-cron" {
+		out = strings.ReplaceAll(out, "5C17D0C1-7A9A-4A47-B220-wisemed-cron", "5C17D0C1-7A9A-4A47-B220-129E3B9138C1")
+		out = strings.ReplaceAll(out, "WiseMED wisemed-cron", "WiseMED Cron")
+	}
 	return out
 }
 
@@ -1509,6 +1513,10 @@ func renderWixBundleSource(manifest runtimeManifest) string {
 	if manifest.App.ID == "wisemed-ai" {
 		out = strings.ReplaceAll(out, "9376D033-1B6B-4B5E-94D8-wisemed-ai", "9376D033-1B6B-4B5E-94D8-48EBD291CF49")
 		out = strings.ReplaceAll(out, "WiseMED wisemed-ai", "WiseMED AI")
+	}
+	if manifest.App.ID == "wisemed-cron" {
+		out = strings.ReplaceAll(out, "9376D033-1B6B-4B5E-94D8-wisemed-cron", "9376D033-1B6B-4B5E-94D8-D7CD598CD5E1")
+		out = strings.ReplaceAll(out, "WiseMED wisemed-cron", "WiseMED Cron")
 	}
 	return out
 }
@@ -1565,6 +1573,9 @@ func renderSystemdService(manifest runtimeManifest) string {
 	if manifest.App.ID == "html-print-formatter" {
 		out = strings.Replace(out, "User=root", "User=html-print-formatter\nEnvironment=HOME=/opt/html-print-formatter", 1)
 	}
+	if manifest.App.ID == "wisemed-cron" {
+		out = strings.Replace(out, "User=root", "User=wisemed-cron\nEnvironment=HOME=/opt/wisemed-cron", 1)
+	}
 	return out
 }
 
@@ -1579,6 +1590,9 @@ func renderLinuxInstallHelper(app appInfo) string {
 	}
 	if app.ID == "html-print-formatter" {
 		out = strings.Replace(out, "sudo systemctl daemon-reload", "id html-print-formatter >/dev/null 2>&1 || sudo useradd --system --user-group --home-dir /opt/html-print-formatter --shell /usr/sbin/nologin html-print-formatter\nsudo chown -R html-print-formatter:html-print-formatter \"$INSTALL_DIR\"\nsudo systemctl daemon-reload", 1)
+	}
+	if app.ID == "wisemed-cron" {
+		out = strings.Replace(out, "sudo systemctl daemon-reload", "id wisemed-cron >/dev/null 2>&1 || sudo useradd --system --user-group --home-dir /opt/wisemed-cron --shell /usr/sbin/nologin wisemed-cron\nsudo chown -R wisemed-cron:wisemed-cron \"$INSTALL_DIR\"\nsudo systemctl daemon-reload", 1)
 	}
 	return out
 }
@@ -1601,6 +1615,9 @@ func renderLinuxPostInstall(manifest runtimeManifest) string {
 	}
 	if manifest.App.ID == "html-print-formatter" {
 		out = strings.Replace(out, "systemctl daemon-reload", formatterLinuxAccount+"systemctl daemon-reload", 1)
+	}
+	if manifest.App.ID == "wisemed-cron" {
+		out = strings.Replace(out, "systemctl daemon-reload", strings.ReplaceAll(formatterLinuxAccount, "html-print-formatter", "wisemed-cron")+"systemctl daemon-reload", 1)
 	}
 	return out
 }
@@ -1673,6 +1690,9 @@ func renderRPMSpec(manifest runtimeManifest) string {
 	})
 	if manifest.App.ID == "html-print-formatter" {
 		out = strings.Replace(out, "%post\n", "%post\n"+formatterLinuxAccount, 1)
+	}
+	if manifest.App.ID == "wisemed-cron" {
+		out = strings.Replace(out, "%post\n", "%post\n"+strings.ReplaceAll(formatterLinuxAccount, "html-print-formatter", "wisemed-cron"), 1)
 	}
 	if manifest.App.ID == "wisemed-ai" {
 		out = strings.Replace(out, "%post\n", "%post\n"+strings.ReplaceAll(formatterLinuxAccount, "html-print-formatter", "wisemed-ai"), 1)
@@ -1778,7 +1798,7 @@ func serviceArguments(app appInfo, goos string) string {
 	default:
 		args = append(args, "deployments/config.yaml")
 	}
-	if app.SupportsHeadless && app.ID != "html-print-formatter" && app.ID != "wisemed-ai" {
+	if app.SupportsHeadless && app.ID != "html-print-formatter" && app.ID != "wisemed-ai" && app.ID != "wisemed-cron" {
 		args = append(args, "-headless")
 	}
 	return strings.Join(args, " ")
@@ -2470,7 +2490,7 @@ systemctl disable --now __SERVICE_NAME__.service || true
 `
 
 func serviceNameForApp(id string) string {
-	if id == "wisemed-ai" {
+	if id == "wisemed-ai" || id == "wisemed-cron" {
 		return id
 	}
 	return "wisemed-" + safeSlug(id)

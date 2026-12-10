@@ -987,7 +987,7 @@ nu sunt rescrise.
 
 ## Callback persistent către WiseMED: callwmapi
 
-Toate cele 63 de operații asincrone din catalog (general, clinice, facturare)
+Toate cele 68 de operații asincrone din catalog (general, clinice, facturare, docmed, tratament)
 acceptă opțional callwmapi, prin HTTP/JWT sau WSM api.request, inclusiv pentru
 utilizatori obișnuiți autentificați. WiseMED verifică drepturile de scriere.
 Restricțiile operației CNAS inițiale rămân aplicabile.
@@ -1438,3 +1438,12 @@ Auditul complet și sursele sunt în `docs/cnas-endpoints-2026-10.md`.
 ## Operații DocMED
 
 Debug → DOCMED și SDK-ul `objWSMSIUI.docmed` oferă toate cele 22 de metode. Interfața oferă formulare cu liste de valori, fără XML manual. Cererea folosește `fields`, iar bridge-ul construiește și validează XML-ul. API-ul avansat `parameters.requestXml` rămâne compatibil. Răspunsurile sunt validate XSD și stocate ca fișiere descărcabile. Erorile de business păstrează codurile CNAS. DocMED nu are o metodă de listare a tuturor documentelor. Pentru un document vechi cunoscut, începe cu `GetMedicalDocumentXml` (CID, dată, serie, număr). Detalii, toate rutele și exemplele sunt în [DocMED](DocMED.md).
+
+## Formulare de tratament special (SiuiTreatmentFormWS)
+
+Cele cinci metode sunt disponibile la `POST /api/siui/tratament/<metodă>`:
+`sendTreatmentForm`, `confirmTreatmentForm`, `interruptTreatmentForm`,
+`interruptTreatmentFormWithReason`, `getJustificationTreatmentForm`.
+Transmiterea acceptă câmpuri structurate sau XML cu validare XSD înainte de CNAS.
+Debug → FORMULARE DE TRATAMENT oferă transmitere, confirmare explicită și PDF.
+Vezi [contractul API, exemplele și fluxul complet](TreatmentForms.md).

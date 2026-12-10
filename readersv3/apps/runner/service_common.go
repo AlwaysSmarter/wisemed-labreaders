@@ -35,7 +35,7 @@ func buildServiceInstallInfo(cfg *config.Config) (serviceInstallInfo, error) {
 	}
 	label := firstNonEmpty(cfg.Reader.Label, cfg.Reader.AnalyzerName, cfg.Reader.ID, "Reader")
 	serviceName := "wisemed-" + token
-	if token == "wisemed-ai" {
+	if token == "wisemed-ai" || token == "wisemed-cron" {
 		serviceName = token
 	}
 	return serviceInstallInfo{ServiceName: serviceName, DisplayName: "WiseMED " + label, Description: fmt.Sprintf("WiseMED readersv3 %s service", label), Executable: exePath, ConfigPath: configPath, WorkDir: filepath.Dir(exePath)}, nil

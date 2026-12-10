@@ -757,3 +757,20 @@ SIUI bridge exposes authenticated POST /api/siui/prescription/barcode (JSON/PNG)
 ### 2026-12-07 — 22 CNAS RPT templates reconstructed as native HTML
 
 Portable source-derived definitions (2,047 main objects, 68 subreport objects), embedded fonts and safe expression evaluator live in readersv3/modules/siui/assets/reports. Runtime does not load Crystal/Java or external resources. GET /api/siui/reports and POST /api/siui/reports/{id} expose authenticated HTML/JSON/PDF; PDF uses the existing Chromium renderer/printReady protocol. Companion WiseMED libs/cnas/CnasHtmlReports.php renders HTML locally with synchronized assets; no database mappings or automatic replacement of every clinical print action is claimed. Migration/extraction tools are in tools/cnas-crystal-preview; native builder/tests/docs in tools/cnas-html. Offline gallery/archive: outputs/cnas-html-20261207. Eight source templates are preprinted overlays and are blank without data; do not invent missing backgrounds or unhide the prescription detail section. Fourteen contain form graphics. The 22 same-fixture HTML previews match the source export's 37 pages and unique anchor page assignments; residual font/raster differences are quantified, NOT certified pixel-perfect or legally compliant. Existing approximate electronic-prescription preview is separate; these source conversions do not establish an official electronic-prescription layout. No deployment/DB changes/CNAS submissions.
+
+### 2026-12-08 — WiseMED Cron
+
+`readersv3/apps/wisemed-cron`, module `modules/wisemedcron`, protocol wisemed-cron,
+shared runner/login/updates/WSM, default loopback 19117. Durable single-instance
+SQLite queue; immediate/batch/absolute scheduling; bounded parallel HTTP and
+allowlisted PHP script aliases; DAG dependencies and input/result templates.
+Persistent notification outbox via operator HTTP adapters for email/SMS/push,
+immediate/batch/next-morning dispatch. Interrupted steps become unknown without
+automatic replay. Cancel/postpone, client/IP/hour statistics, audit, dashboard
+`/cron/`, interactive `wisemed-cron ctl`, API `/api/cron/` via WSM api.request.
+Local admin can see all jobs; remote/token owners are isolated. Remote shared
+settings include Cron controls. Source docs describe limitations: one-shot jobs,
+no distributed failover/retention, moderate-volume snapshot storage, external
+notification adapters required. Native output prepared; no service installation,
+production requests or provider credentials configured. See app README for
+startup, examples and verification scope.

@@ -1,0 +1,72 @@
+reader:
+  id: wisemed-cron
+  label: Cron
+  analyzer_name: WiseMED Cron
+  analyzer_code: wisemed-cron
+  db_name: wisemed-cron.db
+logging:
+  verbose_level: 0
+local_http:
+  enabled: true
+  address: 127.0.0.1:19117
+  language: ro
+  tls: false
+wisemed_ws:
+  enabled: false
+  url: wss://wslocal.wisemed.eu/ws
+  heartbeat_ms: 15000
+  reconnect_delay_ms: 30000
+analyzer:
+  comm_type: utility
+  protocol: wisemed-cron
+modules:
+  local-http:
+    enabled: true
+    address: 127.0.0.1:19117
+    language: ro
+    tls: false
+    cors_allowed_origins: ""
+  events:
+    enabled: true
+  help:
+    help_dir: ./help
+  app-updates:
+    enabled: true
+    app_id: wisemed-cron
+    channel: stable
+    base_url: http://127.0.0.1:19090
+    auto_download: true
+    download_dir: ./updates
+  wisemed-api:
+    cfg_wisemed_protocol: https
+    cfg_wisemed_ip: ""
+    cfg_wisemed_port: "443"
+    cfg_wisemed_path: /wisemed-api/apiv2
+    cfg_wisemed_key: ""
+  wisemed-ws:
+    enabled: false
+    url: wss://wslocal.wisemed.eu/ws
+    auth_mode: device_key
+    tenant_id: ""
+    key_id: ""
+    issuer: ""
+    audience: wsm-server
+    subject: ""
+    secret_file: ""
+    token_file: ""
+    token_path: ""
+    ca_file: ""
+    heartbeat_ms: 15000
+    reconnect_delay_ms: 30000
+  wisemed-cron:
+    path: ./cron.db
+    workers: 4
+    # Client name -> unique random token (minimum 32 characters).
+    tokens: {}
+    # Exact origins; redirects are never followed.
+    allowed_origins: []
+    # Alias -> PHP script path, relative to deployments or absolute.
+    scripts: {}
+    php: php
+    # email/sms/notification: {url: https://provider/adapter, token: secret}
+    channels: {}

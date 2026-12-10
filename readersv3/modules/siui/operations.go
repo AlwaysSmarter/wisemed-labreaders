@@ -41,7 +41,8 @@ func operations() []Operation {
 	b, _ := assets.ReadFile("assets/operations.json")
 	var out []Operation
 	_ = json.Unmarshal(b, &out)
-	return append(out, docMedOperations()...)
+	out = append(out, docMedOperations()...)
+	return append(out, treatmentOperations()...)
 }
 func findOperation(group, name string) (Operation, bool) {
 	for _, op := range operations() {
@@ -120,6 +121,11 @@ func validateParameters(op Operation, args map[string]string, nullParameters ...
 		}
 		if root.XMLName.Local != op.RequestElement || root.XMLName.Space != docMedNS {
 			return fmt.Errorf("expected %s in namespace %s", op.RequestElement, docMedNS)
+		}
+	}
+	if op.Group == "tratament" {
+		if err := validateTreatmentParameters(op, args); err != nil {
+			return err
 		}
 	}
 	if op.Name == "validateReport" {
@@ -258,6 +264,8 @@ var validationReportProfiles = map[string]struct{ requestType, schema string }{
 
 func operationSchema(op Operation, args map[string]string) string {
 	switch op.Name {
+	case "sendTreatmentForm":
+		return "TherapeuticalFormRequest.xsd"
 	case "validateReport":
 		if profile, ok := validationReportProfiles[args["reportType"]]; ok {
 			return profile.schema + "Request.xsd"
@@ -359,7 +367,7 @@ func downloadAddress(raw, base string) (string, error) {
 }
 
 func xmlParameter(args map[string]string) string {
-	for _, k := range []string{"reportXml", "requestXml", "reportXML"} {
+	for _, k := range []string{"reportXml", "requestXml", "reportXML", "xmlForm"} {
 		if v, ok := args[k]; ok {
 			return v
 		}

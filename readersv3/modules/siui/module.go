@@ -310,7 +310,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		m.invoiceHTTP(w, r, route, admin)
 	case route == "report/package":
 		m.reportPackageHTTP(w, r, admin)
-	case strings.HasPrefix(route, "docmed/") || strings.HasPrefix(route, "facturare/") || strings.HasPrefix(route, "general/") || strings.HasPrefix(route, "clinice/") || strings.HasPrefix(route, "calls/"):
+	case strings.HasPrefix(route, "tratament/") || strings.HasPrefix(route, "docmed/") || strings.HasPrefix(route, "facturare/") || strings.HasPrefix(route, "general/") || strings.HasPrefix(route, "clinice/") || strings.HasPrefix(route, "calls/"):
 		m.serviceHTTP(w, r, route, owner, admin)
 	case route == "status" && r.Method == "GET":
 		m.mu.Lock()

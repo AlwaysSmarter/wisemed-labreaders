@@ -69,6 +69,7 @@ func TestDiagnosisMappingReviewAndContext(t *testing.T) {
 		}
 	}
 	check("diagnoses/cim10?type=CLIN&icd10Code=994", 0)
+	check("cldrugs?type=CLIN&cim10Code=4_70_E11.9", 0)
 	check("diagnoses/cim10?type=CLIN&icd10Code=994&mappingStatus=suggested", 1)
 	status, data = diagnosisAdminCall(t, s, "PUT", "/siui-data-diagnoses/review", l)
 	if status != 200 {
@@ -81,6 +82,10 @@ func TestDiagnosisMappingReviewAndContext(t *testing.T) {
 	check("diagnoses/icd10?type=CLIN&cim10Code=4_70_E11.9", 1)
 	check("diagnoses/cim10?type=SPT&icd10Code=994", 0)
 	check("drugs?type=CLIN&cim10Code=4_70_E11.9", 2)
+	check("cldrugs?type=CLIN&cim10Code=4_70_E11.9", 2)
+	check("cldrugs?type=CLIN&icd10Code=994", 2)
+	check("cldrugs?type=CLIN&cim10Code=5_111_F45.1", 0)
+	check("cldrugs?type=CLIN&icd10Code=994&listCodes=C1", 1)
 	check("drugs?type=CLIN&icd10Code=994", 2)
 	check("drug-relations?type=CLIN&icd10Code=994", 7)
 	check("simple-drugs?type=CLIN&icd10Code=994", 7)
@@ -112,6 +117,7 @@ func TestDiagnosisMappingReviewAndContext(t *testing.T) {
 		t.Fatalf("delete: %d %s", status, data)
 	}
 	check("drugs?type=CLIN&cim10Code=4_70_E11.9&mappingStatus=all", 1)
+	check("cldrugs?type=CLIN&cim10Code=4_70_E11.9", 0)
 	status, data = diagnosisAdminCall(t, s, "POST", "/siui-data-diagnoses/jobs", diagnosisJobRequest{Mode: "lexical", Limit: 2000, Force: true})
 	if status != 202 {
 		t.Fatalf("rerun %d %s", status, data)

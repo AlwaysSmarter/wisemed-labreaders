@@ -49,6 +49,7 @@ import (
 	tcptransport "wisemed-labreaders/readersv3/modules/transports/tcpip"
 	"wisemed-labreaders/readersv3/modules/wisemedai"
 	"wisemed-labreaders/readersv3/modules/wisemedapi"
+	"wisemed-labreaders/readersv3/modules/wisemedcron"
 	"wisemed-labreaders/readersv3/modules/ws"
 )
 
@@ -63,6 +64,7 @@ func RegisterAll(reg *module.Registry) {
 	reg.Register("help", help.New)
 	reg.Register("html-print-formatter", htmlprintformatter.New)
 	reg.Register("wisemed-ai", wisemedai.New)
+	reg.Register("wisemed-cron", wisemedcron.New)
 	reg.Register("dashboard", dashboard.New)
 	reg.Register("analytes", analytes.New)
 	reg.Register("analyte-management", analytemanagement.New)

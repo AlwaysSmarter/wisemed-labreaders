@@ -1356,7 +1356,10 @@ function setButtonLoading(button, loading) {
 
 function applyWiseMEDAIUI() {
   state.utilityMode = true; state.barcodeMode = false;
-  document.title = "WiseMED AI · Administrare utilitar";
+  const cronMode = state.readerInfo?.protocol === "wisemed-cron";
+  const utilityTitle = cronMode ? "WiseMED Cron" : "WiseMED AI";
+  document.title = utilityTitle + " · Administrare utilitar";
+  if (cronMode) installCronControls();
   for (const name of ["overview", "orders", "qc", "daily-details", "history", "operations", "debug"]) {
     const link = barcodeNavButton(name); if (link) link.hidden = true;
   }
@@ -1375,11 +1378,11 @@ function applyWiseMEDAIUI() {
     if (link.dataset.settingsSubview) link.hidden = !["reader", "wss"].includes(link.dataset.settingsSubview);
     if (link.dataset.settingsSubview === "reader") link.textContent = "Server și actualizări";
   });
-  for (const [id, label] of [["reader-eyebrow", "UTILITAR"], ["reader-title", "WiseMED AI"], ["reader-subtitle", "Administrare serviciu"], ["reader-settings-title", "Server și actualizări"]]) {
+  for (const [id, label] of [["reader-eyebrow", "UTILITAR"], ["reader-title", utilityTitle], ["reader-subtitle", "Administrare serviciu"], ["reader-settings-title", "Server și actualizări"]]) {
     const node = document.getElementById(id); if (node) node.textContent = label;
   }
   const dashboard = document.getElementById("wisemed-ai-dashboard-nav");
-  if (dashboard) dashboard.hidden = !!window.WSM_REMOTE;
+  if (dashboard) { dashboard.hidden = !!window.WSM_REMOTE; dashboard.href = cronMode ? "/cron/" : "/ai/"; dashboard.textContent = utilityTitle; }
 }
 
 function applyECardUI() {
@@ -1643,7 +1646,7 @@ function applyBarcodeModeUI() {
   for (const name of ["orders", "qc", "daily-details"]) { const link=barcodeNavButton(name); if(link) link.hidden=true; }
   if(els.settingsSubmenu) els.settingsSubmenu.hidden=false;
   els.navSublinks.forEach(link => { if(link.dataset.settingsSubview) link.hidden=!(isHistoryMode()?["history","reader","wss"]:["siui","history","reader","wss"]).includes(link.dataset.settingsSubview); });
-  els.navSublinks.forEach(link=>{if(link.dataset.settingsSubview==="reader")link.textContent=state.language==="en"?"Server and updates":"Server și actualizări";});
+  els.navSublinks.forEach(link=>{if(link.dataset.settingsSubview==="reader")link.textContent=isSIUIMode()?(state.language==="en"?"Bridge settings":"Setări bridge"):(state.language==="en"?"Server and updates":"Server și actualizări");});
   return;
  }
  if (isESignatureMode()) {state.utilityMode=true; applyESignatureUI(); return;}
@@ -1927,7 +1930,7 @@ async function mountDashboard(sessionResp) {
   state.appUpdateSettings = { ...(sessionResp.app_update || state.appUpdateSettings || {}) };
   state.ecardMode = state.readerInfo?.protocol === "ecard";
   state.formatterMode = state.readerInfo?.protocol === "html-print-formatter";
-  state.aiMode = state.readerInfo?.protocol === "wisemed-ai" || state.readerInfo?.id === "wisemed-ai";
+  state.aiMode = state.readerInfo?.protocol === "wisemed-ai" || state.readerInfo?.id === "wisemed-ai" || state.readerInfo?.protocol === "wisemed-cron";
   state.settingsSubView = settingsSubViewFromLocation();
   applyBarcodeModeUI();
   els.readerTitle.textContent = formatReaderPrimaryLabel(sessionResp.reader);
@@ -2252,7 +2255,7 @@ function activateView(name, pushHistory = true) {
 }
 
 function renderTopbarTitle() {
- if(state.aiMode){document.getElementById("dashboard-title").textContent=state.currentView==="wsm" ? "WSM" : state.settingsSubView==="wss" ? "WSM / WSS" : "WiseMED AI · Server și actualizări";return;}
+ if(state.aiMode){document.getElementById("dashboard-title").textContent=state.currentView==="wsm" ? "WSM" : state.settingsSubView==="wss" ? "WSM / WSS" : (state.readerInfo?.protocol === "wisemed-cron" ? "WiseMED Cron · Server și actualizări" : "WiseMED AI · Server și actualizări");return;}
  if(isHistoryMode()&&state.currentView==="overview"){document.getElementById("dashboard-title").textContent="Dashboard SIUI Bridge History";return;}
  if(isSIUIMode()&&state.currentView==="overview"){document.getElementById("dashboard-title").textContent="Dashboard SIUI Bridge";return;}
  if(state.currentView==="history"){document.getElementById("dashboard-title").textContent="Istoric";return;}
@@ -6553,6 +6556,10 @@ function formatLogPayload(payload) {
 }
 
 function t(key) {
+  if (isSIUIMode()) {
+    if (key === "settingsReader") return state.language === "en" ? "Bridge settings" : "Setări bridge";
+    if (key === "loginTitle") return "WiseMED SIUI-Bridge";
+  }
   return translations[state.language]?.[key] || translations.ro[key] || key;
 }
 
@@ -6593,6 +6600,7 @@ function syncLanguageControls() {
 }
 
 function applyLanguage() {
+  if (isSIUIMode()) document.title = "WiseMED SIUI-Bridge";
   document.documentElement.lang = state.language === "en" ? "en" : "ro";
   document.getElementById("login-language-label").textContent = t("language");
   document.getElementById("dashboard-language-label").textContent = t("language");
@@ -6839,6 +6847,9 @@ function formatReaderSecondaryLabel(readerInfo = {}) {
 }
 
 function renderReaderSidebar() {
+ const equipment=document.getElementById("sidebar-equipment-id");
+ if(equipment){equipment.hidden=!isSIUIMode();equipment.textContent="Echipament ID WiseMED: "+(Number(state.readerInfo?.equipment_id)>0?String(state.readerInfo.equipment_id):"neînregistrat");}
+
  if(state.ecardMode){
   const equipmentID=Number(state.readerInfo?.equipment_id)>0?String(state.readerInfo.equipment_id):"neînregistrat";
   els.readerIdentityIcon.textContent="eC";els.readerIdentityTitle.textContent="Utilitar";
@@ -6846,8 +6857,8 @@ function renderReaderSidebar() {
   els.readerSummaryList.textContent="Card CEAS / CI · Semnare · Înrolare";return;
  }
  if(state.aiMode){
-  els.readerIdentityIcon.textContent="AI";els.readerIdentityTitle.textContent="Utilitar";els.readerIdentitySubtitle.textContent="WiseMED AI";
-  els.readerSummaryList.textContent="Documentare clinică · HTTP / WSS";return;
+  els.readerIdentityIcon.textContent=state.readerInfo?.protocol === "wisemed-cron" ? "CR" : "AI";els.readerIdentityTitle.textContent="Utilitar";els.readerIdentitySubtitle.textContent=state.readerInfo?.protocol === "wisemed-cron" ? "WiseMED Cron" : "WiseMED AI";
+  els.readerSummaryList.textContent=state.readerInfo?.protocol === "wisemed-cron" ? "Programare și execuție · HTTP / WSS" : "Documentare clinică · HTTP / WSS";return;
  }
  if(isHistoryMode()){
   els.readerIdentityIcon.textContent="H";els.readerIdentityTitle.textContent="Arhivă centrală";els.readerIdentitySubtitle.textContent="SIUI Bridge History";return;
@@ -7600,13 +7611,13 @@ async function loadSIUIPanel() {
    <label>Certificatele contului<select name="certificate_store"><option value="CurrentUser">Utilizator curent / macOS Keychain</option><option value="LocalMachine">Calculator local (Windows)</option></select></label>
    <label>Certificat / token USB<select name="certificate_thumbprint"><option value="">Selectează un certificat</option></select></label>
    <button type="button" id="siui-certificates">Reîncarcă certificatele</button><p id="siui-cert-info"></p>
-   <fieldset id="siui-token-pin-section"><legend>PIN / parola tokenului</legend>
+   <fieldset id="siui-token-pin-section"><legend>PIN / parola certificatului selectat</legend>
    <p id="siui-token-pin-state" role="status">Se verifică starea PIN-ului…</p>
    <label>PIN nou<input id="siui-token-pin-value" type="password" autocomplete="new-password" maxlength="256" placeholder="Lasă gol pentru a păstra PIN-ul salvat"></label>
    <button type="button" id="siui-token-pin-save">Salvează PIN-ul criptat</button>
    <button type="button" id="siui-token-pin-forget">Șterge PIN-ul salvat</button>
    <button type="button" id="siui-token-pin-manual">Folosește PIN-ul temporar (150 secunde)</button>
-   <p>Folosirea automată se suspendă după 3 respingeri explicite ale PIN-ului. Autentificarea reușită resetează contorul. Lipsa tokenului, anularea și erorile de conexiune nu suspendă PIN-ul. Câmpul gol păstrează parola. Salvează mai întâi certificatul selectat.</p>
+   <p>Folosirea automată se suspendă după 3 respingeri explicite ale PIN-ului. Autentificarea reușită resetează contorul. Lipsa tokenului, anularea și erorile de conexiune nu suspendă PIN-ul. Câmpul gol păstrează parola. PIN-ul se salvează separat pentru certificatul selectat în listă.</p>
    <p id="siui-pkcs11-info"></p></fieldset>
    <fieldset><legend>Conexiune pentru certificatul selectat</legend>
    <label>Adresa CNAS<input name="base_url" type="url" value="${escapeHtml(settings.base_url)}" required></label>
@@ -7645,7 +7656,7 @@ async function loadSIUIPanel() {
   savedOptions();select.value=settings.certificate_thumbprint||"";
   select.addEventListener("change",applyProfile);
   await setupSIUITokenPIN(panel,form,settings);
-  const reload=async()=>{const previous=select.value;const data=await api("/api/siui/certificates?store="+encodeURIComponent(form.elements.certificate_store.value));savedOptions();for(const c of data.certificates){let option=Array.from(select.options).find(o=>o.value===c.thumbprint);if(!option){option=new Option("",c.thumbprint);select.add(option);}option.textContent=(c.subject||c.thumbprint)+(c.valid&&c.has_private_key?"":" — indisponibil/expirat");option.disabled=!c.valid||!c.has_private_key;}select.value=previous;setSIUIResult(panel.querySelector("#siui-cert-info"),"Certificatele contului au fost reîncărcate.");};
+  const reload=async()=>{const previous=select.value;const data=await api("/api/siui/certificates?store="+encodeURIComponent(form.elements.certificate_store.value));savedOptions();for(const c of data.certificates){let option=Array.from(select.options).find(o=>o.value===c.thumbprint);if(!option){option=new Option("",c.thumbprint);select.add(option);}option.textContent=(c.subject||c.thumbprint)+(c.valid&&c.has_private_key?"":" — indisponibil/expirat");option.disabled=!c.valid||!c.has_private_key;}select.value=previous;if(select.value!==previous)select.dispatchEvent(new Event("change"));setSIUIResult(panel.querySelector("#siui-cert-info"),"Certificatele contului au fost reîncărcate.");};
   bindAsyncClick(panel.querySelector("#siui-certificates"),reload);
   reload().catch(e=>setSIUIResult(panel.querySelector("#siui-cert-info"),e.message,true));
   form.elements.certificate_store.addEventListener("change",()=>{savedOptions();applyProfile();reload().catch(e=>showToast(e.message,"error"));});
@@ -7663,13 +7674,15 @@ async function saveSIUISettings(panel,form) {
 }
 async function setupSIUITokenPIN(panel,form,settings) {
  const fieldset=panel.querySelector("#siui-token-pin-section"),input=panel.querySelector("#siui-token-pin-value"),output=panel.querySelector("#siui-token-pin-state");
- const current=()=>!!settings.certificate_thumbprint&&form.elements.certificate_thumbprint.value===settings.certificate_thumbprint&&form.elements.certificate_store.value===settings.certificate_store;
- const sync=()=>{fieldset.disabled=!current();input.value="";};
- form.elements.certificate_thumbprint.addEventListener("change",sync);form.elements.certificate_store.addEventListener("change",sync);sync();
- const refresh=async()=>{const data=await api("/api/siui/token-pin");setSIUIResult(output,data.configured?"PIN salvat: <hidden> — respingeri: "+(data.failed_attempts||0)+"/"+(data.max_attempts||3)+(data.blocked?" — autentificare automată suspendată; folosește introducerea manuală sau actualizează PIN-ul.":""):"PIN nesalvat — introducere manuală.",!!data.blocked);panel.querySelector("#siui-pkcs11-info").textContent=data.manual_required?("Linux: "+(data.pkcs11_module||"configurează local pkcs11_module pentru driverul tokenului")+". PIN-ul temporar permite introducerea manuală fără salvare pe disc."):"";};
- const update=async(mode)=>{if(!current())return;const pin=input.value;if(mode!=="forget"&&!pin){showToast("Introdu PIN-ul nou.","error");return;}try{await api("/api/siui/token-pin",{method:"PUT",body:JSON.stringify({pin:mode==="forget"?"":pin,forget:mode==="forget",manual:mode==="manual"})});await refresh();if(mode==="manual")setSIUIResult(output,"PIN temporar disponibil pentru 150 secunde; la respingerea explicită a PIN-ului este eliminat.");}catch(e){setSIUIResult(output,e.message,true);throw e;}finally{input.value="";}};
+ const current=()=>!!form.elements.certificate_thumbprint.value;
+ const endpoint=()=>"/api/siui/token-pin?certificate_thumbprint="+encodeURIComponent(form.elements.certificate_thumbprint.value)+"&certificate_store="+encodeURIComponent(form.elements.certificate_store.value);
+ let generation=0;
+ const sync=async()=>{generation++;fieldset.disabled=!current();input.value="";if(!current()){setSIUIResult(output,"Selectează un certificat pentru configurarea PIN-ului.");return;}try{await refresh();}catch(e){setSIUIResult(output,e.message,true);}};
+ form.elements.certificate_thumbprint.addEventListener("change",sync);form.elements.certificate_store.addEventListener("change",()=>{form.elements.certificate_thumbprint.value="";return sync();});
+ const refresh=async()=>{const requestGeneration=generation;const data=await api(endpoint());if(requestGeneration!==generation)return;setSIUIResult(output,data.configured?"PIN salvat: <hidden> — respingeri: "+(data.failed_attempts||0)+"/"+(data.max_attempts||3)+(data.blocked?" — autentificare automată suspendată; folosește introducerea manuală sau actualizează PIN-ul.":""):"PIN nesalvat — introducere manuală.",!!data.blocked);panel.querySelector("#siui-pkcs11-info").textContent=data.manual_required?("Linux: "+(data.pkcs11_module||"configurează local pkcs11_module pentru driverul tokenului")+". PIN-ul temporar permite introducerea manuală fără salvare pe disc."):"";};
+ const update=async(mode)=>{if(!current())return;const requestGeneration=generation;const pin=input.value;if(mode!=="forget"&&!pin){showToast("Introdu PIN-ul nou.","error");return;}try{await api(endpoint(),{method:"PUT",body:JSON.stringify({pin:mode==="forget"?"":pin,forget:mode==="forget",manual:mode==="manual"})});if(requestGeneration!==generation)return;await refresh();if(mode==="manual")setSIUIResult(output,"PIN temporar disponibil pentru 150 secunde; la respingerea explicită a PIN-ului este eliminat.");}catch(e){if(requestGeneration===generation)setSIUIResult(output,e.message,true);throw e;}finally{if(requestGeneration===generation)input.value="";}};
  bindAsyncClick(panel.querySelector("#siui-token-pin-save"),()=>update("save"));bindAsyncClick(panel.querySelector("#siui-token-pin-forget"),()=>update("forget"));bindAsyncClick(panel.querySelector("#siui-token-pin-manual"),()=>update("manual"));
- try{await refresh();}catch(e){setSIUIResult(output,e.message,true);}
+ await sync();
 }
 function setSIUIResult(element,text,error=false) {
  element.textContent=text;
@@ -7702,19 +7715,19 @@ async function loadSIUIDebug() {
  if(!panel){panel=document.createElement("article");panel.id="siui-debug-panel";panel.className="panel full-span";view.append(panel);}
  for(const child of view.children)child.hidden=child!==panel;
  const catalog=await api("/api/siui/catalog");if(generation!==siuiDebugGeneration)return;
- panel.innerHTML=`<h2>Servicii CNAS</h2><p>GENERAL, CLINICE și DOCMED — aceleași operații sunt disponibile prin HTTPS cu JWT și WSM.</p>
-  <div><button id="siui-debug-general" type="button">GENERAL</button> <button id="siui-debug-clinice" type="button">CLINICE</button> <button id="siui-debug-docmed" type="button">DOCMED</button> <button id="siui-debug-facturare" type="button">FACTURĂ ELECTRONICĂ</button></div>
+ panel.innerHTML=`<h2>Servicii CNAS</h2><p>GENERAL, CLINICE, FORMULARE DE TRATAMENT și DOCMED — aceleași operații sunt disponibile prin HTTPS cu JWT și WSM.</p>
+  <div><button id="siui-debug-general" type="button">GENERAL</button> <button id="siui-debug-clinice" type="button">CLINICE</button> <button id="siui-debug-tratament" type="button">FORMULARE DE TRATAMENT</button> <button id="siui-debug-docmed" type="button">DOCMED</button> <button id="siui-debug-facturare" type="button">FACTURĂ ELECTRONICĂ</button></div>
   <details><summary>Autentificare API HTTPS (JWT)</summary><button id="siui-issue-jwt" type="button">Generează JWT pentru 15 minute</button><pre id="siui-jwt-result" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><p>Tokenul API este diferit de sesiunea OCSP. Nu se salvează în browser.</p></details>
   <details><summary>Documentație OpenAPI</summary><button id="siui-openapi" type="button">Descarcă OpenAPI JSON</button></details>
   <div id="siui-operation-area"></div><pre id="siui-debug-result" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre><div id="siui-download-area"></div>`;
  const output=panel.querySelector("#siui-debug-result");
  bindAsyncClick(panel.querySelector("#siui-issue-jwt"),async()=>{const data=await api("/api/siui/auth/token",{method:"POST",body:"{}"});panel.querySelector("#siui-jwt-result").textContent=data.access_token;});
  bindAsyncClick(panel.querySelector("#siui-openapi"),async()=>{const data=await api("/api/siui/openapi.json");downloadSIUIBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"siui-openapi.json");});
- const docMedDefaults={...(catalog.docmed_defaults||{})};let docMedForm=null;
+ const docMedDefaults={...(catalog.docmed_defaults||{})};let docMedForm=null;let treatmentContext=null;
  const renderGroup=group=>{
   callGeneration++;setSIUIResult(output,"");panel.querySelector("#siui-download-area").replaceChildren();
   const ops=catalog.operations.filter(op=>op.group===group||(group==="clinice"&&["getPrescriptionSeriesInfo","generatePrescriptionSeries"].includes(op.name)));const area=panel.querySelector("#siui-operation-area");
-  area.innerHTML=`<h3>${group.toUpperCase()}</h3>${group==="docmed"?"<p>DocMED caută un document după CID, serie, număr și data emiterii; nu oferă listarea tuturor documentelor. Completează câmpurile documentului cunoscut; bridge-ul construiește cererea automat. GetMedicalDocumentXml nu modifică documentul; ConsumeDocument și UnconsumeDocument îi schimbă starea.</p>":""}${group==="general"?`<button type="button" id="siui-ocsp-connect">Obține / reutilizează token OCSP</button> <button type="button" id="siui-local-test">Test local fără CNAS</button><p>Tokenul este reutilizat maximum 150 de secunde. După acest interval se obține unul nou; rezultatul arată vechimea tokenului.</p>`:""}<label>Operație<select id="siui-operation">${ops.map(op=>`<option value="${op.name}">${escapeHtml(op.label||op.name)} — ${op.name}</option>`).join("")}</select></label><div id="siui-operation-form"></div>`;
+  area.innerHTML=`<h3>${group==="tratament"?"FORMULARE DE TRATAMENT":group.toUpperCase()}</h3>${group==="docmed"?"<p>DocMED caută un document după CID, serie, număr și data emiterii; nu oferă listarea tuturor documentelor. Completează câmpurile documentului cunoscut; bridge-ul construiește cererea automat. GetMedicalDocumentXml nu modifică documentul; ConsumeDocument și UnconsumeDocument îi schimbă starea.</p>":""}${group==="general"?`<button type="button" id="siui-ocsp-connect">Obține / reutilizează token OCSP</button> <button type="button" id="siui-local-test">Test local fără CNAS</button><p>Tokenul este reutilizat maximum 150 de secunde. După acest interval se obține unul nou; rezultatul arată vechimea tokenului.</p>`:""}<label>Operație<select id="siui-operation">${ops.map(op=>`<option value="${op.name}">${escapeHtml(op.label||op.name)} — ${op.name}</option>`).join("")}</select></label><div id="siui-operation-form"></div>`;
   if(group==="general"){
    bindAsyncClick(area.querySelector("#siui-ocsp-connect"),async()=>{setSIUIResult(output,"Autentificare OCSP…");try{const connection=await api("/api/siui/general/ocsp");setSIUIResult(output,"Parametri OCSP:\n"+JSON.stringify(connection.debug,null,2)+"\nConectare…");const session=await api("/api/siui/general/ocsp",{method:"POST",body:"{}"});setSIUIResult(output,JSON.stringify(session,null,2));}catch(e){setSIUIResult(output,output.textContent+"\n"+e.message,true);throw e;}});
    bindAsyncClick(area.querySelector("#siui-local-test"),async()=>{output.textContent=JSON.stringify(await api("/api/siui/insured",{method:"POST",body:JSON.stringify({mode:"local"})}),null,2);});
@@ -7724,7 +7737,7 @@ async function loadSIUIDebug() {
    if(docMedForm)Object.assign(docMedDefaults,docMedForm.commonValues());docMedForm=null;
    callGeneration++;setSIUIResult(output,"");panel.querySelector("#siui-download-area").replaceChildren();
    const op=ops.find(o=>o.name===area.querySelector("#siui-operation").value);
-   const fields=op.group==="docmed"?'<div id="siui-docmed-fields"></div>':op.parameters.map(p=>{
+   const fields=op.form?'<div id="siui-docmed-fields"></div>':op.parameters.map(p=>{
     const name=escapeHtml(p.name);let control;
     if(/xml$/i.test(p.name))control=`${op.name==="sendReport"&&p.name==="reportXML"?'<select id="siui-report-source" aria-label="Sursa XML"><option value="text">Introducere text XML</option><option value="file">Încarcă fișier XML</option></select><input id="siui-report-file" type="file" accept=".xml,application/xml,text/xml" aria-label="Fișier XML raport" hidden disabled><span class="muted">Text sau fișier XML UTF-8, maximum 10 MiB.</span>':""}<textarea name="${name}" rows="9" required spellcheck="false" placeholder="XML conform specificației CNAS">${escapeHtml(op.request_example||"")}</textarea>`;
     else if(p.nullable)control=`<input name="${name}" type="text" placeholder="Fără subunitate: lasă gol (null)">`;
@@ -7739,7 +7752,16 @@ async function loadSIUIDebug() {
    const form=area.querySelector("form");
    const readReportXML=op.name==="sendReport"?bindSIUIReportUpload(form):null;let reportPackage=null;
    if(op.group==="docmed"&&!op.form){setSIUIResult(output,"Actualizează și repornește SIUI Bridge pentru formularele DocMED.",true);form.querySelector('button[type="submit"]').disabled=true;return;}
-   if(op.group==="docmed")docMedForm=renderDocMedForm(form.querySelector("#siui-docmed-fields"),op.form,docMedDefaults,catalog.insurance_houses||[]);
+   if(op.form)docMedForm=renderDocMedForm(form.querySelector("#siui-docmed-fields"),op.form,op.group==="tratament"?{providerCode:docMedDefaults.providerCode,insuranceHouse:docMedDefaults.providerInsuranceHouse}:docMedDefaults,catalog.insurance_houses||[]);
+   if(op.group==="docmed"&&["GenDocumentSeries","GetDocumentSeries"].includes(op.name)){
+    const note=document.createElement("p");note.textContent="Pentru carnetele de rețete SIUI folosește GENERAL / CLINICE → Generare carnete de rețete / Preluare carnete existente. În WiseMED, butoanele din Carnete rețete salvează automat rezultatul în registrul local.";
+    area.querySelector("#siui-operation-form").prepend(note);
+   }
+   if(op.group==="tratament"){
+    const note=document.createElement("p");note.textContent="Transmiterea înregistrează formularul și întoarce refID. Confirmarea este o operație separată și produce un PDF. Pentru o stare unknown, verifică în CNAS înainte de o nouă trimitere.";form.prepend(note);
+    if(!op.form&&treatmentContext){for(const [key,value]of Object.entries(treatmentContext)){if(form.elements.namedItem(key))form.elements.namedItem(key).value=value;}}
+    if(!op.form)for(const input of form.querySelectorAll('input[name]:not([name="operation_id"])'))input.required=true;
+   }
    const activeDocMedForm=docMedForm;
    form.querySelector("#siui-next-operation").onclick=()=>{form.elements.operation_id.value=crypto.randomUUID();};
    if(op.name==="validateReport")form.elements.reportType.addEventListener("change",()=>{form.elements.requestType.value="RQ_"+form.elements.reportType.value+"_SRV";});
@@ -7749,11 +7771,17 @@ async function loadSIUIDebug() {
      const id=form.elements.operation_id.value;let request;
      if(activeDocMedForm){const fields=await activeDocMedForm.read();Object.assign(docMedDefaults,activeDocMedForm.commonValues());request={operation_id:id,fields};}
      else {const data=Object.fromEntries(new FormData(form));delete data.operation_id;if(readReportXML){const filename=data.report_filename;delete data.report_filename;setSIUIResult(output,"Semnare raport cu tokenul și pregătire arhivă ZIP…");const xml=await readReportXML();if(generation!==siuiDebugGeneration||activeCall!==callGeneration)return;if(!reportPackage||reportPackage.xml!==xml||reportPackage.filename!==filename){const packed=await api("/api/siui/report/package",{method:"POST",body:JSON.stringify({filename,report_xml:xml})});reportPackage={xml,filename,reportXML:packed.reportXML};}data.reportXML=reportPackage.reportXML;}for(const p of op.parameters){if(p.nullable&&data[p.name]==="")data[p.name]=null;}request={operation_id:id,parameters:data};}
+     if(op.name==="sendTreatmentForm"&&request.fields){treatmentContext={formTypeCode:request.fields.formType,providerCode:request.fields.providerCode,cid:request.fields.therapeuticalForm.cid,stencilNo:request.fields.stencilNo};}
      if(generation!==siuiDebugGeneration||activeCall!==callGeneration)return;
      setSIUIResult(output,"Trimitere cerere…");panel.querySelector("#siui-download-area").replaceChildren();
      const response=await api("/api/siui/"+op.group+"/"+op.name,{method:"POST",body:JSON.stringify(request)});
      const poll=async()=>{if(generation!==siuiDebugGeneration||activeCall!==callGeneration||state.currentView!=="debug")return;const result=await api("/api/siui/calls/"+encodeURIComponent(response.call.id));if(generation!==siuiDebugGeneration||activeCall!==callGeneration)return;setSIUIResult(output,(result.call.error?result.call.error+"\n\n":"")+JSON.stringify(result.call,null,2),["failed","unknown"].includes(result.call.status));
       if(["queued","running"].includes(result.call.status)){setTimeout(()=>poll().catch(e=>{setSIUIResult(output,e.message,true);}),1500);}
+      else if(op.name==="sendTreatmentForm"&&result.call.status==="completed"&&result.call.result?.treatment?.refID){
+       treatmentContext={...treatmentContext,refID:result.call.result.treatment.refID};
+       const button=document.createElement("button");button.textContent="Pregătește confirmarea formularului";panel.querySelector("#siui-download-area").append(button);
+       button.onclick=()=>{area.querySelector("#siui-operation").value="confirmTreatmentForm";renderOperation();};
+      }
       else if(result.call.result?.file){const area=panel.querySelector("#siui-download-area");area.replaceChildren();for(const [label,file]of [["Descarcă răspunsul CNAS",result.call.result.file],["Descarcă PDF-ul arhivat ZIP",result.call.result.docmed?.attachment]]){if(!file)continue;const button=document.createElement("button");button.textContent=label;area.append(button);bindAsyncClick(button,async()=>{await downloadSIUIFile(file);});}}
      };await poll();
     }catch(e){setSIUIResult(output,e.message,true);}
@@ -7762,6 +7790,7 @@ async function loadSIUIDebug() {
   area.querySelector("#siui-operation").addEventListener("change",renderOperation);renderOperation();
  };
  panel.querySelector("#siui-debug-facturare").onclick=()=>{const activeCall=++callGeneration;setSIUIResult(output,"");panel.querySelector("#siui-download-area").replaceChildren();renderInvoiceDashboard(panel.querySelector("#siui-operation-area"),{api,escapeHtml,downloadSIUIBlob,downloadSIUIFile,setButtonLoading,alive:()=>generation===siuiDebugGeneration&&activeCall===callGeneration&&state.currentView==="debug"}).catch(e=>{setSIUIResult(output,e.message,true)})};
+ panel.querySelector("#siui-debug-tratament").onclick=()=>renderGroup("tratament");
  panel.querySelector("#siui-debug-docmed").onclick=()=>renderGroup("docmed");
  panel.querySelector("#siui-debug-general").onclick=()=>renderGroup("general");panel.querySelector("#siui-debug-clinice").onclick=()=>renderGroup("clinice");renderGroup("general");
 }
@@ -8173,4 +8202,27 @@ function mountSIUIDataDashboard(){
  panel.querySelector("[data-lookup]").onclick=async()=>{try{const response=await api("/api/siui-data/services/"+encodeURIComponent(panel.querySelector("[data-code]").value)+"?type="+panel.querySelector("[data-catalogue-type]").value);if(alive())text("[data-service]",JSON.stringify(response.data,null,2));}catch(e){if(alive())text("[data-service]",e.message);}};
  const refresh=async()=>{if(!alive())return;try{const value=(await api("/api/siui-data/status")).data;if(!alive())return;text("[data-cpu]",value.process.cpuPercent==null?"—":value.process.cpuPercent.toFixed(1)+"%");text("[data-memory]",value.process.rssBytes==null?"—":(value.process.rssBytes/1048576).toFixed(1)+" MiB");text("[data-count]",Object.entries(value.catalogues||{}).map(([type,c])=>type+": "+c.services).join(" · ")||"0");text("[data-meta]",value.ready?"Validitate evaluată la "+value.asOf+(value.stale?" · Este recomandat un import nou.":""):"Niciun catalog importat.");text("[data-notice]","");}catch(e){if(alive())text("[data-notice]",e.message);}finally{if(alive())setTimeout(refresh,3000);}};
  refresh();
+}
+
+
+// Uses the shared API adapter, so the same controls work over authenticated WSM.
+function installCronControls() {
+  if (document.getElementById("cron-controls")) return;
+  const parent = document.getElementById("settings-panel-reader"); if (!parent) return;
+  const section = document.createElement("section"); section.id = "cron-controls";
+  const title = document.createElement("h2"); title.textContent = "WiseMED Cron · Coadă și statistici";
+  const output = document.createElement("pre"); output.style.cssText="max-height:420px;overflow:auto;white-space:pre-wrap";
+  const input = document.createElement("textarea"); input.rows=6; input.style.width="100%"; input.placeholder='JSON job / cascadă';
+  const id = document.createElement("input"); id.placeholder="ID job";
+  const at = document.createElement("input"); at.type="datetime-local"; at.setAttribute("aria-label","Amână până la");
+  section.append(title,input,id,at);
+  const addButton=(label,action)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=async()=>{b.disabled=true;try{output.textContent=JSON.stringify(await action(),null,2)}catch(e){output.textContent=e.message}finally{b.disabled=false}};section.append(b)};
+  addButton("Coadă",()=>api("/api/cron/jobs"));
+  addButton("Statistici",()=>api("/api/cron/stats"));
+  addButton("Notificări",()=>api("/api/cron/notifications"));
+  addButton("Adaugă job",()=>api("/api/cron/jobs",{method:"POST",body:JSON.stringify(JSON.parse(input.value))}));
+  addButton("Stare și răspunsuri",()=>api("/api/cron/jobs/"+encodeURIComponent(id.value)));
+  addButton("Anulează",()=>api("/api/cron/jobs/"+encodeURIComponent(id.value)+"/cancel",{method:"POST",body:"{}"}));
+  addButton("Amână",()=>api("/api/cron/jobs/"+encodeURIComponent(id.value)+"/postpone",{method:"POST",body:JSON.stringify({at:new Date(at.value).toISOString()})}));
+  section.append(output);parent.prepend(section);
 }

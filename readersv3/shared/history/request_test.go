@@ -19,3 +19,15 @@ func TestRequestFilesPreservePayload(t *testing.T) {
 		t.Fatal("preview mutated request")
 	}
 }
+
+func TestTreatmentRequestXML(t *testing.T) {
+	xml := `<request xmlns="http://www.cnas.ro/siui/2.0"/>`
+	files := RequestFiles(map[string]string{"xmlForm": xml})
+	if string(files["request-xmlForm"]) != xml || RequestFilename("request-xmlForm") != "xmlForm.xml" {
+		t.Fatal("treatment XML not preserved")
+	}
+	name, mime := DownloadIdentity("", "confirmTreatmentForm.pdf", []byte("%PDF-1.4\n"))
+	if name != "confirmTreatmentForm.pdf" || mime != "application/octet-stream" {
+		t.Fatal(name, mime)
+	}
+}

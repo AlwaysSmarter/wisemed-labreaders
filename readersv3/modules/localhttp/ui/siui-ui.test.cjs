@@ -124,8 +124,8 @@ test('token PIN settings mask status, clear submitted secrets and preserve blank
  const panel={querySelector:el};
  const form={elements:{certificate_thumbprint:el('certificate'),certificate_store:el('store')}};
  form.elements.certificate_thumbprint.value='ABC';form.elements.certificate_store.value='CurrentUser';
- const sent=[],notices=[];
- const ctx=scope(['setupSIUITokenPIN','setSIUIResult'],{api:async(path,options)=>{if(options){sent.push(JSON.parse(options.body));return {ok:true};}return {configured:true,blocked:false,manual_required:false};},bindAsyncClick:(button,fn)=>button.click=fn,showToast:(...args)=>notices.push(args)});
+ const sent=[],notices=[],paths=[];
+ const ctx=scope(['setupSIUITokenPIN','setSIUIResult'],{api:async(path,options)=>{paths.push(path);if(options){sent.push(JSON.parse(options.body));return {ok:true};}return {configured:true,blocked:false,manual_required:false};},bindAsyncClick:(button,fn)=>button.click=fn,showToast:(...args)=>notices.push(args)});
  await ctx.setupSIUITokenPIN(panel,form,{certificate_thumbprint:'ABC',certificate_store:'CurrentUser'});
  assert.equal(el('#siui-token-pin-state').textContent,'PIN salvat: <hidden> — respingeri: 0/3');
  assert.equal(el('#siui-token-pin-value').value,'');
@@ -134,7 +134,11 @@ test('token PIN settings mask status, clear submitted secrets and preserve blank
  assert.equal(sent[0].pin,'test-secret');assert.equal(el('#siui-token-pin-value').value,'');
  assert.ok(!el('#siui-token-pin-state').textContent.includes('test-secret'));
  el('#siui-token-pin-value').value='manual-secret';await el('#siui-token-pin-manual').click();assert.equal(sent[1].manual,true);assert.equal(el('#siui-token-pin-value').value,'');
- form.elements.certificate_thumbprint.value='OTHER';form.elements.certificate_thumbprint.handlers.change();assert.equal(el('#siui-token-pin-section').disabled,true);
+ form.elements.certificate_thumbprint.value='OTHER';await form.elements.certificate_thumbprint.handlers.change();assert.equal(el('#siui-token-pin-section').disabled,false);
+ el('#siui-token-pin-value').value='other-secret';await el('#siui-token-pin-save').click();
+ assert.equal(sent[2].pin,'other-secret');
+ assert.match(paths.at(-1),/certificate_thumbprint=OTHER&certificate_store=CurrentUser/);
+ form.elements.certificate_thumbprint.value='';await form.elements.certificate_thumbprint.handlers.change();assert.equal(el('#siui-token-pin-section').disabled,true);
 });
 
 test('History routes and Debug work locally and through WSM',()=>{

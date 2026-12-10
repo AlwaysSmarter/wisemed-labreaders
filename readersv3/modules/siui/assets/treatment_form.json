@@ -1,0 +1,225 @@
+{
+  "name": "request",
+  "label": "Furnizor și formular",
+  "min": 1,
+  "max": 1,
+  "attributes": [
+    {
+      "name": "AppKey",
+      "label": "Cheie aplicație",
+      "description": "Cheia de identificare a aplicaţiei de raportare (producator de software 3rd partry)",
+      "type": "string",
+      "required": false,
+      "maxLength": "20"
+    },
+    {
+      "name": "providerCode",
+      "label": "Cod fiscal furnizor",
+      "description": "Codul unic de identificare al furnizorului",
+      "type": "string",
+      "required": true,
+      "maxLength": "20"
+    },
+    {
+      "name": "providerName",
+      "label": "Denumire furnizor",
+      "description": "Denumirea furnizorului (unităţii medicale)",
+      "type": "string",
+      "required": true,
+      "maxLength": "100"
+    },
+    {
+      "name": "insuranceHouse",
+      "label": "Casa de asigurări",
+      "description": "Codul casei de asigurări cu care furnizorul are contract (valoare din nomenclatorul de case de asigurări)",
+      "type": "string",
+      "required": true,
+      "maxLength": "20"
+    },
+    {
+      "name": "contractNo",
+      "label": "Număr contract",
+      "description": "Numărul contractului în vigoare",
+      "type": "string",
+      "required": true,
+      "maxLength": "40"
+    },
+    {
+      "name": "contractType",
+      "label": "Tip contract",
+      "description": "Tipul contractului specific furnizorului",
+      "type": "string",
+      "required": true,
+      "maxLength": "20"
+    },
+    {
+      "name": "formDate",
+      "label": "Data formularului",
+      "description": "Data pentru care se realizează raportare",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "formType",
+      "label": "Cod formular",
+      "description": "Tipul de document (identic cu valoarea primului parametru al metodei serviciului-web de validare)",
+      "type": "string",
+      "required": true,
+      "maxLength": "20"
+    },
+    {
+      "name": "stencilNo",
+      "label": "Parafă medic",
+      "description": "Codul de parafă al medicului care semneaza formularul",
+      "type": "string",
+      "required": true,
+      "pattern": "[0-9A-Z]{5,6}"
+    }
+  ],
+  "children": [
+    {
+      "name": "therapeuticalForm",
+      "label": "Pacient și tratament",
+      "min": 1,
+      "max": 1,
+      "attributes": [
+        {
+          "name": "AppID",
+          "label": "Identificator formular în aplicație",
+          "description": "Identificatorul unic al înregistrării la nivelul aplicaţiei de raportare",
+          "type": "string",
+          "required": true,
+          "maxLength": "40"
+        },
+        {
+          "name": "deleted",
+          "label": "Înregistrare ștearsă",
+          "description": "Indica daca înregistrarea raportată a fost ștearsă",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "medicalSheetNo",
+          "label": "Număr foaie / registru",
+          "description": "Nr foaie de observatie/numar registru",
+          "type": "string",
+          "required": false,
+          "maxLength": "20"
+        },
+        {
+          "name": "medicalSheetDate",
+          "label": "Data înregistrării",
+          "description": "Data inregistrare foaie observtie/registru",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "pid",
+          "label": "CNP pacient",
+          "description": "CNP pacient",
+          "type": "string",
+          "required": true,
+          "pattern": "[0-9]{13}"
+        },
+        {
+          "name": "cid",
+          "label": "CID pacient",
+          "description": "Codul de asigurat al pacientului",
+          "type": "string",
+          "required": true,
+          "maxLength": "20"
+        },
+        {
+          "name": "cardNo",
+          "label": "Număr card",
+          "description": "Numărul cardului electronic de asigurat al pacientului",
+          "type": "string",
+          "required": false,
+          "length": "16"
+        },
+        {
+          "name": "authorizedPersonCid",
+          "label": "CID reprezentant legal",
+          "description": "Codul de identificare al reprezentantului legal",
+          "type": "string",
+          "required": false,
+          "length": "20"
+        },
+        {
+          "name": "signature",
+          "label": "Semnătură card (Base64)",
+          "description": "Semnătura digitală a pacientului in format Base64, utilizând certificatul de pe card. Se completează numai dacă este completat şi numărul de card şi cuprinde atributele \"cid|cardNo|startDate|diagnosticCode|endDate\". Dacă este completat authorizedPersonCid, atributele devin: \"authorizedPersonCid|cardNo|startDate|diagnosticCode|endDate\".",
+          "type": "base64Binary",
+          "required": false
+        },
+        {
+          "name": "nhpCode",
+          "label": "Cod program național",
+          "description": "Codul PNS(Valoarea codului din nomenclatorul NHP)",
+          "type": "string",
+          "required": false,
+          "maxLength": "20"
+        },
+        {
+          "name": "diseaseCategoryCode",
+          "label": "Categorie de boală",
+          "description": "Codul din nomenclator(Valoarea codului din nomenclatorul diseaseCategories)",
+          "type": "string",
+          "required": false,
+          "maxLength": "20"
+        },
+        {
+          "name": "diagnosticCode",
+          "label": "Cod diagnostic ICD10",
+          "description": "Codul diagnosticului (Valoarea codului din nomenclatorul ICD10)",
+          "type": "string",
+          "required": false,
+          "maxLength": "20"
+        },
+        {
+          "name": "schemaCode",
+          "label": "Cod schemă terapeutică",
+          "description": "Codul schema terapeutica (Valoarea codului din nomenclatorul therapeuticalSchema)",
+          "type": "string",
+          "required": true,
+          "maxLength": "20"
+        },
+        {
+          "name": "treatmentState",
+          "label": "Stare tratament",
+          "description": "Specifica daca tratamentul propus este initiere/continuare sau intrerupere",
+          "type": "string",
+          "required": true,
+          "options": [
+            {
+              "value": "0",
+              "label": "Initiere tratament"
+            },
+            {
+              "value": "1",
+              "label": "Continuare tratament"
+            },
+            {
+              "value": "2",
+              "label": "Intrerupere tratament"
+            }
+          ]
+        },
+        {
+          "name": "startDate",
+          "label": "Început tratament",
+          "description": "Data inceput tratament",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "label": "Sfârșit tratament",
+          "description": "Data sfarsit tratament",
+          "type": "date",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

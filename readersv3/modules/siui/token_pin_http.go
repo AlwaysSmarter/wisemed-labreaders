@@ -3,6 +3,7 @@ package siui
 import (
 	"net/http"
 	"runtime"
+	"strings"
 )
 
 func (m *Module) tokenPINHTTP(w http.ResponseWriter, r *http.Request) {
@@ -10,6 +11,15 @@ func (m *Module) tokenPINHTTP(w http.ResponseWriter, r *http.Request) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	cfg := m.cfg
+	// An explicit selection addresses its own PIN without changing the active certificate.
+	if r.URL.Query().Has("certificate_thumbprint") {
+		cfg.Thumbprint = strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(r.URL.Query().Get("certificate_thumbprint")), " ", ""))
+		cfg.Store = r.URL.Query().Get("certificate_store")
+		if cfg.Thumbprint == "" || (cfg.Store != "CurrentUser" && cfg.Store != "LocalMachine") {
+			fail(w, 400, "Selectați un certificat și un depozit valid")
+			return
+		}
+	}
 	if cfg.pin == nil {
 		fail(w, 503, "PIN storage unavailable")
 		return

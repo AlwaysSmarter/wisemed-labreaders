@@ -590,10 +590,14 @@ func (m *Module) requireSession(next http.Handler) http.Handler {
 }
 
 func (m *Module) handleIndex(w http.ResponseWriter, r *http.Request) {
-	if m.wiseMEDAIUtility() {
+	if m.wiseMEDAIUtility() || m.analyzerSetting("protocol", "") == "wisemed-cron" {
 		switch r.URL.Path {
 		case "/", "/orders", "/qc", "/daily-details", "/history", "/operations", "/debug":
-			http.Redirect(w, r, "/ai/", http.StatusTemporaryRedirect)
+			destination := "/ai/"
+			if m.analyzerSetting("protocol", "") == "wisemed-cron" {
+				destination = "/cron/"
+			}
+			http.Redirect(w, r, destination, http.StatusTemporaryRedirect)
 			return
 		case "/settings", "/settings/analytes", "/settings/qc", "/settings/daily-details", "/settings/daily-analysis-filters", "/settings/astm-specimens", "/settings/history", "/settings/siui", "/settings/pad", "/settings/demo":
 			http.Redirect(w, r, "/settings/reader", http.StatusTemporaryRedirect)
@@ -3180,7 +3184,7 @@ func (m *Module) analyzerSetting(key, fallback string) string {
 }
 
 func (m *Module) loginOnlyUtility() bool {
-	return m.analyzerSetting("protocol", "") == "ecard" || m.analyzerSetting("protocol", "") == "html-print-formatter" || m.wiseMEDAIUtility()
+	return m.analyzerSetting("protocol", "") == "ecard" || m.analyzerSetting("protocol", "") == "html-print-formatter" || m.wiseMEDAIUtility() || m.analyzerSetting("protocol", "") == "wisemed-cron"
 }
 
 func (m *Module) wiseMEDAIUtility() bool {
@@ -3830,7 +3834,7 @@ func (m *Module) supportedCommTypes() []string {
 			add("serial")
 		case "seegene-excel", "beosl-csv", "cfx96-quantitation", "cary60-uvvis", "analytikjena-plasmaquantms-elite", "shimatzu-tocl", "shimatzu-generic", "biosan-hipo-mpp96", "gammavision", "tricarb-5110-tr", "anatolia-geneworks", "generic-file":
 			add("file")
-		case "ecard", "barcodeprinter", "anaf-docsmart", "signing-pad", "siui", "siui-history", "siui-data", "html-print-formatter", "wisemed-ai":
+		case "ecard", "barcodeprinter", "anaf-docsmart", "signing-pad", "siui", "siui-history", "siui-data", "html-print-formatter", "wisemed-ai", "wisemed-cron":
 			add("utility")
 		}
 	}

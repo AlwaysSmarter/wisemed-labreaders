@@ -78,11 +78,14 @@ func sampleParameters(op Operation) map[string]string {
 		args["reportType"] = "PARA"
 		args["requestType"] = "RQ_PARA_SRV"
 	}
+	if op.Name == "sendTreatmentForm" {
+		args = map[string]string{"formTypeCode": "J05AP", "providerCode": "123", "cid": "12345678901234567890", "xmlForm": treatmentTestXML}
+	}
 	return args
 }
 func TestEveryRequestedSOAPOperation(t *testing.T) {
-	if len(operations()) != 63 {
-		t.Fatal("expected 63 SOAP operations")
+	if len(operations()) != 68 {
+		t.Fatal("expected 68 SOAP operations")
 	}
 	for _, op := range operations() {
 		if op.Group == "docmed" {
