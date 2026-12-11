@@ -79,11 +79,14 @@ func TestCertificateClientsKeepKeysAndEditableIdentitiesSeparate(t *testing.T) {
 	if a == b || a.clientID() == b.clientID() {
 		t.Fatal("shared identity")
 	}
-	if err := a.SaveSettings(map[string]interface{}{"client_id": "new-stamp", "device_secret": ""}); err != nil {
+	if err := a.SaveSettings(map[string]interface{}{"client_id": "new-stamp", "display_name": "Dr. Nitoiu", "device_secret": ""}); err != nil {
 		t.Fatal(err)
 	}
 	if a.clientID() != "new-stamp" || b.clientID() != "doctor-b" || a.settingsSnapshot()["device_secret"] != secret {
 		t.Fatal("cross-profile mutation or lost key")
+	}
+	if a.displayName() != "Dr. Nitoiu" || b.displayName() != "doctor-b" || p.CertificateProfiles()["A"]["display_name"] != "Dr. Nitoiu" {
+		t.Fatal("display name was not persisted independently per token")
 	}
 	if a.Settings()["device_secret"] != nil {
 		t.Fatal("secret disclosed")

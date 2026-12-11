@@ -782,3 +782,12 @@ Cerință explicită: orice operație nouă siui-bridge trebuie să aibă echiva
 Folosiți catalogul și pipeline-ul comun, cu validare, autorizare, operation_id, deduplicare,
 evenimente și artefacte originale. Nu adăugați rute care ocolesc jurnalizarea.
 Regresie pentru formulare terapeutice: `readersv3/modules/siui/treatment_workflow_test.go`.
+
+### SIUI token display names (2026-12-11)
+Each certificate's WSS settings now expose an editable `display_name` (Nume afișat).
+Profiles without a name default to the certificate owner when loaded. Certificate
+connections use their own display name, falling back to client_id, never the global
+equipment label. Saving uses the existing per-profile persistence/reconnect flow;
+the stamp remains the routing identity. Other reader labels are unchanged.
+Source changes require rebuilding/deploying SIUI Bridge; existing running binaries
+are not updated by these edits.

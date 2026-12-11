@@ -7352,6 +7352,7 @@ function renderWSSPanel() {
       <label data-wss-auth="device_key">Audiență JWT<input name="audience"></label>
       <label data-wss-auth="device_key">Subiect JWT<input name="subject"></label>
       <label>Tip aplicație (Reader ID)<output id="wss-reader-type"></output></label>
+      ${isSIUIMode() ? '<label>Nume afișat<input name="display_name" autocomplete="off"><small>Numele acestui token în lista conexiunilor WSS. Implicit: titularul certificatului.</small></label>' : ''}
       <label>${isSIUIMode() ? "Parafă medic / legal (Client ID WSM)" : "ID client / instalare"}${isSIUIMode() ? '<input name="client_id" id="wss-client-identity" autocomplete="off" required>' : '<output id="wss-client-identity"></output>'}<small>${isSIUIMode() ? "Parafa certificatului selectat; poate fi modificată și cu cheia salvată. Folosește parafa exactă din Employee Details sau legal. Identitatea trebuie să fie autorizată de cheia din WSM." : "Preluat din Identitate → Cod analizor."} Unic în tenant și identic cu Client ID-ul cheii WSM.</small></label>
       <label data-wss-auth="device_key">Cheie WSS<input name="device_secret" type="password" autocomplete="new-password" spellcheck="false"><small>Cheia generată în consola WSM. Lasă gol pentru a păstra cheia salvată.</small></label>
       <label data-wss-auth="device_key">Fișier cheie pe calculatorul echipamentului<input name="secret_file" autocomplete="off" spellcheck="false"></label>
@@ -7408,7 +7409,7 @@ function renderWSSPanel() {
     const form = settingsForm;
     const scopes = Array.from(form.querySelectorAll("[data-wss-scope]:checked"), field => field.value).join(",");
     if (!scopes) throw new Error("Selectează cel puțin o permisiune WSS.");
-    await api("/api/wss/settings", {method:"PUT", body:JSON.stringify({enabled:form.elements.enabled.checked, url:form.elements.url.value.trim(), ca_file:form.elements.ca_file.value.trim(), scopes, ...(isSIUIMode()?{client_id:form.elements.client_id.value.trim()}:{})})});
+    await api("/api/wss/settings", {method:"PUT", body:JSON.stringify({enabled:form.elements.enabled.checked, url:form.elements.url.value.trim(), ca_file:form.elements.ca_file.value.trim(), scopes, ...(isSIUIMode()?{client_id:form.elements.client_id.value.trim(), display_name:form.elements.display_name.value.trim()}:{})})});
     const response = await api("/api/wss/register", {method:"POST", body:"{}"});
     panel.querySelector("#wss-setup-result").textContent = `Cheie ${response.data.key_id}: PENDING. Administratorul WSM poate activa accesul cu: key ${response.data.equipment_id} activate`;
     form.elements.namedItem("device_secret").value = "";

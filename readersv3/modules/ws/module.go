@@ -167,7 +167,7 @@ var clientIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$`)
 func (m *Module) SaveSettings(next map[string]interface{}) error {
 	m.saveMu.Lock()
 	defer m.saveMu.Unlock()
-	allowed := map[string]bool{"enabled": true, "url": true, "auth_mode": true, "tenant_id": true, "key_id": true, "issuer": true, "audience": true, "subject": true, "client_id": true, "secret_file": true, "device_secret": true, "token_file": true, "token_path": true, "ca_file": true, "scopes": true}
+	allowed := map[string]bool{"enabled": true, "url": true, "auth_mode": true, "tenant_id": true, "key_id": true, "issuer": true, "audience": true, "subject": true, "client_id": true, "display_name": true, "secret_file": true, "device_secret": true, "token_file": true, "token_path": true, "ca_file": true, "scopes": true}
 	settings := m.settingsSnapshot()
 	updates := map[string]interface{}{}
 	for k, v := range next {
@@ -771,6 +771,10 @@ func (m *Module) clientRole() string {
 
 // Display metadata is independent from signed routing identities.
 func (m *Module) displayName() string {
+	if m.certificateKey != "" {
+		settings := m.settingsSnapshot()
+		return firstNonEmpty(strings.TrimSpace(asString(settings["display_name"])), asString(settings["client_id"]), m.rt.ReaderID())
+	}
 	if svc, ok := m.rt.Service("reader-config"); ok {
 		if identity, ok := svc.(map[string]interface{}); ok {
 			return firstNonEmpty(strings.TrimSpace(asString(identity["label"])), m.clientID(), m.rt.ReaderID())

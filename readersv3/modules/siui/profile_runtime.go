@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"strings"
 	"wisemed-labreaders/readersv3/core/config"
 	"wisemed-labreaders/readersv3/shared/apibridge"
 )
@@ -36,7 +37,11 @@ func (m *Module) CertificateProfiles() map[string]map[string]interface{} {
 	defer m.mu.Unlock()
 	out := map[string]map[string]interface{}{}
 	for _, p := range m.cfg.Profiles {
-		out[profileKey(p.Store, p.Thumbprint)] = cloneWSS(p.WSS)
+		settings := cloneWSS(p.WSS)
+		if strings.TrimSpace(value(settings["display_name"])) == "" {
+			settings["display_name"] = p.Owner
+		}
+		out[profileKey(p.Store, p.Thumbprint)] = settings
 	}
 	return out
 }

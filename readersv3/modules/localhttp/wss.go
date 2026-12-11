@@ -133,7 +133,7 @@ func (m *Module) handleWSS(w http.ResponseWriter, r *http.Request) {
 		trace := []ws.Trace{}
 		if sess.UserType <= 0 {
 			publicSettings := c.Settings()
-			for _, key := range []string{"enabled", "url", "auth_mode", "tenant_id", "key_id", "issuer", "audience", "subject", "client_id", "secret_file", "device_secret_configured", "token_file", "token_path", "ca_file", "scopes"} {
+			for _, key := range []string{"enabled", "url", "auth_mode", "tenant_id", "key_id", "issuer", "audience", "subject", "client_id", "display_name", "secret_file", "device_secret_configured", "token_file", "token_path", "ca_file", "scopes"} {
 				if v, ok := publicSettings[key]; ok {
 					settings[key] = v
 				}
