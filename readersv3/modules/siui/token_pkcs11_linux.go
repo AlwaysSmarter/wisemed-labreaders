@@ -186,7 +186,7 @@ func configuredCertificates(cfg settings) ([]Certificate, error) {
 	result := []Certificate{}
 	for _, c := range certs {
 		now := time.Now()
-		result = append(result, Certificate{Thumbprint: fmt.Sprintf("%X", sha1.Sum(c.der)), Subject: c.cert.Subject.String(), Issuer: c.cert.Issuer.String(), NotBefore: c.cert.NotBefore.Format(time.RFC3339), NotAfter: c.cert.NotAfter.Format(time.RFC3339), Valid: !now.Before(c.cert.NotBefore) && !now.After(c.cert.NotAfter), HasPrivateKey: true})
+		result = append(result, Certificate{Owner: c.cert.Subject.CommonName, SerialNumber: strings.ToUpper(c.cert.SerialNumber.Text(16)), Thumbprint: fmt.Sprintf("%X", sha1.Sum(c.der)), Subject: c.cert.Subject.String(), Issuer: c.cert.Issuer.String(), NotBefore: c.cert.NotBefore.Format(time.RFC3339), NotAfter: c.cert.NotAfter.Format(time.RFC3339), Valid: !now.Before(c.cert.NotBefore) && !now.After(c.cert.NotAfter), HasPrivateKey: true})
 	}
 	return result, nil
 }

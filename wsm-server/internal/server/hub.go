@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"wisemed-labreaders/serverlast/wsm-server/internal/config"
 )
 
 // Identity fields are immutable after Register; activity/topics use the hub lock.
@@ -73,7 +74,7 @@ func (h *Hub) Register(c *Connection, hello HelloPayload) bool {
 		if hello.ClientType == "browser" || other.ClientType == "browser" {
 			continue
 		}
-		if c.TenantID == other.TenantID && (other.ClientID == hello.ClientID || c.EquipmentID != "" && other.EquipmentID == c.EquipmentID) {
+		if c.TenantID == other.TenantID && (other.ClientID == hello.ClientID && !(hello.ClientType == "siui-bridge" && other.ClientType == "siui-bridge" && config.SharedSIUIClient(hello.ReaderID, c.EquipmentID, other.ReaderID, other.EquipmentID)) || c.EquipmentID != "" && other.EquipmentID == c.EquipmentID && !(hello.ClientType == "siui-bridge" && other.ClientType == "siui-bridge" && config.SharedSIUIEquipment(hello.ReaderID, hello.ClientID, other.ReaderID, other.ClientID))) {
 			return false
 		}
 	}
@@ -173,6 +174,17 @@ func (h *Hub) route(tenant string, msg Envelope, match func(*Connection) bool) i
 		}
 	}
 	h.mu.RUnlock()
+	if msg.Target != nil && msg.Target.Mode == "equipment" {
+		count := 0
+		for _, c := range targets {
+			if c.ClientType != "browser" {
+				count++
+			}
+		}
+		if count > 1 {
+			return 0
+		}
+	}
 	sent := 0
 	for _, c := range targets {
 		if h.send(c, msg) {

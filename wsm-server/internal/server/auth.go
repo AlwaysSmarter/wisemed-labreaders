@@ -16,6 +16,7 @@ import (
 )
 
 type AuthClaims struct {
+	ControlClientID    string   `json:"-"`
 	ControlEquipmentID string   `json:"-"`
 	EquipmentID        string   `json:"equipment_id,omitempty"`
 	TenantID           string   `json:"tenant_id"`

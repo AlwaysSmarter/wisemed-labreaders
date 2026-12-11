@@ -374,11 +374,14 @@ func (s *Server) adminLogout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]interface{}{"ok": true})
 }
 func (s *Server) deviceView(c *config.Config, id string, d config.Device) map[string]interface{} {
-	status := s.equipmentStatus(d.TenantID, d.EquipmentID)
-	online := status["online"] == true
+	online := false
 	displayName := connectionDisplayName(d.ClientID, d.ReaderID)
-	if connection, ok := status["connection"].(ConnectionInfo); ok {
-		displayName = connection.DisplayName
+	for _, connection := range s.hub.Snapshot(d.TenantID) {
+		if connection.ClientID == d.ClientID && connection.EquipmentID == d.EquipmentID && connection.ClientType != "browser" {
+			online = true
+			displayName = connection.DisplayName
+			break
+		}
 	}
 	return map[string]interface{}{"display_name": displayName, "key_state": c.Security.Keys[id].AccessState(), "client_id": d.ClientID, "key_id": id, "equipment_id": d.EquipmentID, "reader_id": d.ReaderID, "subject": d.Subject, "tenant_id": d.TenantID, "issuer": c.Tenants[d.TenantID].Issuer, "audience": c.Security.Audience, "scopes": d.EffectiveScopes(), "roles": c.Security.Keys[id].Roles, "online": online}
 }
@@ -446,16 +449,16 @@ func (s *Server) adminCreateDevice(w http.ResponseWriter, r *http.Request) {
 	if !s.adminMutationSession(w, r, c) {
 		return
 	}
-	if s.equipmentStatus(sess.TenantID, in.EquipmentID)["online"] == true {
+	if in.ReaderID != "siui-bridge" && s.equipmentStatus(sess.TenantID, in.EquipmentID)["online"] == true {
 		adminError(w, 409, "equipment is already connected; provision while offline")
 		return
 	}
 	for _, k := range c.Security.Keys {
-		if k.TenantID == sess.TenantID && k.ClientID == in.ClientID {
+		if k.TenantID == sess.TenantID && k.ClientID == in.ClientID && !config.SharedSIUIClient(in.ReaderID, in.EquipmentID, k.ReaderID, k.EquipmentID) {
 			adminError(w, 409, "client_id already has a key")
 			return
 		}
-		if k.TenantID == sess.TenantID && k.EquipmentID == in.EquipmentID {
+		if k.TenantID == sess.TenantID && k.EquipmentID == in.EquipmentID && !config.SharedSIUIEquipment(in.ReaderID, in.ClientID, k.ReaderID, k.ClientID) {
 			adminError(w, 409, "equipment already has a key")
 			return
 		}
@@ -495,12 +498,21 @@ func (s *Server) adminRevealDevice(w http.ResponseWriter, r *http.Request) {
 	if !s.adminMutationSession(w, r, c) {
 		return
 	}
+	selected := ""
 	for id, d := range c.Devices {
-		if d.TenantID == sess.TenantID && d.EquipmentID == in.EquipmentID {
-			log.Printf("admin device key revealed tenant=%s equipment=%s key=%s", sess.TenantID, d.EquipmentID, id)
-			writeJSON(w, 200, map[string]interface{}{"device": s.deviceView(c, id, d), "secret": d.Secret})
-			return
+		if d.TenantID == sess.TenantID && (id == in.EquipmentID || d.EquipmentID == in.EquipmentID || d.ClientID == in.EquipmentID) {
+			if selected != "" {
+				adminError(w, 409, "ambiguous equipment; use exact key ID or client ID")
+				return
+			}
+			selected = id
 		}
+	}
+	if selected != "" {
+		d := c.Devices[selected]
+		log.Printf("admin device key revealed tenant=%s key=%s", sess.TenantID, selected)
+		writeJSON(w, 200, map[string]interface{}{"device": s.deviceView(c, selected, d), "secret": d.Secret})
+		return
 	}
 	adminError(w, 404, "managed equipment not found")
 }

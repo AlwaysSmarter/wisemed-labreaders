@@ -86,7 +86,7 @@ func (m *Module) serviceHTTP(w http.ResponseWriter, r *http.Request, route, owne
 		}
 		if r.Method == "GET" {
 			m.mu.Lock()
-			cfg := m.cfg
+			cfg := m.requestSettings(r)
 			m.mu.Unlock()
 			c := client{cfg: cfg}
 			respond(w, 200, map[string]any{"ok": true, "debug": c.ocspDebug()})
@@ -97,7 +97,7 @@ func (m *Module) serviceHTTP(w http.ResponseWriter, r *http.Request, route, owne
 			fail(w, 400, err.Error())
 			return
 		}
-		c, release, ok := m.passiveClient(w, "general/ocsp")
+		c, release, ok := m.passiveClient(w, "general/ocsp", r)
 		if !ok {
 			return
 		}
@@ -279,7 +279,7 @@ func (m *Module) serviceHTTP(w http.ResponseWriter, r *http.Request, route, owne
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	cfg := m.cfg
+	cfg := m.requestSettings(r)
 	// Bind deduplication to credentials/reference and destinations without storing them.
 	b, _ := json.Marshal(struct {
 		Operation  string

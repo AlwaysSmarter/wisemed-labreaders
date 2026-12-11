@@ -21,7 +21,7 @@ type controlTicket struct {
 	expires    time.Time
 }
 
-func (s *Server) issueControlTicket(cfg *config.Config, parent *AuthClaims, equipment string) (map[string]interface{}, error) {
+func (s *Server) issueControlTicket(cfg *config.Config, parent *AuthClaims, equipment string, connectionIDs ...string) (map[string]interface{}, error) {
 	if !parent.Has("api:invoke") || !parent.Has("route:command") {
 		return nil, errors.New("api:invoke and route:command required")
 	}
@@ -33,6 +33,27 @@ func (s *Server) issueControlTicket(cfg *config.Config, parent *AuthClaims, equi
 	}
 	if s.equipmentStatus(parent.TenantID, equipment)["online"] != true {
 		return nil, errors.New("equipment is offline")
+	}
+	selectedClient := ""
+	if len(connectionIDs) > 0 && connectionIDs[0] != "" {
+		for _, c := range s.hub.Snapshot(parent.TenantID) {
+			if c.ID == connectionIDs[0] && c.EquipmentID == equipment && c.ClientType != "browser" {
+				selectedClient = c.ClientID
+			}
+		}
+		if selectedClient == "" {
+			return nil, errors.New("selected certificate connection is offline")
+		}
+	} else {
+		count := 0
+		for _, c := range s.hub.Snapshot(parent.TenantID) {
+			if c.EquipmentID == equipment && c.ClientType != "browser" {
+				count++
+			}
+		}
+		if count > 1 {
+			return nil, errors.New("multiple certificates; select a connection")
+		}
 	}
 	b := make([]byte, 32)
 	if _, e := rand.Read(b); e != nil {
@@ -54,6 +75,7 @@ func (s *Server) issueControlTicket(cfg *config.Config, parent *AuthClaims, equi
 	}
 	claims.ClientID = "control-" + clientID
 	claims.ControlEquipmentID = equipment
+	claims.ControlClientID = selectedClient
 	claims.ExpiresAt = jwt.NewNumericDate(expiry)
 	claims.Scopes = []string{"api:invoke", "route:command"}
 	if parent.Has("api:admin") {

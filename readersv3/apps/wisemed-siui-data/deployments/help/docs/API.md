@@ -497,3 +497,31 @@ Exemplu de răspuns pentru ultima căutare:
 Schema v5 construiește automat proiecția pentru versiunile **active deja importate**. Importurile ulterioare o reconstruiesc în aceeași tranzacție cu restul nomenclatoarelor; vechea versiune rămâne accesibilă până la activarea celei noi. Duplicatele de cod și ciclurile resping importul. Dacă sursa omite un părinte, nodul este păstrat ca rădăcină a unui subarbore, fără inventarea părintelui. Lipsa întregii secțiuni Cim10 produce o listă goală. Nu se folosește nomenclatorul ICD10 cu 999 de coduri ca substitut.
 
 Exploratorul API include ambele endpointuri și toate filtrele de mai sus.
+
+### CIM10 autocomplete cu părinți
+
+`GET diagnoses/cim10?type=ALL&q=termen&includeParents=true` păstrează rândurile și
+`totalCount` pentru potriviri și adaugă fiecărui rând `parents: [{code,name,parentCode}]`,
+ordonat de la rădăcină la părintele direct. Sunt urmate exclusiv legăturile explicite
+`parent_code`, cu protecție la cicluri și maximum 32 de niveluri. Părinții nu trebuie
+să satisfacă textul căutat; trebuie să aparțină categoriilor cerute. `limit/start` se
+aplică potrivirilor, nu părinților. Implicit câmpul nu este returnat. Opțiunea este
+booleană și este acceptată numai pe `diagnoses/cim10`; este disponibilă și în Debug.
+
+### Import legături CID10–ICD10 din JSON
+
+În pagina `/siui-data-diagnoses`, selectați fișierul JSON și apăsați **Importă asocierile din fișier**. Endpoint: `POST /siui-data-diagnoses/import`, corp JSON brut (maximum 32 MiB), sesiune locală de administrator, HTTPS și antet `X-SIUI-Internal: 1`.
+
+Formatul este `locale: "ro"`, `revision: "10"`, `diagnoses: {cod: {code, details: {code, cod999: {code}}}}`. Metadatele suplimentare sunt acceptate ca date. `details.cod999.code` identifică exact codul numeric ICD10 din SIUI; cheia diagnosticului identifică exact codul CIM10 sau sufixul alfanumeric al codului compozit. Marcajul † este normalizat la +; marcajele + și * rămân distincte. Nu se deduc legături din morbidity, denumiri ori coduri părinte.
+
+Importul adaugă asocieri `confirmed`, relație `related`, sursă `manual`, model `file:cod999`, cu audit și amprentele nomenclatoarelor curente. Scorul 1 indică prezența explicită în fișier, nu echivalență clinică. Toate legăturile existente sunt păstrate, inclusiv cele respinse și propunerile. Reimportul nu creează duplicate. Salvarea este atomică.
+
+Răspunsul `data` conține `diagnoses`, `withoutLink`, `matched`, `imported`, `existing` și lista `unresolved` (cod alfanumeric și cod numeric negăsite în nomenclatoarele curente). `matched` numără perechile SIUI, inclusiv când un cod alfanumeric apare în mai multe coduri compozite. Diagnosticele cu `cod999: null` sunt omise și numărate separat.
+
+### Căutare ICD10 în context CIM10
+
+`GET /api/siui-data/diagnoses/icd10?type=ALL&cim10Code=A00&q=holera` returnează numai codurile ICD10 asociate codului CIM10 și care corespund textului. `cim10Code` acceptă codul compozit complet sau codul alfanumeric exact; † este normalizat la +. Implicit sunt incluse toate tipurile de relații confirmate și actuale, inclusiv asocierile `related` importate. Filtrul explicit `relation` restrânge în continuare rezultatele; regulile căutării medicamentelor rămân neschimbate.
+
+Dacă `q` începe cu `*` (după eliminarea spațiilor inițiale), filtrul `cim10Code` este ignorat și primul `*` este eliminat din text: `cim10Code=A00&q=*diabet` caută diabet în toate codurile ICD10 din categoria selectată. `q=*` afișează toate codurile din categorie, cu paginare. Pentru mai multe valori `q`, un prefix `*` în oricare dintre valori dezactivează contextul CIM10 pentru întreaga cerere.
+
+Regula este simetrică pentru `GET /api/siui-data/diagnoses/cim10?type=ALL&icd10Code=1&q=holera`: sunt returnate numai codurile CIM10 legate de ICD10 `1`, prin relații confirmate și actuale (inclusiv `related`). `q=*diabet` ignoră `icd10Code` și caută textul `diabet` în CIM10; `q=*` elimină doar contextul ICD10 și păstrează categoria, celelalte filtre și paginarea. Prefixul se aplică textului `q`.

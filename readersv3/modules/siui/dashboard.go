@@ -67,7 +67,7 @@ func (m *Module) dashboardChecksHTTP(w http.ResponseWriter, r *http.Request, adm
 		return
 	}
 	m.mu.Lock()
-	cfg := m.cfg
+	cfg := m.requestSettings(r)
 	m.mu.Unlock()
 	key := ocspConfigKey(cfg)
 	m.dashboardMu.Lock()
@@ -265,7 +265,7 @@ func (m *Module) dashboardHTTP(w http.ResponseWriter, r *http.Request, owner str
 		return
 	}
 	m.mu.Lock()
-	cfg := m.cfg
+	cfg := m.requestSettings(r)
 	pending, checking := m.pending, m.checking
 	queued := len(m.calls) + len(m.queue)
 	capacity := cap(m.calls) + cap(m.queue)

@@ -133,7 +133,7 @@ func (m *Module) insuredHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, err.Error())
 		return
 	}
-	c, release, ok := m.passiveClient(w, "getInsured")
+	c, release, ok := m.passiveClient(w, "getInsured", r)
 	if !ok {
 		return
 	}

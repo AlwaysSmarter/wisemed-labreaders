@@ -187,3 +187,14 @@ func (r *boundedRecorder) Write(b []byte) (int, error) {
 	}
 	return r.body.Write(b)
 }
+
+// Certificate scope is assigned by the receiving transport, never by remote input.
+type certificateKey struct{}
+
+func WithCertificate(ctx context.Context, key string) context.Context {
+	return context.WithValue(ctx, certificateKey{}, key)
+}
+func CertificateFrom(ctx context.Context) string {
+	key, _ := ctx.Value(certificateKey{}).(string)
+	return key
+}

@@ -285,3 +285,48 @@ func TestDiagnosisBoundedWorkersAndRecovery(t *testing.T) {
 		t.Fatal("dead job blocks restart")
 	}
 }
+
+func TestCim10SearchIncludesParents(t *testing.T) {
+	_, s := newTestModule(t, testPostgresSettings(t))
+	xml := strings.Replace(medicinesXML(), "</Catalogues>", `<Cim10s>
+      <Cim10 code="ROOT" name="Capitol" entityLevel="0"/>
+      <Cim10 code="GROUP" name="Categorie" parentCode="ROOT" entityLevel="1"/>
+      <Cim10 code="A" name="Rezultat unu" parentCode="GROUP" entityLevel="2"/>
+      <Cim10 code="B" name="Rezultat doi" parentCode="GROUP" entityLevel="2"/>
+      <Cim10 code="OTHER" name="Alta ramura" parentCode="ROOT" entityLevel="1"/>
+    </Cim10s></Catalogues>`, 1)
+	awaitImport(t, s, upload(t, s, "CLIN", bytes.NewReader(zipXML(t, "clin.xml", xml))), "ready")
+	for _, start := range []int{0, 1} {
+		status, data := apiCall(t, s, "GET", prefix+fmt.Sprintf("diagnoses/cim10?type=ALL&q=Rezultat&limit=1&start=%d&includeParents=true", start), "", nil)
+		var response struct {
+			Total int `json:"totalCount"`
+			Rows  []struct {
+				Code    string `json:"code"`
+				Parents []struct {
+					Code string `json:"code"`
+					Name string `json:"name"`
+				} `json:"parents"`
+			} `json:"rows"`
+		}
+		if e := json.Unmarshal(data, &response); e != nil {
+			t.Fatal(e)
+		}
+		if status != 200 || response.Total != 2 || len(response.Rows) != 1 {
+			t.Fatalf("pagination: %d %s", status, data)
+		}
+		row := response.Rows[0]
+		if row.Code != []string{"A", "B"}[start] || len(row.Parents) != 2 || row.Parents[0].Code != "ROOT" || row.Parents[1].Code != "GROUP" || row.Parents[0].Name != "Capitol" {
+			t.Fatalf("ancestors: %s", data)
+		}
+	}
+	status, data := apiCall(t, s, "GET", prefix+"diagnoses/cim10?type=ALL&code=A", "", nil)
+	if status != 200 || bytes.Contains(data, []byte(`"parents"`)) {
+		t.Fatalf("default contract changed: %d %s", status, data)
+	}
+	for _, route := range []string{"diagnoses/icd10?type=ALL&includeParents=true", "diagnoses/cim10?type=ALL&includeParents=invalid"} {
+		status, data = apiCall(t, s, "GET", prefix+route, "", nil)
+		if status != 400 {
+			t.Fatalf("invalid option: %d %s", status, data)
+		}
+	}
+}

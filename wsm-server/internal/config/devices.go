@@ -169,7 +169,7 @@ func (c *Config) WithDevices(devices map[string]Device) (*Config, error) {
 			next.Security.Keys[id] = k
 		}
 	}
-	seen := map[string]bool{}
+	seen := map[string][]Device{}
 	for id, d := range devices {
 		if !ValidID(id) || !ValidID(d.TenantID) || !ValidID(d.EquipmentID) || !ValidID(d.Subject) || (d.ClientID != "" && !ValidID(d.ClientID)) || (d.ReaderID != "" && !ValidID(d.ReaderID)) || len(d.Secret) < 32 || strings.TrimSpace(d.Secret) != d.Secret {
 			return nil, errors.New("invalid generated device identity or secret")
@@ -181,10 +181,12 @@ func (c *Config) WithDevices(devices map[string]Device) (*Config, error) {
 			return nil, errors.New("generated key references unknown tenant")
 		}
 		unique := d.TenantID + "\x00" + d.EquipmentID
-		if seen[unique] {
-			return nil, errors.New("duplicate generated equipment")
+		for _, other := range seen[unique] {
+			if !SharedSIUIEquipment(d.ReaderID, d.ClientID, other.ReaderID, other.ClientID) {
+				return nil, errors.New("duplicate generated equipment")
+			}
 		}
-		seen[unique] = true
+		seen[unique] = append(seen[unique], d)
 		if err := ValidateDeviceScopes(d.EffectiveScopes()); err != nil {
 			return nil, err
 		}
@@ -271,7 +273,7 @@ func WriteRegistry(path string, registry Registry) error {
 // Empty client bindings belong to legacy or multi-client issuer keys. Do not infer
 // their identity from reader_id: that field now denotes an application type.
 func validateClientKeys(keys map[string]Key) error {
-	seen := map[string]bool{}
+	seen := map[string][]Key{}
 	for _, k := range keys {
 		if k.ClientID == "" {
 			continue
@@ -280,10 +282,23 @@ func validateClientKeys(keys map[string]Key) error {
 			return errors.New("invalid key client_id")
 		}
 		id := k.TenantID + "\x00" + k.ClientID
-		if seen[id] {
-			return errors.New("duplicate client_id key in tenant")
+		for _, other := range seen[id] {
+			if !SharedSIUIClient(k.ReaderID, k.EquipmentID, other.ReaderID, other.EquipmentID) {
+				return errors.New("duplicate client_id key in tenant")
+			}
 		}
-		seen[id] = true
+		seen[id] = append(seen[id], k)
 	}
 	return nil
+}
+
+// Only SIUI doctor stamps may be shared across distinct installations.
+func SharedSIUIClient(readerA, equipmentA, readerB, equipmentB string) bool {
+	return readerA == "siui-bridge" && readerB == "siui-bridge" && equipmentA != "" && equipmentB != "" && equipmentA != equipmentB
+}
+
+// A SIUI installation may host independently authenticated certificate profiles.
+// Each equipment/client pair remains unique; other applications retain exclusivity.
+func SharedSIUIEquipment(readerA, clientA, readerB, clientB string) bool {
+	return readerA == "siui-bridge" && readerB == "siui-bridge" && clientA != "" && clientB != "" && clientA != clientB
 }

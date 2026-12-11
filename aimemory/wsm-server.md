@@ -1062,3 +1062,30 @@ server/config race tests passed again. PHP wrapper HTTPS integration verifies
 combined identity filters. All 37 targeted SDK/admin Node tests passed. The wider
 SIUI SDK suite has an existing catalog parity failure for report/package (those
 catalog/route/test files are unchanged). No live WSM/CNAS/hardware test performed.
+
+## 2026-12-10 — SIUI profiles on one equipment
+
+SIUI Bridge now owns certificate-scoped WSS clients in readersv3/modules/ws/certificates.go.
+The server allows distinct client IDs/keys sharing an equipment only when both
+reader bindings are exactly `siui-bridge`; all other equipment uniqueness rules remain.
+Enrollment/admin creation and registry reload implement the same exception. A singular
+`equipment` route refuses multiple device recipients; explicit connection routes remain
+available. Remote control tickets optionally receive `connection_id` and bind commands
+to that certificate's client ID. Device online status is per client. Ambiguous key reveal,
+edit/delete/rights selectors require exact key/client IDs, rather than choosing a row.
+Stamp editing preserves the existing secret; operator must keep bridge and server key
+client IDs aligned. Requires deploying both rebuilt applications. Local automated tests
+are distinct from production deployment and real USB/CNAS verification.
+
+### Follow-up: duplicate SIUI stamps across equipment
+
+Only `siui-bridge` may reuse a client_id/stamp across distinct nonempty equipment IDs,
+within the same tenant. Registry validation, admin provisioning, enrollment and hub
+admission enforce the same rule. A duplicate equipment/stamp pair is still rejected;
+reader, ecard, history and all other application identities remain exclusive.
+SDK selection by a SIUI stamp chooses the first discovered matching connection,
+never broadcasts. Generic non-SIUI ambiguity still fails. SIUI job polling/downloads
+retain the originating equipment/stamp even when discovery order changes or the token
+moves. Existing PHP get_siui_bridge already chooses the first filtered result.
+Local race-enabled Go suites and 48 SDK tests cover this behavior; production deployment
+is separate from these source/build changes.

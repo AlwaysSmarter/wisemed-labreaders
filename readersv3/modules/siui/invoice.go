@@ -346,7 +346,7 @@ func (m *Module) invoiceHTTP(w http.ResponseWriter, r *http.Request, route strin
 			fail(w, 400, err.Error())
 			return
 		}
-		c, release, ok := m.passiveClient(w, "invoice/package")
+		c, release, ok := m.passiveClient(w, "invoice/package", r)
 		if !ok {
 			return
 		}

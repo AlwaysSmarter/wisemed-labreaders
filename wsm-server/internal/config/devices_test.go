@@ -152,3 +152,21 @@ func TestExplicitClientBindingsUniqueIncludingStaticAndInactiveKeys(t *testing.T
 		t.Fatal("duplicate static keys accepted")
 	}
 }
+
+func TestDuplicateStampExceptionIsOnlySIUIAndDistinctEquipment(t *testing.T) {
+	for _, kind := range []string{"siui-bridge", "reader", "ecard", "barcodeprinter", "siui-bridge-history", "esignature-server", ""} {
+		t.Run(kind, func(t *testing.T) {
+			keys := map[string]Key{"a": {TenantID: "tenant", ReaderID: kind, ClientID: "stamp", EquipmentID: "1"}, "b": {TenantID: "tenant", ReaderID: kind, ClientID: "stamp", EquipmentID: "2"}}
+			err := validateClientKeys(keys)
+			if (err == nil) != (kind == "siui-bridge") {
+				t.Fatalf("unexpected result: %v", err)
+			}
+			k := keys["b"]
+			k.EquipmentID = "1"
+			keys["b"] = k
+			if validateClientKeys(keys) == nil {
+				t.Fatal("same pair accepted")
+			}
+		})
+	}
+}

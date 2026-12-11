@@ -1954,7 +1954,7 @@ async function mountDashboard(sessionResp) {
   if (state.ecardMode || state.formatterMode || state.aiMode) {
     await Promise.all([loadStatus(), loadLogs(), loadReaderSettings()]);
   } else if (isSIUIMode() || isHistoryMode()) {
-    if(isSIUIMode()) await refreshSIUICertificatesAfterLogin();
+    if(isSIUIMode()) { await refreshSIUICertificatesAfterLogin(); await mountSIUICertificateHeader(); }
     await Promise.all([loadStatus(), loadLogs(), loadReaderSettings()]);
   } else if (isESignatureMode()) {
     await Promise.all([loadStatus(), loadLogs(), loadDashboard()]);
@@ -6516,6 +6516,9 @@ function inferLayoutKind() {
 }
 
 async function api(url, options = {}) {
+  if (state.siuiProfile && /^\/api\/(siui|wss)\//.test(url)) {
+    url += (url.includes("?") ? "&" : "?") + "certificate_profile=" + encodeURIComponent(state.siuiProfile);
+  }
   const response = await fetch(url, {
     credentials: "same-origin",
     ...options,
@@ -7103,7 +7106,7 @@ function initWSSUI() {
     } else if (["wsm-control-refresh", "wsm-control-ready"].includes(event.data?.type) && !entry.refreshing) {
       entry.refreshing = true;
       try {
-        const response = await api("/api/wss/open", {method:"POST", body:JSON.stringify({equipment_id:entry.equipmentID})});
+        const response = await api("/api/wss/open", {method:"POST", body:JSON.stringify({equipment_id:entry.equipmentID,connection_id:entry.connectionID})});
         if (new URL(response.url).origin !== entry.origin) throw new Error("Originea consolei s-a schimbat. Redeschide consola.");
         event.source.postMessage({type:"wsm-control-auth",ticket:response.ticket}, entry.origin);
       } catch (error) { wssNotice(`Reautentificare consolă: ${error.message}`); }
@@ -7349,7 +7352,7 @@ function renderWSSPanel() {
       <label data-wss-auth="device_key">Audiență JWT<input name="audience"></label>
       <label data-wss-auth="device_key">Subiect JWT<input name="subject"></label>
       <label>Tip aplicație (Reader ID)<output id="wss-reader-type"></output></label>
-      <label>${isSIUIMode() ? "Parafă medic / legal (Client ID WSM)" : "ID client / instalare"}<output id="wss-client-identity"></output><small>${isSIUIMode() ? "Preluat din Identitate → Parafă medic / legal. Folosește parafa exactă din Employee Details pentru medic sau legal pentru reprezentantul legal." : "Preluat din Identitate → Cod analizor."} Unic în tenant și identic cu Client ID-ul cheii WSM. Modifică identitatea în setările aplicației și repornește.</small></label>
+      <label>${isSIUIMode() ? "Parafă medic / legal (Client ID WSM)" : "ID client / instalare"}${isSIUIMode() ? '<input name="client_id" id="wss-client-identity" autocomplete="off" required>' : '<output id="wss-client-identity"></output>'}<small>${isSIUIMode() ? "Parafa certificatului selectat; poate fi modificată și cu cheia salvată. Folosește parafa exactă din Employee Details sau legal. Identitatea trebuie să fie autorizată de cheia din WSM." : "Preluat din Identitate → Cod analizor."} Unic în tenant și identic cu Client ID-ul cheii WSM.</small></label>
       <label data-wss-auth="device_key">Cheie WSS<input name="device_secret" type="password" autocomplete="new-password" spellcheck="false"><small>Cheia generată în consola WSM. Lasă gol pentru a păstra cheia salvată.</small></label>
       <label data-wss-auth="device_key">Fișier cheie pe calculatorul echipamentului<input name="secret_file" autocomplete="off" spellcheck="false"></label>
       <label data-wss-auth="token_file">Fișier JWT pe calculatorul echipamentului<input name="token_file" autocomplete="off" spellcheck="false"></label>
@@ -7405,7 +7408,7 @@ function renderWSSPanel() {
     const form = settingsForm;
     const scopes = Array.from(form.querySelectorAll("[data-wss-scope]:checked"), field => field.value).join(",");
     if (!scopes) throw new Error("Selectează cel puțin o permisiune WSS.");
-    await api("/api/wss/settings", {method:"PUT", body:JSON.stringify({enabled:form.elements.enabled.checked, url:form.elements.url.value.trim(), ca_file:form.elements.ca_file.value.trim(), scopes})});
+    await api("/api/wss/settings", {method:"PUT", body:JSON.stringify({enabled:form.elements.enabled.checked, url:form.elements.url.value.trim(), ca_file:form.elements.ca_file.value.trim(), scopes, ...(isSIUIMode()?{client_id:form.elements.client_id.value.trim()}:{})})});
     const response = await api("/api/wss/register", {method:"POST", body:"{}"});
     panel.querySelector("#wss-setup-result").textContent = `Cheie ${response.data.key_id}: PENDING. Administratorul WSM poate activa accesul cu: key ${response.data.equipment_id} activate`;
     form.elements.namedItem("device_secret").value = "";
@@ -7506,24 +7509,24 @@ function renderWSSPeers(peers) {
     select.addEventListener("click", () => { target.value = id; }); actions.append(select);
     if (peer.equipment_id) {
       const open = document.createElement("button"); open.type = "button"; open.textContent = "↗ Deschide"; open.title = "Deschide consola echipamentului prin WSS";
-      open.addEventListener("click", () => openWSSControl(String(peer.equipment_id), open)); actions.append(open);
+      open.addEventListener("click", () => openWSSControl(String(peer.equipment_id), open, String(peer.id))); actions.append(open);
     }
   }
   if (peers.some(peer => String(peer.connection_id || peer.id || "") === selected)) target.value = selected;
   host.append(table);
 }
-async function openWSSControl(equipmentID, button) {
+async function openWSSControl(equipmentID, button, connectionID) {
   if (window.WSM_REMOTE) { wssNotice("Deschide echipamentele din consola locală."); return; }
   const child = window.open("about:blank", "_blank");
   if (!child) { wssNotice("Browserul a blocat fereastra. Permite ferestrele pop-up pentru consola WSS."); return; }
   await wssBusy(button, async () => {
     try {
-      const response = await api("/api/wss/open", {method:"POST", body:JSON.stringify({equipment_id:equipmentID})});
+      const response = await api("/api/wss/open", {method:"POST", body:JSON.stringify({equipment_id:equipmentID,connection_id:connectionID})});
       const url = new URL(response.url);
       url.searchParams.set("opener_origin", window.location.origin);
       if (!["https:", "http:"].includes(url.protocol) || !response.ticket) throw new Error("Serverul nu a returnat o adresă de consolă validă.");
       if (child.closed) throw new Error("Fereastra consolei a fost închisă înainte de conectare.");
-      state.wss.windows.set(child, {origin:url.origin, ticket:response.ticket, equipmentID});
+      state.wss.windows.set(child, {origin:url.origin, ticket:response.ticket, equipmentID, connectionID});
       child.location.replace(url.href);
       wssNotice("Consola echipamentului a fost deschisă într-o fereastră nouă.", true);
     } catch (error) { child.close(); state.wss.windows.delete(child); throw error; }
@@ -7608,9 +7611,8 @@ async function loadSIUIPanel() {
    <p id="siui-username-preview"></p>
    <label>Seria de licență<input name="licence" type="password" autocomplete="new-password" placeholder="Lasă gol pentru a păstra licența"></label>
    <p id="siui-licence-info">${settings.licence_configured?"Licență salvată: "+escapeHtml(settings.licence_hint):"Licență neconfigurată"}</p>
-   <label>Certificatele contului<select name="certificate_store"><option value="CurrentUser">Utilizator curent / macOS Keychain</option><option value="LocalMachine">Calculator local (Windows)</option></select></label>
-   <label>Certificat / token USB<select name="certificate_thumbprint"><option value="">Selectează un certificat</option></select></label>
-   <button type="button" id="siui-certificates">Reîncarcă certificatele</button><p id="siui-cert-info"></p>
+   <input type="hidden" name="certificate_store"><select name="certificate_thumbprint" hidden></select>
+   <p>Setările de mai jos aparțin certificatului selectat în antet.</p><p id="siui-cert-info" hidden></p>
    <fieldset id="siui-token-pin-section"><legend>PIN / parola certificatului selectat</legend>
    <p id="siui-token-pin-state" role="status">Se verifică starea PIN-ului…</p>
    <label>PIN nou<input id="siui-token-pin-value" type="password" autocomplete="new-password" maxlength="256" placeholder="Lasă gol pentru a păstra PIN-ul salvat"></label>
@@ -7618,7 +7620,7 @@ async function loadSIUIPanel() {
    <button type="button" id="siui-token-pin-forget">Șterge PIN-ul salvat</button>
    <button type="button" id="siui-token-pin-manual">Folosește PIN-ul temporar (150 secunde)</button>
    <p>Folosirea automată se suspendă după 3 respingeri explicite ale PIN-ului. Autentificarea reușită resetează contorul. Lipsa tokenului, anularea și erorile de conexiune nu suspendă PIN-ul. Câmpul gol păstrează parola. PIN-ul se salvează separat pentru certificatul selectat în listă.</p>
-   <p id="siui-pkcs11-info"></p></fieldset>
+   <label>Bibliotecă PKCS#11 (Linux)<input name="pkcs11_module" value="${escapeHtml(settings.pkcs11_module||"")}" placeholder="/cale/driver-token.so"></label><p id="siui-pkcs11-info"></p></fieldset>
    <fieldset><legend>Conexiune pentru certificatul selectat</legend>
    <label>Adresa CNAS<input name="base_url" type="url" value="${escapeHtml(settings.base_url)}" required></label>
    <label>Port SIUI<input id="siui-port" type="number" min="1" max="65535" required></label>
@@ -7656,8 +7658,8 @@ async function loadSIUIPanel() {
   savedOptions();select.value=settings.certificate_thumbprint||"";
   select.addEventListener("change",applyProfile);
   await setupSIUITokenPIN(panel,form,settings);
-  const reload=async()=>{const previous=select.value;const data=await api("/api/siui/certificates?store="+encodeURIComponent(form.elements.certificate_store.value));savedOptions();for(const c of data.certificates){let option=Array.from(select.options).find(o=>o.value===c.thumbprint);if(!option){option=new Option("",c.thumbprint);select.add(option);}option.textContent=(c.subject||c.thumbprint)+(c.valid&&c.has_private_key?"":" — indisponibil/expirat");option.disabled=!c.valid||!c.has_private_key;}select.value=previous;if(select.value!==previous)select.dispatchEvent(new Event("change"));setSIUIResult(panel.querySelector("#siui-cert-info"),"Certificatele contului au fost reîncărcate.");};
-  bindAsyncClick(panel.querySelector("#siui-certificates"),reload);
+  const reload=async()=>{const previous=select.value;const data=await api("/api/siui/certificates?store="+encodeURIComponent(form.elements.certificate_store.value));savedOptions();for(const c of data.certificates){let option=Array.from(select.options).find(o=>o.value===c.thumbprint);if(!option){option=new Option("",c.thumbprint);select.add(option);}option.textContent=(c.subject||c.thumbprint)+(c.valid&&c.has_private_key?"":" — indisponibil/expirat");option.disabled=false;}select.value=previous;if(select.value!==previous)select.dispatchEvent(new window.Event("change"));setSIUIResult(panel.querySelector("#siui-cert-info"),"Certificatele contului au fost reîncărcate.");};
+
   reload().catch(e=>setSIUIResult(panel.querySelector("#siui-cert-info"),e.message,true));
   form.elements.certificate_store.addEventListener("change",()=>{savedOptions();applyProfile();reload().catch(e=>showToast(e.message,"error"));});
   bindAsyncSubmit(form,async event=>{event.preventDefault();await saveSIUISettings(panel,form);});
@@ -7670,6 +7672,7 @@ async function saveSIUISettings(panel,form) {
   await api("/api/siui/settings",{method:"PUT",body:JSON.stringify({...Object.fromEntries(new FormData(form)),allow_revoked_server_certificate:panel.querySelector("#siui-allow-revoked").checked,allow_invalid_server_certificate_date:panel.querySelector("#siui-allow-invalid-date").checked})});
   showToast("Configurarea CNAS a fost salvată.","success");
  }catch(e){setSIUIResult(result,e.message,true);return;}
+ await mountSIUICertificateHeader();
  await loadSIUIPanel();
 }
 async function setupSIUITokenPIN(panel,form,settings) {
@@ -8225,4 +8228,92 @@ function installCronControls() {
   addButton("Anulează",()=>api("/api/cron/jobs/"+encodeURIComponent(id.value)+"/cancel",{method:"POST",body:"{}"}));
   addButton("Amână",()=>api("/api/cron/jobs/"+encodeURIComponent(id.value)+"/postpone",{method:"POST",body:JSON.stringify({at:new Date(at.value).toISOString()})}));
   section.append(output);parent.prepend(section);
+}
+
+function createSIUICertificateCombo(container, id, entries, value, placeholder, onChange, parentSignal) {
+ container.siuiComboAbort?.abort();container.siuiComboAbort=new window.AbortController();
+ const controller=container.siuiComboAbort,signal=controller.signal;
+ parentSignal.addEventListener("abort",()=>controller.abort(),{once:true});
+ const select=document.createElement("select");select.id=id;select.hidden=true;select.setAttribute("aria-hidden","true");
+ select.add(new Option(placeholder,""));for(const entry of entries)select.add(new Option(entry.owner||"Proprietar indisponibil",entry.id));
+ select.value=value||"";
+ const trigger=document.createElement("button");trigger.type="button";trigger.id=id+"-trigger";trigger.className="siui-certificate-trigger";
+ trigger.setAttribute("role","combobox");trigger.setAttribute("aria-haspopup","listbox");trigger.setAttribute("aria-controls",id+"-list");trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-label",placeholder);
+ const list=document.createElement("div");list.id=id+"-list";list.className="siui-certificate-options";list.setAttribute("role","listbox");list.setAttribute("aria-label",placeholder);list.hidden=true;
+ const content=(node,entry)=>{
+  const name=document.createElement("span");name.className="siui-certificate-owner";name.textContent=entry?.owner|| (entry?"Proprietar indisponibil":placeholder);
+  const serial=document.createElement("small");serial.className="siui-certificate-serial";
+  serial.textContent=entry?(entry.serial_number?"Seria: "+entry.serial_number+(entry.configured?" · Deja adăugat":""):"Serie indisponibilă · Amprentă: "+entry.certificate_thumbprint):"";
+  node.replaceChildren(name,serial);
+ };
+ const close=()=>{list.hidden=true;trigger.setAttribute("aria-expanded","false");};
+ const update=()=>{content(trigger,entries.find(e=>e.id===select.value));for(const option of list.children)option.setAttribute("aria-selected",String(option.dataset.value===select.value));};
+ const options=[];
+ for(const entry of entries){
+  const option=document.createElement("button");option.type="button";option.tabIndex=-1;option.dataset.value=entry.id;option.setAttribute("role","option");content(option,entry);
+  option.addEventListener("click",()=>{select.value=entry.id;close();trigger.focus();select.dispatchEvent(new window.Event("change"));});
+  options.push(option);list.append(option);
+ }
+ const open=()=>{if(!options.length)return;list.hidden=false;trigger.setAttribute("aria-expanded","true");(options.find(o=>o.dataset.value===select.value)||options[0]).focus();};
+ trigger.addEventListener("click",()=>list.hidden?open():close());
+ container.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){close();trigger.focus();event.preventDefault();return;}
+  if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+  event.preventDefault();if(list.hidden){open();return;}
+  const index=options.indexOf(document.activeElement);const next=event.key==="Home"?0:event.key==="End"?options.length-1:Math.max(0,Math.min(options.length-1,index+(event.key==="ArrowDown"?1:-1)));options[next]?.focus();
+ },{signal});
+ container.addEventListener("focusout",event=>{if(!container.contains(event.relatedTarget))close();},{signal});
+ document.addEventListener("pointerdown",event=>{if(!container.contains(event.target))close();},{signal});
+ select.addEventListener("change",()=>{update();Promise.resolve(onChange(select.value)).catch(error=>showToast(error.message,"error"));});
+ container.classList.add("siui-certificate-combo");container.replaceChildren(select,trigger,list);update();
+ return select;
+}
+
+async function mountSIUICertificateHeader() {
+ if (!isSIUIMode() || window.WSM_REMOTE || (Number(state.session?.user_type)||0)>0) return;
+ let header=document.getElementById("siui-certificate-header");
+ if(!header){header=document.createElement("div");header.id="siui-certificate-header";document.querySelector(".topbar").append(header);}
+ const data=await api("/api/siui/profiles");const profiles=data.profiles||[];
+ state.siuiHeaderAbort?.abort();state.siuiHeaderAbort=new window.AbortController();const signal=state.siuiHeaderAbort.signal;
+ if(!state.siuiProfile && profiles.length)state.siuiProfile=profiles[0].id;
+ header.className="siui-certificate-header";
+ header.innerHTML='<div class="siui-active-certificate"><span class="siui-certificate-label">Certificat activ în interfață</span><div id="siui-active-combo"></div></div><div class="siui-certificate-discovery"><button type="button" id="siui-global-refresh">Recitește certificatele</button><div id="siui-discovered-combo"></div><button type="button" id="siui-add-token" disabled>Adaugă token</button></div><p id="siui-certificate-notice" class="siui-certificate-notice" role="status">Recitește certificatele pentru a adăuga un token. Profilurile salvate rămân disponibile și fără token conectat.</p>';
+ const notice=header.querySelector("#siui-certificate-notice"),add=header.querySelector("#siui-add-token");let discovered=[];
+ const reloadSettings=async()=>{
+  const form=document.getElementById("wss-settings-form");if(form)delete form.dataset.loaded;
+  state.wss.controlRevision=(state.wss.controlRevision||0)+1;
+  await loadWSSStatus();if(document.getElementById("siui-settings-form"))await loadSIUIPanel();
+ };
+ const active=()=>createSIUICertificateCombo(header.querySelector("#siui-active-combo"),"siui-global-certificate",profiles,state.siuiProfile,"Selectează un certificat activ",async key=>{state.siuiProfile=key;await reloadSettings();},signal);
+ active();
+ let candidate=createSIUICertificateCombo(header.querySelector("#siui-discovered-combo"),"siui-discovered-certificate",[],"","Certificate găsite la recitire",()=>{},signal);
+ bindAsyncClick(header.querySelector("#siui-global-refresh"),async()=>{
+  add.disabled=true;discovered=[];notice.textContent="Se recitesc certificatele…";
+  candidate=createSIUICertificateCombo(header.querySelector("#siui-discovered-combo"),"siui-discovered-certificate",[],"","Se recitesc certificatele…",()=>{},signal);
+  try{
+   await api("/api/siui/certificates/refresh",{method:"POST",body:"{}"});
+   const failures=[];
+   for(const store of (data.platform==="windows"?["CurrentUser","LocalMachine"]:["CurrentUser"])){
+    try{const result=await api("/api/siui/certificates?store="+encodeURIComponent(store));
+     for(const c of result.certificates||[]){
+      const id=store+":"+c.thumbprint.replaceAll(" ","").toUpperCase();const saved=profiles.find(p=>p.id===id);
+      if(saved){saved.owner=c.owner||saved.owner;saved.serial_number=c.serial_number||saved.serial_number;}
+      if(c.valid&&c.has_private_key)discovered.push({...c,id,configured:!!saved,certificate_store:store,certificate_thumbprint:c.thumbprint});
+     }
+    }catch(error){failures.push(store+": "+error.message);}
+   }
+   active();
+   candidate=createSIUICertificateCombo(header.querySelector("#siui-discovered-combo"),"siui-discovered-certificate",discovered,(discovered.find(c=>!c.configured)||discovered[0])?.id,"Selectează un token",key=>{add.disabled=!key||!!discovered.find(c=>c.id===key)?.configured;},signal);
+   add.disabled=!candidate.value||!!discovered.find(c=>c.id===candidate.value)?.configured;
+   notice.textContent=(discovered.length?`${discovered.length} certificate găsite. Selectează un certificat nou și apasă „Adaugă token”.`:"Nu au fost găsite certificate disponibile. Profilurile salvate rămân în lista de sus.")+(failures.length?" Erori la recitire: "+failures.join("; "):"");
+  }catch(error){notice.textContent="Recitirea certificatelor a eșuat: "+error.message;}
+ });
+ bindAsyncClick(add,async()=>{
+  const selected=discovered.find(c=>c.id===candidate.value);if(!selected||selected.configured)return;
+  try{
+   const created=await api("/api/siui/profiles",{method:"POST",body:JSON.stringify({certificate_store:selected.certificate_store,certificate_thumbprint:selected.certificate_thumbprint})});
+   state.siuiProfile=created.id;await mountSIUICertificateHeader();await reloadSettings();
+   document.getElementById("siui-certificate-notice").textContent="Token adăugat în lista de certificate și selectat. Configurează datele CNAS, PIN-ul și WSS.";
+  }catch(error){notice.textContent="Tokenul nu a fost adăugat: "+error.message;}
+ });
 }

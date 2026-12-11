@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"wisemed-labreaders/readersv3/modules/ws"
+	"wisemed-labreaders/readersv3/shared/apibridge"
 	"wisemed-labreaders/readersv3/shared/timesync"
 )
 
@@ -44,6 +45,38 @@ func (m *Module) handleWSS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := m.wss()
+	key := apibridge.CertificateFrom(r.Context())
+	if key == "" {
+		key = r.URL.Query().Get("certificate_profile")
+	}
+	if key == "" {
+		if svc, ok := m.rt.Service("siui-certificate-profiles"); ok {
+			if p, ok := svc.(interface{ ActiveCertificate() string }); ok {
+				key = p.ActiveCertificate()
+			}
+		}
+	}
+	if key == "" && r.Method != "GET" {
+		if _, ok := m.rt.Service("siui-certificate-profiles"); ok {
+			writeJSON(w, 400, map[string]interface{}{"ok": false, "error": "Selectează sau adaugă mai întâi un certificat în antet"})
+			return
+		}
+	}
+	if key != "" {
+		selector, ok := c.(interface {
+			CertificateClient(string) (*ws.Module, error)
+		})
+		if !ok {
+			writeJSON(w, 400, map[string]interface{}{"ok": false, "error": "certificate profiles unavailable"})
+			return
+		}
+		selected, err := selector.CertificateClient(key)
+		if err != nil {
+			writeJSON(w, 400, map[string]interface{}{"ok": false, "error": err.Error()})
+			return
+		}
+		c = selected
+	}
 	if c == nil {
 		writeJSON(w, 503, map[string]interface{}{"ok": false, "error": "WSS module unavailable"})
 		return
@@ -159,7 +192,7 @@ func (m *Module) handleWSS(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case "/api/wss/open":
-			data, e := c.Request(ctx, "control.ticket", map[string]interface{}{"equipment_id": in.EquipmentID})
+			data, e := c.Request(ctx, "control.ticket", map[string]interface{}{"equipment_id": in.EquipmentID, "connection_id": in.ConnectionID})
 			if e != nil {
 				fail(e)
 				return

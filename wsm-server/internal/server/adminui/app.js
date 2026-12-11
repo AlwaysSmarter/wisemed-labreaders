@@ -1,5 +1,11 @@
 (function(root){
 'use strict';
+function selectDevice(devices,id){
+ const matches=devices.filter(d=>d.key_id===id||d.client_id===id||d.equipment_id===id);
+ if(matches.length>1)throw new Error('Mai multe certificate pe acest echipament. Folosește key-id sau parafa (client-id) din list.');
+ return matches[0];
+}
+
 function checkOrigin(value){
  let url;try{url=new URL(value);}catch{throw new Error('Origine HTTPS invalidă.');}
  if(!/^https:\/\/[^/?#\s]+$/.test(value)||!url.hostname||url.username||url.password)throw new Error('Originea trebuie să fie HTTPS, fără cale, credențiale, query sau fragment.');
@@ -124,7 +130,7 @@ function appendLogLines(doc,host,lines){
  while(size>1024*1024&&host.firstChild){size-=host.firstChild.textContent.length;host.firstChild.remove();}
  host.scrollTop=host.scrollHeight;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={parseCommand,appendOutput,appendLogLines,permissionInfo,CommandHistory,historyKey};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={selectDevice,parseCommand,appendOutput,appendLogLines,permissionInfo,CommandHistory,historyKey};return;}
 const doc=root.document,$=id=>doc.getElementById(id);let csrf='',session=null,busy=false,rightsDraft=null,commandHistory=null;
 const logsState={generation:0,timer:null,controller:null,live:false,cursor:-1,cursorDate:'',date:'',timezone:'UTC'};
 const subscriptions=new Set();let messageStream=null;
@@ -263,7 +269,7 @@ async function run(command){
  }
  if(parsed.command==='help'){
   output('clients [list] — conexiuni active\nkick <connection-id> — închide conexiunea\nreconnect <connection-id> — ws.reconnect pentru readere/utilitare\nmessage <connection-id> <text> — debug.message\nmessages list — tipuri și topicuri disponibile\nmessages subscriptions — abonamente curente\nmessages subscribe <filtru> [filtru ...] — pornește feed live\nmessages unsubscribe <filtru> [filtru ...] — elimină abonamente (all = toate)\nmessages clear — curăță feed-ul\nFiltre: all, command, reply, event, presence, topic:<nume>.');
-  output('logs [YYYY-MM-DD]              Loguri pentru ziua selectată (implicit azi UTC)\nlogs live [YYYY-MM-DD]         Urmărire în timp real\nlogs stop / logs dates        Oprește urmărirea / listează zilele\n\ntenant                         Setări tenant și cheie API mascată\ntenant edit                    Formular modificare issuer/API/cheie\norigin add/delete <https://origine>  Adaugă/șterge origine permisă\nbrowsers / browser list         Chei browser/backend (inclusiv YAML)\nbrowser add <key-id> <origine>  Generează cheia și permite originea\nbrowser edit <key-id> <origine> Modifică originea; păstrează cheia\nbrowser key <key-id>            Afișează separat cheia pentru PHP\nbrowser rotate <key-id>         Generează altă cheie și revocă accesul vechi\nbrowser rights <key-id>         Editează drepturile cu toggle/save\nbrowser delete <key-id>         Revocă cheia generată\n\ndevices / list                  Lista echipamentelor și starea online\nkey <ID> activate/inactivate    Activează/dezactivează cheia (equipment-id sau key-id)\nkey <equipment-id>              Afișează cheia echipamentului\nadd <equipment-id> <reader-id> [client-id]   Creează cheia unui echipament (reader + service)\nedit <equipment-id> <reader-id> [client-id]  Adaugă sau schimbă restricția reader-id\nedit <equipment-id> --remove-reader  Elimină restricția reader-id\ndelete <equipment-id>            Șterge accesul WSS și revocă cheia\nrights <equipment-id>            Afișează și editează drepturile\ntoggle <număr> [număr ...]       Bifează/debifează drepturile din lista rights\ninfo <număr> [număr ...]         Explicații și exemple pentru drepturile din lista rights\nsave / cancel                   Aplică / abandonează selecția drepturilor\nhistory                         Afișează istoricul comenzilor (↑/↓ pentru navigare)\nclear                           Curăță afișajul; păstrează istoricul comenzilor\nlogout                          Închide sesiunea\n\nEquipment ID = ID-ul echipamentului din WiseMED. Reader ID = tipul aplicației. Client ID = identificator unic în tenant, implicit Reader ID; folosește un Client ID distinct pentru fiecare instalare. Nu sunt acceptate comenzi de sistem.');return;
+  output('logs [YYYY-MM-DD]              Loguri pentru ziua selectată (implicit azi UTC)\nlogs live [YYYY-MM-DD]         Urmărire în timp real\nlogs stop / logs dates        Oprește urmărirea / listează zilele\n\ntenant                         Setări tenant și cheie API mascată\ntenant edit                    Formular modificare issuer/API/cheie\norigin add/delete <https://origine>  Adaugă/șterge origine permisă\nbrowsers / browser list         Chei browser/backend (inclusiv YAML)\nbrowser add <key-id> <origine>  Generează cheia și permite originea\nbrowser edit <key-id> <origine> Modifică originea; păstrează cheia\nbrowser key <key-id>            Afișează separat cheia pentru PHP\nbrowser rotate <key-id>         Generează altă cheie și revocă accesul vechi\nbrowser rights <key-id>         Editează drepturile cu toggle/save\nbrowser delete <key-id>         Revocă cheia generată\n\ndevices / list                  Lista echipamentelor și starea online\nkey <ID> activate/inactivate    Activează/dezactivează cheia (equipment-id sau key-id)\nkey <equipment-id>              Afișează cheia echipamentului\nadd <equipment-id> <reader-id> [client-id]   Creează cheia unui echipament (reader + service)\nedit <equipment-id> <reader-id> [client-id]  Adaugă sau schimbă restricția reader-id\nedit <equipment-id> --remove-reader  Elimină restricția reader-id\ndelete <equipment-id>            Șterge accesul WSS și revocă cheia\nrights <equipment-id>            Afișează și editează drepturile\ntoggle <număr> [număr ...]       Bifează/debifează drepturile din lista rights\ninfo <număr> [număr ...]         Explicații și exemple pentru drepturile din lista rights\nsave / cancel                   Aplică / abandonează selecția drepturilor\nhistory                         Afișează istoricul comenzilor (↑/↓ pentru navigare)\nclear                           Curăță afișajul; păstrează istoricul comenzilor\nlogout                          Închide sesiunea\n\nEquipment ID = ID-ul echipamentului din WiseMED. Reader ID = tipul aplicației. Client ID = identificator unic în tenant, implicit Reader ID; folosește un Client ID distinct pentru fiecare instalare. Pentru mai multe certificate SIUI pe același echipament, folosește key-id sau parafa în key / edit / delete / rights. Nu sunt acceptate comenzi de sistem.');return;
  }
  if(parsed.command==='tenant'){
   const data=await api('tenant');
@@ -310,7 +316,7 @@ async function run(command){
   return;
  }
  if(parsed.command==='rights'){
-  const data=await api('devices');const d=(data.devices||[]).find(v=>v.equipment_id===parsed.equipment_id);
+  const data=await api('devices');const d=selectDevice(data.devices||[],parsed.equipment_id);
   if(!d)throw new Error('Echipament neînregistrat în această instanță.');
   if(!Array.isArray(data.permissions)||!data.permissions.length)throw new Error('Serverul trebuie actualizat pentru editarea drepturilor.');
   rightsDraft={equipment_id:d.equipment_id,key_id:d.key_id,catalog:data.permissions,selected:new Set(d.scopes||[])};showRights();return;
@@ -333,7 +339,7 @@ async function run(command){
   outputKeyRows(devices,item=>`${item.display_name||item.client_id||item.reader_id||'—'} | ${item.equipment_id} | ${item.reader_id||'orice reader'} | client=${item.client_id||'—'} | ${item.key_id} | ${item.online?'online':'offline'}`);return;
  }
  if(['edit','delete'].includes(parsed.command)){
-  const listed=await api('devices');const device=(listed.devices||[]).find(item=>item.equipment_id===parsed.equipment_id);
+  const listed=await api('devices');const device=selectDevice(listed.devices||[],parsed.equipment_id);
   if(!device)throw new Error('Echipament neînregistrat în această instanță.');
   await api('devices/'+encodeURIComponent(device.key_id),parsed.command==='edit'?'PATCH':'DELETE',parsed.command==='edit'?{reader_id:parsed.reader_id,...(parsed.client_id?{client_id:parsed.client_id}:{})}:{});
   if(rightsDraft?.key_id===device.key_id)rightsDraft=null;

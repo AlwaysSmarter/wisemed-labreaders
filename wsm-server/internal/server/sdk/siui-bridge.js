@@ -102,11 +102,15 @@
     {"name":"checkDashboard","method":"POST","path":"dashboard/checks"},
     {"name":"getStatus","method":"GET","path":"status"},
     {"name":"getCatalog","method":"GET","path":"catalog"},
+    {"name":"getReports","method":"GET","path":"reports"},
+    {"name":"packageReport","method":"POST","path":"report/package"},
     {"name":"getOpenAPI","method":"GET","path":"openapi.json"},
     {"name":"createAPIToken","method":"POST","path":"auth/token"},
     {"name":"getSettings","method":"GET","path":"settings"},
     {"name":"saveSettings","method":"PUT","path":"settings"},
     {"name":"getCertificates","method":"GET","path":"certificates"},
+    {"name":"getCertificateProfiles","method":"GET","path":"profiles"},
+    {"name":"addCertificateProfile","method":"POST","path":"profiles"},
     {"name":"refreshCertificates","method":"POST","path":"certificates/refresh"},
     {"name":"getTokenPINStatus","method":"GET","path":"token-pin"},
     {"name":"setTokenPIN","method":"PUT","path":"token-pin"},
@@ -125,7 +129,7 @@
     constructor(wsm,options={}) {
       if(!validWSM(wsm) && typeof options.wsmFactory!=='function') throw fail('invalid_wsm','Este necesar un obiect WSMServer.');
       this.wsm=wsm;this.options={pollInterval:1000,waitTimeout:180000,requestTimeout:135000,connectAttempts:3,connectTimeout:5000,download:true,...options};
-      this.client=null;this._selection={equipmentID:options.equipmentID,clientID:options.clientID,connectionID:options.connectionID};
+      this.client=null;this._operationTargets=new Map();this._selection={equipmentID:options.equipmentID,clientID:options.clientID,connectionID:options.connectionID};
       this.general={};this.clinice={};this.facturare={};this.docmed={};
       for(const op of operations) {
         const invoke=(parameters={},options={})=>this.executeOperation(op.group,op.name,parameters,options);
@@ -187,20 +191,22 @@
       this.client=null;
       const list=await bounded(this.wsm.getClientsByType('siui-bridge'),options.requestTimeout??this.options.requestTimeout,options.signal);
       check(options.signal);
-      const selected=(list||[]).filter(c=>Object.entries(this._selection).every(([key,value])=>value===undefined||String(c[key]??({equipmentID:c.equipment_id,clientID:c.client_id,connectionID:c.id})[key])===String(value)));
+      const selected=(list||[]).filter(c=>Object.entries(options._bridgeSelection||this._selection).every(([key,value])=>value===undefined||String(c[key]??({equipmentID:c.equipment_id,clientID:c.client_id,connectionID:c.id})[key])===String(value)));
       if(!selected.length) return null;
-      if(selected.length>1 && !(this.options.selectFirst && !Object.values(this._selection).some(v=>v!==undefined))) throw fail('ambiguous_bridge','Sunt conectate mai multe SIUI Bridge. Specifică equipmentID, clientID sau connectionID.');
+      if(selected.length>1 && !(options._bridgeSelection||this._selection).clientID && !(this.options.selectFirst && !Object.values(this._selection).some(v=>v!==undefined))) throw fail('ambiguous_bridge','Sunt conectate mai multe SIUI Bridge. Specifică equipmentID, clientID sau connectionID.');
       this.client=selected[0];
       // Pin identity to this bridge; never silently switch to another device.
       if(!Object.values(this._selection).some(v=>v!==undefined)) {
         const equipment=this.client.equipmentID||this.client.equipment_id;
-        this._selection=equipment?{equipmentID:equipment}:{clientID:this.client.clientID||this.client.client_id};
+        this._selection=equipment?{equipmentID:equipment,clientID:this.client.clientID||this.client.client_id}:{clientID:this.client.clientID||this.client.client_id};
       }
       return this.client;
     }
     async _request(method,path,body,options={}) {
       check(options.signal);
-      const client=await this.refresh(options);
+      const operationID=path.match(/^(?:calls|validations)\/([^/]+)/)?.[1];
+      const target=operationID?this._operationTargets.get(decodeURIComponent(operationID)):null;
+      const client=await this.refresh(target?{...options,_bridgeSelection:target}:options);
       if(!client) throw fail('bridge_offline','SIUI Bridge selectat nu este conectat.');
       check(options.signal);
       statusEvent(options,'requesting','Comunicare cu SIUI Bridge',{httpMethod:method});
@@ -209,6 +215,10 @@
         timeout:options.requestTimeout??this.options.requestTimeout
       }),options.requestTimeout??this.options.requestTimeout,options.signal);
       if(response.body?.ok===false) throw fail('siui_error',response.body.error||'Operația SIUI a eșuat.',{response});
+      if(method==='POST') {
+        const id=response.body?.call?.id||response.body?.job?.id;
+        if(id)this._operationTargets.set(String(id),{equipmentID:client.equipmentID||client.equipment_id,clientID:client.clientID||client.client_id});
+      }
       return response.body;
     }
     async submitOperation(group,name,parameters,options={}) {

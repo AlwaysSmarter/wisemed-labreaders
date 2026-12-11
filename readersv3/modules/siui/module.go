@@ -114,7 +114,30 @@ func (m *Module) Init(rt module.Runtime) error {
 	}
 	m.cfg.PKCS11Module = value(s["pkcs11_module"])
 	m.cfg.pin = &pinVault{path: filepath.Join(filepath.Dir(m.cfg.Database), "siui-token-pins.json"), logf: rt.Logf}
+	// Migrate legacy shared credentials once, preserving existing per-certificate values.
+	for i := range m.cfg.Profiles {
+		p := &m.cfg.Profiles[i]
+		if p.PKCS11Module == "" {
+			p.PKCS11Module = m.cfg.PKCS11Module
+		}
+		if p.Username == "" {
+			p.Username = m.cfg.Username
+			p.Licence = m.cfg.Licence
+		}
+	}
 	m.cfg.saveActiveProfile()
+	for i := range m.cfg.Profiles {
+		p := &m.cfg.Profiles[i]
+		if p.WSS == nil && profileKey(p.Store, p.Thumbprint) == profileKey(m.cfg.Store, m.cfg.Thumbprint) {
+			p.WSS = cloneWSS(rt.ModuleSettings("wisemed-ws"))
+			if svc, ok := rt.Service("reader-config"); ok {
+				if identity, ok := svc.(map[string]interface{}); ok {
+					p.WSS["client_id"] = identity["analyzer_code"]
+				}
+			}
+		}
+	}
+	rt.RegisterService("siui-certificate-profiles", m)
 	m.jwtKey = make([]byte, 32)
 	if _, err := rand.Read(m.jwtKey); err != nil {
 		return err
@@ -132,7 +155,7 @@ func (m *Module) Init(rt module.Runtime) error {
 		m.nativeSupported = (runtime.GOOS == "windows" || runtime.GOOS == "darwin" || runtime.GOOS == "linux")
 	}
 	m.initHistory()
-	rt.Handle("/api/siui/", m.authenticate(http.HandlerFunc(m.handle)))
+	rt.Handle("/api/siui/", m.authenticate(m.profileHandler(http.HandlerFunc(m.handle))))
 	rt.AddMenu(module.MenuEntry{ID: "siui", Group: "settings", Label: "CNAS", Path: "/settings/siui", Order: 35})
 	return nil
 }
@@ -285,6 +308,8 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	switch {
+	case route == "profiles":
+		m.profilesHTTP(w, r, admin)
 	case route == "dashboard":
 		m.dashboardHTTP(w, r, owner, admin)
 	case route == "downloads/storage":
@@ -297,7 +322,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		m.tokenHTTP(w, r, subject, owner, admin)
 	case route == "catalog" && r.Method == "GET":
 		m.mu.Lock()
-		fiscal, cas := splitUsername(m.cfg.Username)
+		fiscal, cas := splitUsername(m.requestSettings(r).Username)
 		m.mu.Unlock()
 		respond(w, 200, map[string]any{"ok": true, "operations": operations(), "insurance_houses": insuranceHouses(), "docmed_defaults": map[string]string{"providerCode": fiscal, "providerInsuranceHouse": cas, "insuranceHouseCode": cas}})
 	case route == "openapi.json" && r.Method == "GET":
@@ -314,7 +339,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		m.serviceHTTP(w, r, route, owner, admin)
 	case route == "status" && r.Method == "GET":
 		m.mu.Lock()
-		cfg, pending := m.cfg, m.pending
+		cfg, pending := m.requestSettings(r), m.pending
 		m.mu.Unlock()
 		respond(w, 200, map[string]any{"ok": true, "platform": runtime.GOOS, "native_supported": (runtime.GOOS == "windows" || runtime.GOOS == "darwin" || runtime.GOOS == "linux"), "configured": cfg.Username != "" && cfg.Thumbprint != "" && cfg.Licence != "", "pending": pending, "report_types": []string{"CLIN", "PARA"}, "report_type": "PARA", "request_type": "RQ_PARA_SRV"})
 	case route == "ocsp-test" && r.Method == "POST":
@@ -357,12 +382,16 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			m.mu.Unlock()
 		}
 		m.mu.Lock()
-		certCfg := m.cfg
+		certCfg := m.requestSettings(r)
 		m.mu.Unlock()
 		certCfg.Store = store
 		list, e := configuredCertificates(certCfg)
 		if e != nil {
 			fail(w, 503, e.Error())
+			return
+		}
+		if err := m.rememberCertificateMetadata(store, list); err != nil {
+			fail(w, 500, "cannot save certificate display metadata")
 			return
 		}
 		respond(w, 200, map[string]any{"ok": true, "certificates": list})
@@ -381,7 +410,8 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		if m.cfg.Username == "" || m.cfg.Thumbprint == "" || m.cfg.Licence == "" {
+		requestCfg := m.requestSettings(r)
+		if requestCfg.Username == "" || requestCfg.Thumbprint == "" || requestCfg.Licence == "" {
 			fail(w, 409, "select the CNAS certificate and configure username and licence first")
 			return
 		}
@@ -399,7 +429,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			_, _ = m.db.Exec(`UPDATE siui_history_outbox SET source_ip=? WHERE call_id=?`, r.RemoteAddr, job.ID)
 			_ = m.saveOperationSource(m.db, r, job.ID)
 			select {
-			case m.queue <- work{job.ID, in.XML, m.cfg}:
+			case m.queue <- work{job.ID, in.XML, requestCfg}:
 				m.pending++
 			default:
 				m.db.Exec(`UPDATE siui_jobs SET status='failed',error='Local queue full; nothing sent to CNAS' WHERE id=?`, job.ID)
@@ -465,9 +495,10 @@ func licenceHint(licence string) string {
 func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	selected := m.requestSettings(r)
 	if r.Method == "GET" {
-		fiscal, cas := splitUsername(m.cfg.Username)
-		respond(w, 200, map[string]any{"ok": true, "settings": map[string]any{"licence_configured": m.cfg.Licence != "", "licence_hint": licenceHint(m.cfg.Licence), "username": m.cfg.Username, "fiscal_code": fiscal, "cas_code": cas, "certificate_profiles": m.cfg.Profiles, "pe_base_url": m.cfg.PEBaseURL, "docmed_base_url": m.cfg.DocMedBaseURL, "docmed_endpoints": m.cfg.docMedEndpoints(), "einvoice_base_url": m.cfg.EInvoiceBaseURL, "base_url": m.cfg.BaseURL, "allow_invalid_server_certificate_date": m.cfg.AllowInvalidServerCertificateDate, "allow_revoked_server_certificate": m.cfg.AllowRevokedServerCertificate, "certificate_store": m.cfg.Store, "certificate_thumbprint": m.cfg.Thumbprint}})
+		fiscal, cas := splitUsername(selected.Username)
+		respond(w, 200, map[string]any{"ok": true, "settings": map[string]any{"pkcs11_module": selected.PKCS11Module, "licence_configured": selected.Licence != "", "licence_hint": licenceHint(selected.Licence), "username": selected.Username, "fiscal_code": fiscal, "cas_code": cas, "certificate_profiles": publicProfiles(selected.Profiles), "pe_base_url": selected.PEBaseURL, "docmed_base_url": selected.DocMedBaseURL, "docmed_endpoints": selected.docMedEndpoints(), "einvoice_base_url": selected.EInvoiceBaseURL, "base_url": selected.BaseURL, "allow_invalid_server_certificate_date": selected.AllowInvalidServerCertificateDate, "allow_revoked_server_certificate": selected.AllowRevokedServerCertificate, "certificate_store": selected.Store, "certificate_thumbprint": selected.Thumbprint}})
 		return
 	}
 	if r.Method != "PUT" {
@@ -479,6 +510,7 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
+		PKCS11Module                      *string `json:"pkcs11_module"`
 		DocMedBaseURL                     *string `json:"docmed_base_url"`
 		EInvoiceBaseURL                   *string `json:"einvoice_base_url"`
 		AllowRevokedServerCertificate     *bool   `json:"allow_revoked_server_certificate"`
@@ -496,18 +528,22 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, e.Error())
 		return
 	}
-	peBase := m.cfg.PEBaseURL
+	if key := apibridge.CertificateFrom(r.Context()); key != "" && profileKey(in.Store, in.Thumbprint) != key {
+		fail(w, 400, "certificate does not match receiving WSS connection")
+		return
+	}
+	peBase := selected.PEBaseURL
 	if in.PEBaseURL != nil {
 		peBase = *in.PEBaseURL
 	}
-	invoiceBase := m.cfg.EInvoiceBaseURL
+	invoiceBase := selected.EInvoiceBaseURL
 	if invoiceBase == "" {
-		invoiceBase = m.cfg.BaseURL
+		invoiceBase = selected.BaseURL
 	}
 	if in.EInvoiceBaseURL != nil {
 		invoiceBase = *in.EInvoiceBaseURL
 	}
-	docmedBase := m.cfg.DocMedBaseURL
+	docmedBase := selected.DocMedBaseURL
 	if in.DocMedBaseURL != nil {
 		docmedBase = *in.DocMedBaseURL
 	}
@@ -518,7 +554,7 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, origin.field+" must be an HTTPS origin (host and optional port, without a service path)")
 			return
 		}
-		if !m.cfg.acceptsOrigin(origin.address) {
+		if !selected.acceptsOrigin(origin.address) {
 			fail(w, 400, origin.field+": address or port is not allowed; use official SIUI/SIPE/DocMed HTTPS origins on port 443 (legacy siui.ro origins also accept 444), or configure custom CNAS origins locally in config.yaml")
 			return
 		}
@@ -543,7 +579,7 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "invalid certificate store")
 		return
 	}
-	licence := m.cfg.Licence
+	licence := selected.Licence
 	if in.Licence != nil && strings.TrimSpace(*in.Licence) != "" {
 		licence = strings.TrimSpace(*in.Licence)
 		if len(licence) > 4096 || strings.ContainsAny(licence, "\r\n") {
@@ -552,8 +588,18 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Saving general settings is possible before a Windows token is selected.
-	if in.Thumbprint != "" && (in.Thumbprint != m.cfg.Thumbprint || in.Store != m.cfg.Store) {
-		certCfg := m.cfg
+	knownProfile := false
+	for _, p := range selected.Profiles {
+		if profileKey(p.Store, p.Thumbprint) == profileKey(in.Store, in.Thumbprint) {
+			knownProfile = true
+			if p.Licence != "" && (in.Licence == nil || strings.TrimSpace(*in.Licence) == "") {
+				licence = p.Licence
+			}
+			break
+		}
+	}
+	if in.Thumbprint != "" && !knownProfile && (in.Thumbprint != selected.Thumbprint || in.Store != selected.Store) {
+		certCfg := selected
 		certCfg.Store = in.Store
 		certs, e := configuredCertificates(certCfg)
 		if e != nil {
@@ -582,18 +628,18 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 	s["username"] = in.Username
 	s["licence"] = licence
 	delete(s, "licence_file")
-	allowRevoked := m.cfg.AllowRevokedServerCertificate
+	allowRevoked := selected.AllowRevokedServerCertificate
 	if in.AllowRevokedServerCertificate != nil {
 		allowRevoked = *in.AllowRevokedServerCertificate
 	}
 	s["allow_revoked_server_certificate"] = allowRevoked
-	allowInvalidDate := m.cfg.AllowInvalidServerCertificateDate
+	allowInvalidDate := selected.AllowInvalidServerCertificateDate
 	if in.AllowInvalidServerCertificateDate != nil {
 		allowInvalidDate = *in.AllowInvalidServerCertificateDate
 	}
 	s["allow_invalid_server_certificate_date"] = allowInvalidDate
-	next := m.cfg
-	next.Profiles = append([]certificateProfile(nil), m.cfg.Profiles...)
+	next := selected
+	next.Profiles = append([]certificateProfile(nil), selected.Profiles...)
 	next.Store = in.Store
 	next.Thumbprint = in.Thumbprint
 	next.BaseURL = in.BaseURL
@@ -602,6 +648,12 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 	next.DocMedBaseURL = docmedBase
 	next.AllowInvalidServerCertificateDate = allowInvalidDate
 	next.AllowRevokedServerCertificate = allowRevoked
+	if in.PKCS11Module != nil {
+		next.PKCS11Module = strings.TrimSpace(*in.PKCS11Module)
+	}
+	s["pkcs11_module"] = next.PKCS11Module
+	next.Username = in.Username
+	next.Licence = licence
 	next.saveActiveProfile()
 	s["certificate_profiles"] = next.Profiles
 	s["pe_base_url"] = peBase
@@ -627,6 +679,7 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "cannot save configuration")
 		return
 	}
+	m.cfg.PKCS11Module = next.PKCS11Module
 	m.cfg.Profiles = next.Profiles
 	m.cfg.PEBaseURL = peBase
 	m.cfg.EInvoiceBaseURL = invoiceBase

@@ -55,7 +55,7 @@ func listCertificates(store string) ([]Certificate, error) {
 			a.release(key)
 		}
 		now := time.Now()
-		result = append(result, Certificate{Thumbprint: fmt.Sprintf("%X", sha1.Sum(der)), Subject: cert.Subject.String(), Issuer: cert.Issuer.String(), NotBefore: cert.NotBefore.Format(time.RFC3339), NotAfter: cert.NotAfter.Format(time.RFC3339), Valid: !now.Before(cert.NotBefore) && !now.After(cert.NotAfter), HasPrivateKey: hasKey})
+		result = append(result, Certificate{Owner: cert.Subject.CommonName, SerialNumber: strings.ToUpper(cert.SerialNumber.Text(16)), Thumbprint: fmt.Sprintf("%X", sha1.Sum(der)), Subject: cert.Subject.String(), Issuer: cert.Issuer.String(), NotBefore: cert.NotBefore.Format(time.RFC3339), NotAfter: cert.NotAfter.Format(time.RFC3339), Valid: !now.Before(cert.NotBefore) && !now.After(cert.NotAfter), HasPrivateKey: hasKey})
 	}
 	return result, nil
 }

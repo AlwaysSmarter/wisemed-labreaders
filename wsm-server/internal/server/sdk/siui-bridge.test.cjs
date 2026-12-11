@@ -306,3 +306,13 @@ test('DocMED methods and attachment projection keep routes and query on every ch
  const chunks=wsm.calls.filter(c=>c.path.endsWith('/file'));assert.equal(chunks.length,2);
  for(const call of chunks){assert.equal(call.options.query.docmed_attachment,'true');assert.equal(call.options.query.validateXSD,'false');}
 });
+
+test('stamp selection takes first available SIUI bridge while operation polling stays on its equipment',async()=>{
+ const wsm=mock((path,options)=>options.method==='POST'?{call:{id:'saved-call',status:'queued'}}:{ok:true});
+ const second={...device,equipmentID:'19',connectionID:'conn-19'};wsm.clients=[device,second];
+ const bridge=await SIUIBridge.create(wsm,{clientID:'siui'});assert.equal(bridge.client.connectionID,'conn-18');
+ await bridge._request('POST','general/test',{});wsm.clients=[second,device];
+ await bridge._request('GET','calls/saved-call');assert.equal(wsm.calls.at(-1).client.connectionID,'conn-18');
+ await bridge.getStatus();assert.equal(wsm.calls.at(-1).client.connectionID,'conn-19');
+ wsm.clients=[second];await assert.rejects(bridge._request('GET','calls/saved-call'),{code:'bridge_offline'});
+});

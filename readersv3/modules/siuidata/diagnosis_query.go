@@ -98,9 +98,20 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 	}
 	for k := range f {
 		switch k {
-		case "type", "partnerCategory", "limit", "start", "code", "q", "icd10Code", "cim10Code", "mappingStatus", "minConfidence", "relation", "status":
+		case "type", "partnerCategory", "limit", "start", "code", "q", "icd10Code", "cim10Code", "mappingStatus", "minConfidence", "relation", "status", "includeParents":
 		default:
 			failure(w, 400, "unknown diagnosis filter: "+k)
+			return
+		}
+	}
+	includeParents := false
+	if raw, err := f.one("includeParents"); err != nil {
+		failure(w, 400, err.Error())
+		return
+	} else if raw != "" {
+		includeParents, err = strconv.ParseBool(raw)
+		if err != nil || route != "diagnoses/cim10" {
+			failure(w, 400, "includeParents requires a boolean on diagnoses/cim10")
 			return
 		}
 	}
@@ -147,6 +158,18 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 		args = append(args, f["code"])
 		where = append(where, fmt.Sprintf("n.code=ANY($%d::text[])", len(args)))
 	}
+	// A leading * opts out of the opposite nomenclature's context.
+	contextKey, column, self := "cim10Code", "cim10", "icd10"
+	if kind == "Cim10" {
+		contextKey, column, self = "icd10Code", "icd10", "cim10"
+	}
+	for i, q := range f["q"] {
+		q = strings.TrimSpace(q)
+		if strings.HasPrefix(q, "*") {
+			delete(f, contextKey)
+			f["q"][i] = strings.TrimSpace(strings.TrimPrefix(q, "*"))
+		}
+	}
 	qAlternatives := []string{}
 	for _, q := range f["q"] {
 		words := strings.Fields(q)
@@ -167,18 +190,29 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 		where = append(where, "("+strings.Join(qAlternatives, " OR ")+")")
 	}
 
-	contextKey, column, self := "cim10Code", "cim10", "icd10"
-	if kind == "Cim10" {
-		contextKey, column, self = "icd10Code", "icd10", "cim10"
-	}
 	if len(f[contextKey]) > 0 {
+		// Diagnosis lookup includes explicit imported associations as well as
+		// equivalence links; medicine retrieval keeps its narrower defaults.
+		if len(f["relation"]) == 0 {
+			f["relation"] = []string{"equivalent", "cim_narrower", "cim_broader", "related"}
+		}
 		pred, e := diagnosisLinkPredicate(f, &args, "l")
 		if e != nil {
 			failure(w, 400, e.Error())
 			return
 		}
-		args = append(args, f[contextKey])
-		where = append(where, fmt.Sprintf("EXISTS(SELECT 1 FROM siui_data_current_diagnosis_links l WHERE l.%s=n.code AND l.%s=ANY($%d::text[]) AND %s AND ($2::boolean OR (l.icd_types && $1::text[] AND l.cim_types && $1::text[])))", self, column, len(args), pred))
+		codes := append([]string(nil), f[contextKey]...)
+		if kind == "ICD10" {
+			for i, code := range codes {
+				codes[i] = strings.ReplaceAll(strings.TrimSpace(code), "†", "+")
+			}
+		}
+		args = append(args, codes)
+		contextMatch := fmt.Sprintf("l.%s=ANY($%d::text[])", column, len(args))
+		if kind == "ICD10" {
+			contextMatch = fmt.Sprintf("(%s OR regexp_replace(l.cim10,'^.*_','')=ANY($%d::text[]))", contextMatch, len(args))
+		}
+		where = append(where, fmt.Sprintf("EXISTS(SELECT 1 FROM siui_data_current_diagnosis_links l WHERE l.%s=n.code AND %s AND %s AND ($2::boolean OR (l.icd_types && $1::text[] AND l.cim_types && $1::text[])))", self, contextMatch, pred))
 	}
 	base := " FROM siui_data_diagnosis_nodes n WHERE " + strings.Join(where, " AND ")
 	var total int64
@@ -187,10 +221,14 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 		return
 	}
 	args = append(args, limit, start)
+	parentProjection := ""
+	if includeParents {
+		parentProjection = cim10ParentsProjection
+	}
 	query := `SELECT jsonb_build_object('code',n.code,'name',n.name,'names',n.names,'types',n.types,'parentCode',n.parent_code,
  'confirmed',(SELECT count(*) FROM siui_data_current_diagnosis_links l WHERE l.` + self + `=n.code AND l.status='confirmed'),
  'suggested',(SELECT count(*) FROM siui_data_current_diagnosis_links l WHERE l.` + self + `=n.code AND l.status='suggested'),
- 'assessment',(SELECT to_jsonb(a)-'fingerprint' FROM siui_data_diagnosis_assessments a WHERE n.kind='ICD10' AND a.icd10=n.code AND a.fingerprint=n.fingerprint ORDER BY (a.mode='ai') DESC,a.updated_at DESC LIMIT 1))` + base + fmt.Sprintf(" ORDER BY n.code LIMIT $%d OFFSET $%d", len(args)-1, len(args))
+ 'assessment',(SELECT to_jsonb(a)-'fingerprint' FROM siui_data_diagnosis_assessments a WHERE n.kind='ICD10' AND a.icd10=n.code AND a.fingerprint=n.fingerprint ORDER BY (a.mode='ai') DESC,a.updated_at DESC LIMIT 1))` + parentProjection + base + fmt.Sprintf(" ORDER BY n.code LIMIT $%d OFFSET $%d", len(args)-1, len(args))
 	diagnosisJSONRows(ctx, w, db, query, args, total, map[string]any{"limit": limit, "start": start, "kind": kind, "confidenceMeaning": "uncalibrated mapping confidence; human review is separate"})
 }
 func (m *Module) diagnosisLinksHTTP(ctx context.Context, w http.ResponseWriter, db *pgxpool.Pool, f queryFilters, types []string, all bool, limit, start int) {
@@ -305,3 +343,20 @@ func diagnosisFlatMedicineClause(f queryFilters, args *[]any, where *[]string, s
 
 	return nil
 }
+
+// Ancestors are context for a paginated match, not extra search matches. Walk
+// explicit parent_code links; never infer ancestry from the composite code.
+const cim10ParentsProjection = ` || jsonb_build_object('parents', COALESCE((
+ WITH RECURSIVE ancestors AS (
+   SELECT p.code,p.name,p.parent_code,1 AS depth,ARRAY[n.code,p.code] AS visited
+   FROM siui_data_diagnosis_nodes p
+   WHERE p.kind='Cim10' AND p.code=n.parent_code AND p.code<>n.code
+     AND ($2::boolean OR p.types && $1::text[])
+   UNION ALL
+   SELECT p.code,p.name,p.parent_code,a.depth+1,a.visited||p.code
+   FROM siui_data_diagnosis_nodes p JOIN ancestors a ON p.code=a.parent_code
+   WHERE p.kind='Cim10' AND NOT p.code=ANY(a.visited) AND a.depth<32
+     AND ($2::boolean OR p.types && $1::text[])
+ ) SELECT jsonb_agg(jsonb_build_object('code',code,'name',name,'parentCode',parent_code) ORDER BY depth DESC)
+ FROM ancestors
+), '[]'::jsonb))`

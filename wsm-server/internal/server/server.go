@@ -391,7 +391,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			var payload map[string]interface{}
 			var e error
 			if asString(msg.Payload["command"]) == "control.ticket" {
-				payload, e = s.issueControlTicket(cfg, claims, asString(mapPayload(msg.Payload["args"])["equipment_id"]))
+				payload, e = s.issueControlTicket(cfg, claims, asString(mapPayload(msg.Payload["args"])["equipment_id"]), asString(mapPayload(msg.Payload["args"])["connection_id"]))
 			} else {
 				payload, e = s.handleServerCommand(ctx, tenant, conn, msg)
 			}
@@ -596,6 +596,16 @@ func (s *Server) dispatch(c *Connection, claims *AuthClaims, m Envelope, cfg *co
 		deliver.Payload["sender_tenant_id"] = c.TenantID
 		deliver.Payload["sender_subject"] = claims.Subject
 		deliver.Payload["sender_scopes"] = claims.Scopes
+		if claims.ControlClientID != "" {
+			targetID := ""
+			for _, target := range s.hub.Snapshot(c.TenantID) {
+				if target.ClientID == claims.ControlClientID && target.EquipmentID == claims.ControlEquipmentID && target.ClientType != "browser" {
+					targetID = target.ID
+					break
+				}
+			}
+			deliver.Target = &Target{Mode: "connection", ConnectionID: targetID}
+		}
 		n := s.hub.Route(deliver, c)
 		if n == 0 {
 			log.Printf("ws delivery %s reason=no_recipient type=%q", connectionLogFields(c), m.Type)

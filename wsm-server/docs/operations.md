@@ -286,3 +286,22 @@ Shutdown-ul socketurilor este explicit deoarece
 [net/http Shutdown](https://pkg.go.dev/net/http#Server.Shutdown) nu închide conexiunile
 WebSocket hijacked. TLS folosește
 [crypto/tls](https://pkg.go.dev/crypto/tls#Config) și certificatul reîncărcat atomic.
+
+### SIUI: several certificate profiles on one computer
+
+A current SIUI bridge and WSM server support several independently authenticated
+certificate connections sharing an equipment ID. Each key must bind `reader_id:
+siui-bridge` and a distinct doctor stamp / `client_id`. Use exact key IDs to activate
+or manage such keys. `edit <key-id> siui-bridge <new-stamp>` preserves the secret;
+update the same stamp in that certificate's bridge WSS settings. Routing by a
+singular equipment ID is refused when it matches multiple devices; use connection
+IDs or SDK client discovery by stamp. `control.ticket` accepts `connection_id` in
+addition to `equipment_id`, and limits that console to the selected client.
+
+Only for `siui-bridge`, the same doctor stamp may also be registered on different
+computers/equipment IDs, with a separate key on each installation. The same
+equipment/stamp pair cannot register twice. Discovery by stamp selects the first
+online SIUI connection and sends the request to that connection only. Pending jobs
+continue to be read from their original equipment. Other readers/utilities retain
+unique client identities and reject ambiguous selection. When a stamp has multiple
+keys, administer each registration by its exact key ID.

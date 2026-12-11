@@ -67,7 +67,7 @@ func (m *Module) reportPackageHTTP(w http.ResponseWriter, r *http.Request, admin
 		fail(w, 400, err.Error())
 		return
 	}
-	c, release, ok := m.passiveClient(w, "report/package")
+	c, release, ok := m.passiveClient(w, "report/package", r)
 	if !ok {
 		return
 	}

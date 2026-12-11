@@ -4,13 +4,14 @@ import (
 	"net/http"
 	"runtime"
 	"strings"
+	"wisemed-labreaders/readersv3/shared/apibridge"
 )
 
 func (m *Module) tokenPINHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	cfg := m.cfg
+	cfg := m.requestSettings(r)
 	// An explicit selection addresses its own PIN without changing the active certificate.
 	if r.URL.Query().Has("certificate_thumbprint") {
 		cfg.Thumbprint = strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(r.URL.Query().Get("certificate_thumbprint")), " ", ""))
@@ -19,6 +20,10 @@ func (m *Module) tokenPINHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, "Selectați un certificat și un depozit valid")
 			return
 		}
+	}
+	if key := apibridge.CertificateFrom(r.Context()); key != "" && profileKey(cfg.Store, cfg.Thumbprint) != key {
+		fail(w, 400, "certificate does not match receiving WSS connection")
+		return
 	}
 	if cfg.pin == nil {
 		fail(w, 503, "PIN storage unavailable")

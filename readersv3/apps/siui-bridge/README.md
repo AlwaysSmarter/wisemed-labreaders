@@ -8,7 +8,7 @@
 Configurarea este în **Setări → CNAS**; serviciile sunt în **Debug → GENERAL / CLINICE**.
 Documentația completă, parametrii tuturor operațiilor, exemplele HTTP/JWT și WSM,
 profilurile certificatelor și interpretarea rezultatelor sunt în [docs/API.md](docs/API.md).
-Pe **macOS 12+**, tokenurile expuse de driver prin CryptoTokenKit sunt acceptate nativ: Setări → CNAS → Utilizator curent / macOS Keychain → Reîncarcă certificatele → selectează și salvează. PIN-ul poate fi furnizat criptat din Setări → CNAS; după eșec, rămâne introducerea manuală. Vezi secțiunea „Token USB pe macOS” din documentația API pentru testarea OCSP și limitările serviciilor fără sesiune desktop.
+Pe **macOS 12+**, tokenurile expuse de driver prin CryptoTokenKit sunt acceptate nativ: Antet → Recitește certificatele → selectează → Adaugă token; apoi salvează datele din Setări → CNAS. PIN-ul poate fi furnizat criptat din Setări → CNAS; după eșec, rămâne introducerea manuală. Vezi secțiunea „Token USB pe macOS” din documentația API pentru testarea OCSP și limitările serviciilor fără sesiune desktop.
 
 Referința este disponibilă și în Help; OpenAPI este la `/api/siui/openapi.json`.
 
@@ -273,3 +273,56 @@ Vezi [auditul documentației și endpoint-urilor](../../../docs/cnas-endpoints-2
 
 
 Formularele DocMED colectează variabile, nu XML. Tipurile de document, valorile enumerate CNAS și CAS-urile sunt liste derulante; câmpurile opționale, investigațiile repetabile și PDF/ZIP se completează din formular. Bridge-ul construiește XML-ul pe server și raportează separat erorile de validare a cererii și ale răspunsului. Vezi [DocMED](docs/DocMED.md).
+
+## Certificate multiple și WSS (2026-12-10)
+
+Selectorul de certificat și recitirea tokenurilor sunt în antet. Un certificat nou
+se adaugă de pe rândul de sub selector: „Recitește certificatele” reîncarcă lista,
+selectezi certificatul după proprietar și serie, apoi apeși „Adaugă token”.
+Selectorul activ afișează proprietarul și seria discret dedesubt. Apoi se configurează CNAS,
+PIN și WSS pentru profilul selectat. Profilurile salvate pot fi editate și fără
+USB conectat. Conexiunea principală WiseMED și portul HTTP rămân ale instalației.
+
+Fiecare profil, identificat prin magazin + thumbprint, păstrează utilizatorul și
+licența CNAS, URL-urile SIUI/PE/DocMED/eFactura, excepțiile TLS, driverul PKCS#11 și
+configurația WSS. PIN-ul rămâne în seiful criptat existent, separat pe certificat.
+Parafa (`client_id`) este editabilă în WSS, inclusiv cu cheia deja salvată; câmpul
+cheii lăsat gol o păstrează. Actualizează aceeași parafă și în cheia din consola WSM:
+`edit <key-id> siui-bridge <parafa-noua>`; cheia nu se regenerează.
+
+Bridge-ul enumeră tokenurile la aproximativ 3 secunde și menține câte un socket
+WSS pentru fiecare profil prezent. `hello_ack` confirmă prezența online; scoaterea
+unui token închide doar socketul său. Selecția din interfață nu schimbă certificatele
+celorlalte conexiuni. Operațiile CNAS continuă să folosească coada existentă.
+Datele WSS globale vechi sunt preluate doar de profilul activ existent.
+
+Este necesară și versiunea actualizată **wsm-server**: aceasta permite parafe SIUI
+distincte pe același `equipment_id`, cu chei separate. `reader_id` trebuie să fie
+`siui-bridge`. Selectează destinatarul prin parafă/conexiune; o comandă singulară
+adresată numai echipamentului este refuzată dacă există mai multe tokenuri online.
+În consola WSM, folosește `key-id` sau parafa pentru `key`, `edit`, `delete`, `rights`
+când echipamentul are mai multe profiluri. Activarea cheii folosește `key <key-id> activate`.
+
+Configurare CLI, fără pornirea serviciului:
+
+```sh
+./siui-bridge -config deployments/config.yaml -list-certificates
+./siui-bridge -config deployments/config.yaml -reconfigure-wisemed
+./siui-bridge -config deployments/config.yaml -reconfigure-certificate 'CurrentUser:THUMBPRINT'
+./siui-bridge -config deployments/config.yaml -reconfigure
+```
+
+Ultima comandă oferă alegerea între conexiunea principală WiseMED și un certificat.
+Modificările CLI se aplică după repornirea serviciului; modificările UI sunt aplicate
+în procesul curent. Listarea nu afișează PIN-uri, licențe sau chei. Configurările și
+operațiile locale se pot adresa explicit prin `?certificate_profile=CurrentUser:THUMBPRINT`;
+cererile WSS sunt legate de profilul socketului receptor, indiferent de query.
+
+Verificări locale: teste Go cu race detector, teste DOM/JavaScript și test cu două
+socketuri TLS care simulează scoaterea/reinserarea unui token. Acestea nu înlocuiesc
+verificarea cu driverele și tokenurile USB fizice din instalarea țintă.
+
+Aceeași parafă poate fi înregistrată pe echipamente diferite numai pentru
+`siui-bridge`, cu chei separate. Selecția după parafă ia primul bridge online găsit;
+nu trimite aceeași operație la toate tokenurile. Pentru administrarea cheilor cu
+aceeași parafă folosește ID-ul exact al cheii.

@@ -8,14 +8,20 @@ import (
 )
 
 type certificateProfile struct {
-	DocMedBaseURL                     string `json:"docmed_base_url" yaml:"docmed_base_url"`
-	EInvoiceBaseURL                   string `json:"einvoice_base_url" yaml:"einvoice_base_url"`
-	AllowRevokedServerCertificate     bool   `json:"allow_revoked_server_certificate" yaml:"allow_revoked_server_certificate"`
-	Store                             string `json:"certificate_store" yaml:"certificate_store"`
-	Thumbprint                        string `json:"certificate_thumbprint" yaml:"certificate_thumbprint"`
-	BaseURL                           string `json:"base_url" yaml:"base_url"`
-	PEBaseURL                         string `json:"pe_base_url" yaml:"pe_base_url"`
-	AllowInvalidServerCertificateDate bool   `json:"allow_invalid_server_certificate_date" yaml:"allow_invalid_server_certificate_date"`
+	Owner                             string                 `json:"owner,omitempty" yaml:"owner,omitempty"`
+	SerialNumber                      string                 `json:"serial_number,omitempty" yaml:"serial_number,omitempty"`
+	PKCS11Module                      string                 `json:"pkcs11_module,omitempty" yaml:"pkcs11_module,omitempty"`
+	Username                          string                 `json:"username" yaml:"username"`
+	Licence                           string                 `json:"licence,omitempty" yaml:"licence,omitempty"`
+	WSS                               map[string]interface{} `json:"wss,omitempty" yaml:"wss,omitempty"`
+	DocMedBaseURL                     string                 `json:"docmed_base_url" yaml:"docmed_base_url"`
+	EInvoiceBaseURL                   string                 `json:"einvoice_base_url" yaml:"einvoice_base_url"`
+	AllowRevokedServerCertificate     bool                   `json:"allow_revoked_server_certificate" yaml:"allow_revoked_server_certificate"`
+	Store                             string                 `json:"certificate_store" yaml:"certificate_store"`
+	Thumbprint                        string                 `json:"certificate_thumbprint" yaml:"certificate_thumbprint"`
+	BaseURL                           string                 `json:"base_url" yaml:"base_url"`
+	PEBaseURL                         string                 `json:"pe_base_url" yaml:"pe_base_url"`
+	AllowInvalidServerCertificateDate bool                   `json:"allow_invalid_server_certificate_date" yaml:"allow_invalid_server_certificate_date"`
 }
 type insuranceHouse struct {
 	Code string `json:"code"`
@@ -54,9 +60,12 @@ func (s *settings) saveActiveProfile() {
 	if s.Thumbprint == "" {
 		return
 	}
-	p := certificateProfile{Store: s.Store, Thumbprint: s.Thumbprint, BaseURL: s.BaseURL, PEBaseURL: s.PEBaseURL, EInvoiceBaseURL: s.EInvoiceBaseURL, DocMedBaseURL: s.DocMedBaseURL, AllowInvalidServerCertificateDate: s.AllowInvalidServerCertificateDate, AllowRevokedServerCertificate: s.AllowRevokedServerCertificate}
+	p := certificateProfile{PKCS11Module: s.PKCS11Module, Username: s.Username, Licence: s.Licence, Store: s.Store, Thumbprint: s.Thumbprint, BaseURL: s.BaseURL, PEBaseURL: s.PEBaseURL, EInvoiceBaseURL: s.EInvoiceBaseURL, DocMedBaseURL: s.DocMedBaseURL, AllowInvalidServerCertificateDate: s.AllowInvalidServerCertificateDate, AllowRevokedServerCertificate: s.AllowRevokedServerCertificate}
 	for i, v := range s.Profiles {
 		if profileKey(v.Store, v.Thumbprint) == profileKey(p.Store, p.Thumbprint) {
+			p.WSS = v.WSS
+			p.Owner = v.Owner
+			p.SerialNumber = v.SerialNumber
 			s.Profiles[i] = p
 			return
 		}

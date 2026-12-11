@@ -99,28 +99,32 @@ type Trace struct {
 	Message   Envelope  `json:"message"`
 }
 type Module struct {
-	rt            module.Runtime
-	dispatcher    *ActionDispatcher
-	mu            sync.RWMutex
-	settings      map[string]interface{}
-	connected     bool
-	phase         string
-	connID        string
-	equipmentID   string
-	connectedAt   time.Time
-	nextRetry     time.Time
-	lastError     string
-	paused        bool
-	sendCh        chan Envelope
-	sessionDone   <-chan struct{}
-	sessionCancel context.CancelFunc
-	wake          chan struct{}
-	traces        []Trace
-	traceSeq      uint64
-	pendingMu     sync.Mutex
-	pending       map[string]chan Envelope
-	seq           uint64
-	nonce         string
+	saveMu             sync.Mutex
+	certificates       certificateConnections
+	certificateKey     string
+	persistCertificate func(map[string]interface{}) error
+	rt                 module.Runtime
+	dispatcher         *ActionDispatcher
+	mu                 sync.RWMutex
+	settings           map[string]interface{}
+	connected          bool
+	phase              string
+	connID             string
+	equipmentID        string
+	connectedAt        time.Time
+	nextRetry          time.Time
+	lastError          string
+	paused             bool
+	sendCh             chan Envelope
+	sessionDone        <-chan struct{}
+	sessionCancel      context.CancelFunc
+	wake               chan struct{}
+	traces             []Trace
+	traceSeq           uint64
+	pendingMu          sync.Mutex
+	pending            map[string]chan Envelope
+	seq                uint64
+	nonce              string
 }
 
 func New() module.Module     { return &Module{} }
@@ -161,6 +165,8 @@ func (m *Module) Settings() map[string]interface{} {
 var clientIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$`)
 
 func (m *Module) SaveSettings(next map[string]interface{}) error {
+	m.saveMu.Lock()
+	defer m.saveMu.Unlock()
 	allowed := map[string]bool{"enabled": true, "url": true, "auth_mode": true, "tenant_id": true, "key_id": true, "issuer": true, "audience": true, "subject": true, "client_id": true, "secret_file": true, "device_secret": true, "token_file": true, "token_path": true, "ca_file": true, "scopes": true}
 	settings := m.settingsSnapshot()
 	updates := map[string]interface{}{}
@@ -175,7 +181,7 @@ func (m *Module) SaveSettings(next map[string]interface{}) error {
 		} else if _, ok := v.(string); !ok {
 			return errors.New("WSS settings must be strings")
 		}
-		if k == "client_id" {
+		if k == "client_id" && m.certificateKey == "" {
 			// Accept old forms only when they echo the canonical identity.
 			if strings.TrimSpace(v.(string)) != m.clientID() {
 				return errors.New("Client ID WSM este preluat din Identitate → Cod analizor. Modificați codul acolo și reporniți aplicația.")
@@ -213,7 +219,16 @@ func (m *Module) SaveSettings(next map[string]interface{}) error {
 	}
 	updates["wisemed_ws.reconnect_delay_ms"] = 30000
 	updates["modules.wisemed-ws.reconnect_delay_ms"] = 30000
-	if e := config.Update(m.rt.ConfigPath(), updates); e != nil {
+	if m.certificateKey != "" && !clientIDPattern.MatchString(asString(settings["client_id"])) {
+		return errors.New("Parafă / Client ID WSS invalid")
+	}
+	var persistErr error
+	if m.persistCertificate != nil {
+		persistErr = m.persistCertificate(settings)
+	} else {
+		persistErr = config.Update(m.rt.ConfigPath(), updates)
+	}
+	if e := persistErr; e != nil {
 		return e
 	}
 	m.mu.Lock()
@@ -224,13 +239,14 @@ func (m *Module) SaveSettings(next map[string]interface{}) error {
 }
 func (m *Module) Connected() bool { m.mu.RLock(); defer m.mu.RUnlock(); return m.connected }
 func (m *Module) Status() map[string]interface{} {
+	clientID, displayName := m.clientID(), m.displayName()
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	remaining := 0
 	if !m.nextRetry.IsZero() {
 		remaining = max(0, int(time.Until(m.nextRetry).Seconds()+0.999))
 	}
-	return map[string]interface{}{"connected": m.connected, "phase": m.phase, "connection_id": m.connID, "reader_id": m.rt.ReaderID(), "client_id": m.clientID(), "display_name": m.displayName(), "equipment_id": m.equipmentID, "connected_at": m.connectedAt, "next_retry_at": m.nextRetry, "retry_in_seconds": remaining, "retry_interval_seconds": 30, "last_error": m.lastError, "paused": m.paused, "url": asString(m.settings["url"]), "enabled": asString(m.settings["enabled"]) != "false" && strings.TrimSpace(asString(m.settings["url"])) != ""}
+	return map[string]interface{}{"connected": m.connected, "phase": m.phase, "connection_id": m.connID, "reader_id": m.rt.ReaderID(), "client_id": clientID, "display_name": displayName, "equipment_id": m.equipmentID, "connected_at": m.connectedAt, "next_retry_at": m.nextRetry, "retry_in_seconds": remaining, "retry_interval_seconds": 30, "last_error": m.lastError, "paused": m.paused, "url": asString(m.settings["url"]), "enabled": asString(m.settings["enabled"]) != "false" && strings.TrimSpace(asString(m.settings["url"])) != ""}
 }
 func (m *Module) Reconnect() {
 	m.mu.Lock()
@@ -265,6 +281,11 @@ func (m *Module) signal() {
 	}
 }
 func (m *Module) Start(ctx context.Context) error {
+	if m.certificateKey == "" {
+		if p := m.certificateProvider(); p != nil {
+			return m.runCertificates(ctx, p)
+		}
+	}
 	for {
 		if ctx.Err() != nil {
 			return nil
@@ -562,7 +583,7 @@ func (m *Module) handleCommandContext(ctx context.Context, msg Envelope) error {
 		}
 		if e == nil {
 			var result apibridge.Response
-			result, e = apibridge.Invoke(ctx, m.rt.Mux(), apibridge.Principal{Subject: asString(msg.Payload["sender_subject"]), TenantID: asString(msg.Payload["sender_tenant_id"]), ConnectionID: asString(msg.Payload["sender_connection_id"]), SourceIP: asString(msg.Payload["sender_ip"]), Admin: scopes["api:admin"]}, request)
+			result, e = apibridge.Invoke(certificateContext(ctx, m.certificateKey), m.rt.Mux(), apibridge.Principal{Subject: asString(msg.Payload["sender_subject"]), TenantID: asString(msg.Payload["sender_tenant_id"]), ConnectionID: asString(msg.Payload["sender_connection_id"]), SourceIP: asString(msg.Payload["sender_ip"]), Admin: scopes["api:admin"]}, request)
 			if e == nil {
 				b, _ := json.Marshal(result)
 				e = json.Unmarshal(b, &resp)
@@ -761,6 +782,9 @@ func (m *Module) displayName() string {
 // The Identity section owns both identities for every reader and utility.
 // A legacy modules.wisemed-ws.client_id must never override the analyzer code.
 func (m *Module) clientID() string {
+	if m.certificateKey != "" {
+		return asString(m.settingsSnapshot()["client_id"])
+	}
 	if svc, ok := m.rt.Service("reader-config"); ok {
 		if identity, ok := svc.(map[string]interface{}); ok {
 			return firstNonEmpty(asString(identity["analyzer_code"]), m.rt.ReaderID())

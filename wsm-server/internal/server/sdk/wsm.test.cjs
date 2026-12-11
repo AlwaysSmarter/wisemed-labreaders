@@ -61,7 +61,7 @@ test('reply before ACK succeeds; missing recipient and server errors reject',asy
 test('duplicate client IDs reject ambiguous calls; explicit array performs fan-out',async()=>{
  const {wsm,ws}=await connected();try{
   const ambiguous=wsm.callAPI('duplicate','/api/status');const rejected=assert.rejects(ambiguous,{code:'ambiguous_target'});await tick();
-  ws.answer(ws.sent.at(-1),'connections',{connections:[{id:'a',client_id:'duplicate'},{id:'b',client_id:'duplicate'}]});await rejected;
+  ws.answer(ws.sent.at(-1),'connections',{connections:[{id:'a',client_id:'duplicate',client_type:'reader'},{id:'b',client_id:'duplicate',client_type:'reader'}]});await rejected;
   const all=wsm.callAPI([{id:'a'},{id:'b'}],'/api/status');await tick();
   for(const req of ws.sent.slice(-2))ws.answer(req,'reply',{kind:'api.response',status:200,body:req.target.connection_id},req.target.connection_id);
   assert.deepEqual((await all).map(r=>r.body),['a','b']);
@@ -236,5 +236,14 @@ test('discovery intersects installation and application filters and exposes disp
   const legacy=wsm.listClients();await tick();ws.answer(ws.sent.at(-1),'connections',{connections:[{client_id:'old'},{reader_id:'legacy'}]});
   assert.deepEqual((await legacy).map(c=>c.display_name),['old','legacy']);
   await assert.rejects(wsm.listClients({client_id:[]}),{code:'invalid_filter'});
+ }finally{wsm.disconnect();}
+});
+
+test('duplicate SIUI stamps choose first connection without fan-out',async()=>{
+ const {wsm,ws}=await connected();try{
+  const call=wsm.callAPI('B69134','/api/siui/status');await tick();
+  ws.answer(ws.sent.at(-1),'connections',{connections:[{id:'a',client_id:'B69134',client_type:'siui-bridge',equipment_id:'1'},{id:'b',client_id:'B69134',client_type:'siui-bridge',equipment_id:'2'}]});await tick();
+  const request=ws.sent.at(-1);assert.equal(request.target.mode,'connection');assert.equal(request.target.connection_id,'a');
+  ws.answer(request,'reply',{kind:'api.response',status:200,body:{ok:true}},'a');assert.equal((await call).body.ok,true);
  }finally{wsm.disconnect();}
 });

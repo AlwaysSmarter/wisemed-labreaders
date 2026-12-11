@@ -185,7 +185,7 @@
     serverCommand(command,args = {}) {return this._request('command',{command,args},{mode:'server'});}
     serverStatus() {return this.serverCommand('server.status');}
     equipmentStatus(ids) {return this.serverCommand('equipment.status',Array.isArray(ids)?{equipment_ids:ids.map(String)}:{equipment_id:String(ids)});}
-    controlTicket(equipmentID) {return this.serverCommand('control.ticket',{equipment_id:String(equipmentID)});}
+    controlTicket(equipmentID, connectionID) {return this.serverCommand('control.ticket',{equipment_id:String(equipmentID),...(connectionID?{connection_id:String(connectionID)}:{})});}
     async listClients(filters = {}) {
       if(!filters || typeof filters !== 'object' || Array.isArray(filters) || Object.entries(filters).some(([k,v])=>!['client_id','reader_id','client_type'].includes(k)||typeof v!=='string')) throw error('invalid_filter','Use string client_id, reader_id and/or client_type filters.');
       const data = await this._request('list_connections',filters,undefined,'connections');
@@ -206,7 +206,7 @@
       if(typeof client !== 'string') throw error('invalid_target','Use a client object, clientID or connectionID.');
       const clients = await this.listClients();
       const matches = clients.filter(c => c.connectionID === client || c.clientID === client);
-      if(matches.length !== 1) throw error(matches.length?'ambiguous_target':'no_recipient',matches.length?'Multiple sessions use this clientID; select a client object.':'Client not connected.');
+      if(matches.length !== 1 && !(matches.length>1 && matches.every(c=>c.clientType==='siui-bridge'))) throw error(matches.length?'ambiguous_target':'no_recipient',matches.length?'Multiple sessions use this clientID; select a client object.':'Client not connected.');
       return {mode:'connection',connection_id:matches[0].connectionID};
     }
     async command(client,command,args = {},options = {}) {

@@ -267,9 +267,25 @@ func listCertificates(location string) ([]Certificate, error) {
 			r, _, _ = prop.Call(uintptr(unsafe.Pointer(cert)), 5, 0, uintptr(unsafe.Pointer(&size)))
 			hasKey = r != 0
 		}
+		// A persisted certificate property survives USB removal. Probe the key
+		// silently so an absent token is never advertised as online.
+		if hasKey {
+			var key windows.Handle
+			var spec uint32
+			var free bool
+			err := windows.CryptAcquireCertificatePrivateKey(cert, windows.CRYPT_ACQUIRE_ALLOW_NCRYPT_KEY_FLAG|windows.CRYPT_ACQUIRE_SILENT_FLAG|windows.CRYPT_ACQUIRE_COMPARE_KEY_FLAG, nil, &key, &spec, &free)
+			hasKey = err == nil
+			if err == nil && free {
+				if spec == windows.CERT_NCRYPT_KEY_SPEC {
+					nFree.Call(uintptr(key))
+				} else {
+					cRelease.Call(uintptr(key), 0)
+				}
+			}
+		}
 		// SHA-1 is the Windows certificate identifier, not a signing algorithm.
 		hash := sha1.Sum(der)
-		list = append(list, Certificate{Thumbprint: strings.ToUpper(hex.EncodeToString(hash[:])), Subject: parsed.Subject.String(), Issuer: parsed.Issuer.String(), NotBefore: parsed.NotBefore.Format(time.RFC3339), NotAfter: parsed.NotAfter.Format(time.RFC3339), Valid: !time.Now().Before(parsed.NotBefore) && !time.Now().After(parsed.NotAfter), HasPrivateKey: hasKey})
+		list = append(list, Certificate{Owner: parsed.Subject.CommonName, SerialNumber: strings.ToUpper(parsed.SerialNumber.Text(16)), Thumbprint: strings.ToUpper(hex.EncodeToString(hash[:])), Subject: parsed.Subject.String(), Issuer: parsed.Issuer.String(), NotBefore: parsed.NotBefore.Format(time.RFC3339), NotAfter: parsed.NotAfter.Format(time.RFC3339), Valid: !time.Now().Before(parsed.NotBefore) && !time.Now().After(parsed.NotAfter), HasPrivateKey: hasKey})
 	}
 	return list, nil
 }

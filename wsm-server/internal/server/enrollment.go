@@ -98,11 +98,11 @@ func (s *Server) enrollDevice(w http.ResponseWriter, r *http.Request) {
 		if k.TenantID != tenantID {
 			continue
 		}
-		if k.ClientID == in.ClientID {
+		if k.ClientID == in.ClientID && !config.SharedSIUIClient(in.ReaderID, in.EquipmentID, k.ReaderID, k.EquipmentID) {
 			adminError(w, 409, "client_id already registered; use existing key or ask administrator")
 			return
 		}
-		if k.EquipmentID == in.EquipmentID {
+		if k.EquipmentID == in.EquipmentID && !config.SharedSIUIEquipment(in.ReaderID, in.ClientID, k.ReaderID, k.ClientID) {
 			adminError(w, 409, "equipment already registered; use existing key or ask administrator")
 			return
 		}

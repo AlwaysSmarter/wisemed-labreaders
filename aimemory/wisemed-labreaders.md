@@ -774,3 +774,11 @@ no distributed failover/retention, moderate-volume snapshot storage, external
 notification adapters required. Native output prepared; no service installation,
 production requests or provider credentials configured. See app README for
 startup, examples and verification scope.
+
+## SIUI-bridge: paritate obligatorie a operațiilor (2026-12-10)
+
+Cerință explicită: orice operație nouă siui-bridge trebuie să aibă echivalent executabil
+în Debug și să apară în Operations și History, ca orice operație SIUI-bridge existentă.
+Folosiți catalogul și pipeline-ul comun, cu validare, autorizare, operation_id, deduplicare,
+evenimente și artefacte originale. Nu adăugați rute care ocolesc jurnalizarea.
+Regresie pentru formulare terapeutice: `readersv3/modules/siui/treatment_workflow_test.go`.

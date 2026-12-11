@@ -68,6 +68,8 @@ func (m *Module) diagnosisAdminHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	actor, _, _ := m.guard.SessionIdentity(r)
 	switch r.URL.Path {
+	case "/siui-data-diagnoses/import":
+		diagnosisImportHTTP(ctx, w, r, db, actor)
 	case "/siui-data-diagnoses/review":
 		if r.Method != "PUT" && r.Method != "DELETE" {
 			failure(w, 405, "PUT or DELETE required")

@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-func (m *Module) passiveClient(w http.ResponseWriter, operation string) (*client, func(), bool) {
+func (m *Module) passiveClient(w http.ResponseWriter, operation string, requests ...*http.Request) (*client, func(), bool) {
 	if !m.nativeSupported {
 		fail(w, 503, "Conectarea reală CNAS necesită Windows, macOS sau Linux cu driverul tokenului instalat.")
 		return nil, nil, false
@@ -28,6 +28,9 @@ func (m *Module) passiveClient(w http.ResponseWriter, operation string) (*client
 		return nil, nil, false
 	}
 	cfg := m.cfg
+	if len(requests) > 0 {
+		cfg = m.requestSettings(requests[0])
+	}
 	if cfg.Username == "" || cfg.Licence == "" || cfg.Thumbprint == "" {
 		fail(w, 409, "configure CNAS username, licence and certificate first")
 		return nil, nil, false
@@ -42,7 +45,7 @@ func (m *Module) ocspHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, err.Error())
 		return
 	}
-	c, release, ok := m.passiveClient(w, "ocsp-test")
+	c, release, ok := m.passiveClient(w, "ocsp-test", r)
 	if !ok {
 		return
 	}
@@ -213,7 +216,7 @@ func (m *Module) personalizationHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "select a valid start/stop date range (YYYY-MM-DD)")
 		return
 	}
-	c, release, ok := m.passiveClient(w, "getProviderInfo")
+	c, release, ok := m.passiveClient(w, "getProviderInfo", r)
 	if !ok {
 		return
 	}

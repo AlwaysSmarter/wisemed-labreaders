@@ -561,7 +561,7 @@ Schema 9 adaugă un index GIN trigram peste valorile JSON, fără duplicarea doc
 
 ### Mapare ICD10 ↔ CIM10 și medicamente în context
 
-Modulul `/siui-data-diagnoses` permite propuneri locale/AI, scoruri, revizuire umană și audit. API-urile noi sunt `diagnoses/icd10`, `diagnoses/cim10` și `diagnosis-mappings`; necesită `type` sau `partnerCategory`, inclusiv `ALL`. Contextele folosesc implicit legături actuale confirmate (`equivalent`, `cim_narrower`).
+Modulul `/siui-data-diagnoses` permite propuneri locale/AI, scoruri, revizuire umană și audit. API-urile noi sunt `diagnoses/icd10`, `diagnoses/cim10` și `diagnosis-mappings`; necesită `type` sau `partnerCategory`, inclusiv `ALL`. Căutările de diagnostice folosesc implicit toate relațiile actuale confirmate, inclusiv asocierile importate `related`; căutările de medicamente folosesc implicit doar `equivalent` și `cim_narrower`.
 
 Rutele de căutare a medicamentelor acceptă `icd10Code`, `cim10Code`, `mappingStatus`, `minConfidence`, `relation`. Rezultatele explicite sunt primele; medicamentele fără nicio asociere de diagnostic rămân eligibile dacă respectă celelalte filtre și sunt la final. Paginarea se aplică după această ordonare. `diagnosisContextMatch=explicit|unrestricted` distinge situațiile. Lipsa asocierii nu reprezintă indicație medicală universală.
 
@@ -603,3 +603,31 @@ location / {
 Blocul trebuie să fie în serverul HTTPS nginx. Acesta suprascrie `X-Forwarded-Proto`, fără a prelua valoarea clientului. Dacă nginx este pe altă mașină/container, folosiți adresa lui văzută de backend, nu IP-ul clientului sau `X-Forwarded-For`. Backendul HTTP trebuie accesibil doar proxy-ului. Sunt acceptate IP-uri și CIDR-uri; listele de protocoale și headerele duplicate sunt respinse. Păstrați Host-ul public pentru verificarea Origin. Același mecanism se aplică JWT, emiterii tokenurilor, uploadurilor și operațiilor interne. După instalarea binarului actualizat și modificarea configurației, reporniți serviciul.
 
 Cheia globală poate fi încărcată din `modules.siui-data.jwt_secret_file` (cale către un fișier privat cu minimum 32 octeți). Fișierul are prioritate față de variabila indicată de `jwt_secret_env`; un fișier lipsă/gol împiedică pornirea modulului. `jwt_secret_env` conține numele variabilei, niciodată cheia propriu-zisă. Configurația locală folosește un fișier cu permisiuni 0600, iar PHP păstrează aceeași cheie în include_all.php.
+
+### CIM10 autocomplete cu părinți
+
+`GET diagnoses/cim10?type=ALL&q=termen&includeParents=true` păstrează rândurile și
+`totalCount` pentru potriviri și adaugă fiecărui rând `parents: [{code,name,parentCode}]`,
+ordonat de la rădăcină la părintele direct. Sunt urmate exclusiv legăturile explicite
+`parent_code`, cu protecție la cicluri și maximum 32 de niveluri. Părinții nu trebuie
+să satisfacă textul căutat; trebuie să aparțină categoriilor cerute. `limit/start` se
+aplică potrivirilor, nu părinților. Implicit câmpul nu este returnat. Opțiunea este
+booleană și este acceptată numai pe `diagnoses/cim10`; este disponibilă și în Debug.
+
+### Import legături CID10–ICD10 din JSON
+
+În pagina `/siui-data-diagnoses`, selectați fișierul JSON și apăsați **Importă asocierile din fișier**. Endpoint: `POST /siui-data-diagnoses/import`, corp JSON brut (maximum 32 MiB), sesiune locală de administrator, HTTPS și antet `X-SIUI-Internal: 1`.
+
+Formatul este `locale: "ro"`, `revision: "10"`, `diagnoses: {cod: {code, details: {code, cod999: {code}}}}`. Metadatele suplimentare sunt acceptate ca date. `details.cod999.code` identifică exact codul numeric ICD10 din SIUI; cheia diagnosticului identifică exact codul CIM10 sau sufixul alfanumeric al codului compozit. Marcajul † este normalizat la +; marcajele + și * rămân distincte. Nu se deduc legături din morbidity, denumiri ori coduri părinte.
+
+Importul adaugă asocieri `confirmed`, relație `related`, sursă `manual`, model `file:cod999`, cu audit și amprentele nomenclatoarelor curente. Scorul 1 indică prezența explicită în fișier, nu echivalență clinică. Toate legăturile existente sunt păstrate, inclusiv cele respinse și propunerile. Reimportul nu creează duplicate. Salvarea este atomică.
+
+Răspunsul `data` conține `diagnoses`, `withoutLink`, `matched`, `imported`, `existing` și lista `unresolved` (cod alfanumeric și cod numeric negăsite în nomenclatoarele curente). `matched` numără perechile SIUI, inclusiv când un cod alfanumeric apare în mai multe coduri compozite. Diagnosticele cu `cod999: null` sunt omise și numărate separat.
+
+### Căutare ICD10 în context CIM10
+
+`GET /api/siui-data/diagnoses/icd10?type=ALL&cim10Code=A00&q=holera` returnează numai codurile ICD10 asociate codului CIM10 și care corespund textului. `cim10Code` acceptă codul compozit complet sau codul alfanumeric exact; † este normalizat la +. Implicit sunt incluse toate tipurile de relații confirmate și actuale, inclusiv asocierile `related` importate. Filtrul explicit `relation` restrânge în continuare rezultatele; regulile căutării medicamentelor rămân neschimbate.
+
+Dacă `q` începe cu `*` (după eliminarea spațiilor inițiale), filtrul `cim10Code` este ignorat și primul `*` este eliminat din text: `cim10Code=A00&q=*diabet` caută diabet în toate codurile ICD10 din categoria selectată. `q=*` afișează toate codurile din categorie, cu paginare. Pentru mai multe valori `q`, un prefix `*` în oricare dintre valori dezactivează contextul CIM10 pentru întreaga cerere.
+
+Regula este simetrică pentru `GET /api/siui-data/diagnoses/cim10?type=ALL&icd10Code=1&q=holera`: sunt returnate numai codurile CIM10 legate de ICD10 `1`, prin relații confirmate și actuale (inclusiv `related`). `q=*diabet` ignoră `icd10Code` și caută textul `diabet` în CIM10; `q=*` elimină doar contextul ICD10 și păstrează categoria, celelalte filtre și paginarea. Prefixul se aplică textului `q`.

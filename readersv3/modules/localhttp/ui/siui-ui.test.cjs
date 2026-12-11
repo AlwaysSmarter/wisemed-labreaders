@@ -183,7 +183,7 @@ test('CNAS settings errors stay visible and preserve the edited form',async()=>{
  const panel={querySelector:selector=>selector==='#siui-settings-result'?output:{checked:false}};
  let reloads=0,saves=0;
  class Fields { *[Symbol.iterator](){yield ['base_url','https://www.siui.ro:8443'];yield ['docmed_base_url','https://docmed.e-pias.ro'];} }
- const ctx=scope(['saveSIUISettings','setSIUIResult'],{FormData:Fields,api:async(path,options)=>{saves++;assert.equal(JSON.parse(options.body).base_url,'https://www.siui.ro:8443');assert.equal(JSON.parse(options.body).docmed_base_url,'https://docmed.e-pias.ro');throw Error('base_url: address or port is not allowed');},showToast(){throw Error('unexpected success');},loadSIUIPanel:async()=>reloads++});
+ const ctx=scope(['saveSIUISettings','setSIUIResult'],{FormData:Fields,api:async(path,options)=>{saves++;assert.equal(JSON.parse(options.body).base_url,'https://www.siui.ro:8443');assert.equal(JSON.parse(options.body).docmed_base_url,'https://docmed.e-pias.ro');throw Error('base_url: address or port is not allowed');},showToast(){throw Error('unexpected success');},mountSIUICertificateHeader:async()=>{},loadSIUIPanel:async()=>reloads++});
  await ctx.saveSIUISettings(panel,{});
  assert.equal(saves,1);assert.equal(reloads,0);
  assert.match(output.textContent,/base_url: address or port is not allowed/);assert.equal(output.role,'alert');
