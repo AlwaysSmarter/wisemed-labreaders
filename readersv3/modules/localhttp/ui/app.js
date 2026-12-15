@@ -1588,15 +1588,20 @@ function applySIUIIdentityLabels() {
   const form = els.readerSettingsForm;
   if (!isSIUIMode() || !form) return;
   const english = state.language === "en";
+  // Certificate identities are edited only in the selected token's WSM settings.
+  // Retain legacy values for the shared settings serializer without exposing inputs.
+  for (const name of ["analyzer_name", "analyzer_code", "reader_label"]) {
+    const field = form.elements.namedItem(name);
+    const label = field?.closest("label");
+    if (label) label.hidden = true;
+    if (field) field.disabled = true;
+  }
+  form.querySelectorAll(".settings-section-identity .two-col").forEach(row => {
+    if (Array.from(row.querySelectorAll("label")).every(label => label.hidden)) row.hidden = true;
+  });
   const fields = [
     ["reader_id", "Tip aplicație (Reader ID)", "Application type (Reader ID)",
       "Pentru SIUI Bridge, folosește siui-bridge.", "For SIUI Bridge, use siui-bridge."],
-    ["analyzer_code", "Parafă medic / legal (Client ID WSM)", "Doctor stamp / legal (WSM Client ID)",
-      "Introdu parafa exactă din Employee Details → Parafă (stamp_for_doctor), de exemplu B69134. Pentru reprezentantul legal, introdu legal. Validarea individuală la 72h caută întâi bridge-ul medicului și, numai dacă lipsește, bridge-ul legal. Salvează și repornește aplicația.",
-      "Enter the exact stamp from Employee Details → Doctor stamp (stamp_for_doctor), e.g. B69134. For the legal representative, enter legal. Individual 72h validation selects the doctor's bridge first and uses legal only when it is absent. Save and restart the application."],
-    ["reader_label", "Nume afișat în WSM (medic / reprezentant legal)", "WSM display name (doctor / legal representative)",
-      "Exemplu: Dr. Popescu sau Reprezentant legal. Selecția bridge-ului folosește parafa / legal din Client ID, nu acest nume.",
-      "Example: Dr. Smith or Legal representative. Bridge selection uses the stamp / legal Client ID, not this name."],
   ];
   for (const [name, roLabel, enLabel, roHelp, enHelp] of fields) {
     const field = form.elements.namedItem(name);
@@ -1610,11 +1615,10 @@ function applySIUIIdentityLabels() {
     help.textContent = english ? enHelp : roHelp;
     field.setAttribute("aria-describedby", helpId);
   }
-  form.elements.namedItem("analyzer_code").placeholder = "B69134 / legal";
   const description = form.querySelector(".settings-section-identity .settings-section-head > p");
   if (description) description.textContent = english
-    ? "The WSM Client ID identifies the doctor's bridge (stamp) or the legal representative's bridge (legal). Configure the SIUI certificate and licence separately."
-    : "Client ID-ul WSM identifică bridge-ul medicului (parafa) sau al reprezentantului legal (legal). Certificatul și licența SIUI se configurează separat.";
+    ? "These settings apply to the local installation. Configure the stamp / legal Client ID and display name in the selected certificate’s WSM settings."
+    : "Aceste setări sunt comune instalării locale. Parafa / legal și numele afișat se configurează în setările WSM ale certificatului selectat.";
 }
 
 function applyBarcodeModeUI() {
@@ -1646,7 +1650,7 @@ function applyBarcodeModeUI() {
   for (const name of ["orders", "qc", "daily-details"]) { const link=barcodeNavButton(name); if(link) link.hidden=true; }
   if(els.settingsSubmenu) els.settingsSubmenu.hidden=false;
   els.navSublinks.forEach(link => { if(link.dataset.settingsSubview) link.hidden=!(isHistoryMode()?["history","reader","wss"]:["siui","history","reader","wss"]).includes(link.dataset.settingsSubview); });
-  els.navSublinks.forEach(link=>{if(link.dataset.settingsSubview==="reader")link.textContent=isSIUIMode()?(state.language==="en"?"Bridge settings":"Setări bridge"):(state.language==="en"?"Server and updates":"Server și actualizări");});
+  els.navSublinks.forEach(link=>{if(link.dataset.settingsSubview==="reader")link.textContent=isSIUIMode()?(state.language==="en"?"Global bridge settings (regardless of active certificate)":"Setări bridge globale (indiferent de certificat activ)"):(state.language==="en"?"Server and updates":"Server și actualizări");});
   return;
  }
  if (isESignatureMode()) {state.utilityMode=true; applyESignatureUI(); return;}
@@ -6560,7 +6564,7 @@ function formatLogPayload(payload) {
 
 function t(key) {
   if (isSIUIMode()) {
-    if (key === "settingsReader") return state.language === "en" ? "Bridge settings" : "Setări bridge";
+    if (key === "settingsReader") return state.language === "en" ? "Global bridge settings (regardless of active certificate)" : "Setări bridge globale (indiferent de certificat activ)";
     if (key === "loginTitle") return "WiseMED SIUI-Bridge";
   }
   return translations[state.language]?.[key] || translations.ro[key] || key;

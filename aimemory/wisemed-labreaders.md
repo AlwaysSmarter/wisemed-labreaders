@@ -791,3 +791,11 @@ equipment label. Saving uses the existing per-profile persistence/reconnect flow
 the stamp remains the routing identity. Other reader labels are unchanged.
 Source changes require rebuilding/deploying SIUI Bridge; existing running binaries
 are not updated by these edits.
+
+### SIUI global identity UI (2026-12-13)
+SIUI Bridge hides analyzer_name, analyzer_code and reader_label in global Bridge
+Identity settings. Stamp/legal client_id and display_name are edited only in each
+certificate's WSM settings. Legacy global values are preserved on settings saves;
+reader ID and database settings remain installation-wide. This supersedes the
+2026-12-04 instruction to expose analyzer_code for SIUI Bridge only. Rebuild the
+bridge to deliver the embedded UI; no runtime configuration is migrated.

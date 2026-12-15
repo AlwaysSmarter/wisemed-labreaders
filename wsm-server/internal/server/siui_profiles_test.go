@@ -98,31 +98,35 @@ func TestMultiCertificateControlTicketRequiresExplicitSelection(t *testing.T) {
 }
 
 func TestSIUIStampCanEnrollOnDifferentEquipmentOnly(t *testing.T) {
-	s, c := adminFixture(t, `{"user_type":-1,"token":"LOGIN"}`)
-	tenant := c.Tenants["b"]
-	tenant.WiseMed.APIKey = strings.Repeat("q", 40)
-	c.Tenants["b"] = tenant
-	for _, tc := range []struct {
-		reader, equipment string
-		want              int
-	}{{"siui-bridge", "991", 201}, {"siui-bridge", "992", 201}, {"siui-bridge", "991", 409}, {"ecard", "993", 409}, {"siui-bridge-history", "994", 409}} {
-		body := fmt.Sprintf(`{"reader_id":%q,"equipment_id":%q,"client_id":"B69134","scopes":["route:reply"]}`, tc.reader, tc.equipment)
-		token := enrollmentToken(t, body, c.Tenants["a"].WiseMed.APIKey, func(c *enrollmentClaims) { c.Subject = tc.reader })
-		w := enrollCall(s, body, token)
-		if w.Code != tc.want {
-			t.Fatalf("%s/%s: %d %s", tc.reader, tc.equipment, w.Code, w.Body.String())
-		}
-	}
-	// Registry validation must accept the same pair of SIUI keys again on reload.
-	if _, err := s.current().WithDevices(s.current().Devices); err != nil {
-		t.Fatal(err)
-	}
-	cookie, csrf := loginAdmin(t, s, "a")
-	if w := adminCall(s, "POST", "/admin/api/devices", `{"reader_id":"siui-bridge","equipment_id":"995","client_id":"B69134"}`, cookie, csrf); w.Code != 201 {
-		t.Fatal(w.Code, w.Body.String())
-	}
-	if w := adminCall(s, "POST", "/admin/api/devices", `{"reader_id":"barcodeprinter","equipment_id":"996","client_id":"B69134"}`, cookie, csrf); w.Code != 409 {
-		t.Fatal("non-SIUI duplicate accepted", w.Code)
+	for _, clientID := range []string{"legal", "B69134"} {
+		t.Run(clientID, func(t *testing.T) {
+			s, c := adminFixture(t, `{"user_type":-1,"token":"LOGIN"}`)
+			tenant := c.Tenants["b"]
+			tenant.WiseMed.APIKey = strings.Repeat("q", 40)
+			c.Tenants["b"] = tenant
+			for _, tc := range []struct {
+				reader, equipment string
+				want              int
+			}{{"siui-bridge", "991", 201}, {"siui-bridge", "992", 201}, {"siui-bridge", "991", 409}, {"ecard", "993", 409}, {"siui-bridge-history", "994", 409}} {
+				body := fmt.Sprintf(`{"reader_id":%q,"equipment_id":%q,"client_id":%q,"scopes":["route:reply"]}`, tc.reader, tc.equipment, clientID)
+				token := enrollmentToken(t, body, c.Tenants["a"].WiseMed.APIKey, func(c *enrollmentClaims) { c.Subject = tc.reader })
+				w := enrollCall(s, body, token)
+				if w.Code != tc.want {
+					t.Fatalf("%s/%s: %d %s", tc.reader, tc.equipment, w.Code, w.Body.String())
+				}
+			}
+			// Registry validation must accept the same pair of SIUI keys again on reload.
+			if _, err := s.current().WithDevices(s.current().Devices); err != nil {
+				t.Fatal(err)
+			}
+			cookie, csrf := loginAdmin(t, s, "a")
+			if w := adminCall(s, "POST", "/admin/api/devices", fmt.Sprintf(`{"reader_id":"siui-bridge","equipment_id":"995","client_id":%q}`, clientID), cookie, csrf); w.Code != 201 {
+				t.Fatal(w.Code, w.Body.String())
+			}
+			if w := adminCall(s, "POST", "/admin/api/devices", fmt.Sprintf(`{"reader_id":"barcodeprinter","equipment_id":"996","client_id":%q}`, clientID), cookie, csrf); w.Code != 409 {
+				t.Fatal("non-SIUI duplicate accepted", w.Code)
+			}
+		})
 	}
 }
 func TestSIUIStampConcurrentConnectionsOnlyAcrossEquipment(t *testing.T) {

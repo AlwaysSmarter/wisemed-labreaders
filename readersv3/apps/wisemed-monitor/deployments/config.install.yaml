@@ -1,0 +1,12 @@
+# Local utility: no WiseMED login, API or WSM modules.
+# Runtime settings live in the user's configuration directory, not beside the binary.
+search_roots: []
+modules:
+  app-updates:
+    enabled: true
+    app_id: wisemed-monitor
+    channel: stable
+    base_url: http://127.0.0.1:19090
+    auto_download: true
+    # Optional update-server signing key (its cfg_wisemed_key); no WiseMED login.
+    api_key: ""

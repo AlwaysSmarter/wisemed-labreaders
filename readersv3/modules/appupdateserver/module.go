@@ -1921,6 +1921,9 @@ func cleanGoCommandEnv() []string {
 		"WMR_ECARD_TOOLCHAIN_CACHE": true,
 		"XDG_CACHE_HOME":            true,
 		"NUGET_PACKAGES":            true,
+		// Optional osxcross compilers for the desktop monitor's Cocoa tray.
+		"WISEMED_DARWIN_CC_AMD64": true,
+		"WISEMED_DARWIN_CC_ARM64": true,
 
 		"PATH":     true,
 		"HOME":     true,

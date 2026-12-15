@@ -490,12 +490,22 @@ func buildRuntime(root string, app appInfo, target string, ti targetInfo, versio
 		binaryPath,
 		"./apps/" + app.ID,
 	}
+	if app.ID == "wisemed-monitor" && ti.GOOS == "windows" {
+		buildArgs[6] += " -H=windowsgui"
+	}
 	env := []string{
 		"GO111MODULE=on",
 		"GOOS=" + ti.GOOS,
 		"GOARCH=" + ti.GOARCH,
 		"SOURCE_DATE_EPOCH=" + fmt.Sprint(epoch),
 		"GOWORK=off",
+	}
+	if app.ID == "wisemed-monitor" {
+		monitorEnv, err := monitorBuildEnv(ti.GOOS, ti.GOARCH)
+		if err != nil {
+			return runtimeManifest{}, err
+		}
+		env = append(env, monitorEnv...)
 	}
 	logf("go build prepared: app=%s target=%s binary=%s", app.ID, target, binaryPath)
 	logf("go build env: GOOS=%s GOARCH=%s SOURCE_DATE_EPOCH=%d", ti.GOOS, ti.GOARCH, epoch)
@@ -604,6 +614,13 @@ func buildReleaseBundle(root string, manifest runtimeManifest) (releaseBundle, e
 		Manifest: manifest,
 		Update:   updateArtifact,
 	}
+	if manifest.App.ID == "wisemed-monitor" && manifest.GOOS != "windows" {
+		installer, err := packageMonitor(root, manifest)
+		if err != nil {
+			return releaseBundle{}, err
+		}
+		bundle.Installer = &installer
+	}
 	if manifest.GOOS == "windows" {
 		installerArtifact, err := packageWindows(root, manifest)
 		if err != nil {
@@ -690,7 +707,7 @@ func packageWindows(root string, manifest runtimeManifest) (artifactInfo, error)
 		"--version", manifest.PackageVersion,
 		"--arch", manifest.GOARCH,
 	}
-	if manifest.App.ID == "wisemed-ai" || manifest.App.ID == "wisemed-pias-ecard" {
+	if manifest.App.ID == "wisemed-ai" || manifest.App.ID == "wisemed-pias-ecard" || manifest.App.ID == "wisemed-monitor" {
 		args = append(args, "--icon", filepath.Join(root, "resources", "app-icons", "ico", manifest.App.ID+".ico"))
 	}
 	logf("building NSIS installer for %s %s", manifest.App.ID, manifest.Target)
@@ -712,6 +729,10 @@ func packageWindows(root string, manifest runtimeManifest) (artifactInfo, error)
 }
 
 func packageLinux(root string, manifest runtimeManifest) error {
+	if manifest.App.ID == "wisemed-monitor" {
+		_, err := packageMonitor(root, manifest)
+		return err
+	}
 	releaseDir := filepath.Join(root, "release", manifest.App.ID, manifest.Target)
 	if err := os.MkdirAll(releaseDir, 0o755); err != nil {
 		return err
@@ -789,6 +810,10 @@ func packageLinux(root string, manifest runtimeManifest) error {
 }
 
 func packageMacOS(root string, manifest runtimeManifest) error {
+	if manifest.App.ID == "wisemed-monitor" {
+		_, err := packageMonitor(root, manifest)
+		return err
+	}
 	releaseDir := filepath.Join(root, "release", manifest.App.ID, manifest.Target)
 	if err := os.MkdirAll(releaseDir, 0o755); err != nil {
 		return err
@@ -931,6 +956,9 @@ func detectApps(root string) ([]appInfo, error) {
 		if id == "wisemed-ai" {
 			title = "AI"
 		}
+		if id == "wisemed-monitor" {
+			title = "Monitor"
+		}
 		if id == "esignature-server" {
 			title = "eSignature server"
 		}
@@ -944,6 +972,11 @@ func detectApps(root string) ([]appInfo, error) {
 			BundleID:         "eu.wisemed.readersv3." + strings.ReplaceAll(safeSlug(id), "-", "."),
 			SupportsHeadless: bytes.Contains(content, []byte("headless")),
 		})
+		if id == "wisemed-monitor" {
+			apps[len(apps)-1].ServiceName = ""
+			apps[len(apps)-1].Description = "WiseMED local desktop application monitor"
+			apps[len(apps)-1].BundleID = "eu.wisemed.monitor"
+		}
 	}
 	sort.Slice(apps, func(i, j int) bool { return apps[i].ID < apps[j].ID })
 	return apps, nil
@@ -992,6 +1025,9 @@ func readersRoot() (string, error) {
 }
 
 func writeAppScaffolding(root string, app appInfo) error {
+	if app.ID == "wisemed-monitor" {
+		return writeMonitorScaffolding(root, app)
+	}
 	appBuildRoot := filepath.Join(root, "apps", app.ID, "build")
 	files := map[string]string{
 		filepath.Join(appBuildRoot, "build-linux.sh"):                 appBuildShell(app),
@@ -1791,6 +1827,9 @@ func extIfExe(ext string) string {
 }
 
 func serviceArguments(app appInfo, goos string) string {
+	if app.ID == "wisemed-monitor" {
+		return ""
+	}
 	args := []string{"-config"}
 	switch goos {
 	case "windows":

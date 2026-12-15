@@ -1,5 +1,8 @@
 # readersv3
 
+Utilitar desktop: [WiseMED Monitor](apps/wisemed-monitor/README.md) — tray, inventar
+local, Start/Stop/Restart, configurare și autostart, fără login WiseMED sau WSM.
+
 `readersv3` este fundația modulară pentru următoarea generație de readere.
 
 Obiectivul este:
