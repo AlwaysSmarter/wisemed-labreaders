@@ -16,6 +16,10 @@ import (
 
 var updateServiceOnce sync.Once
 var updateServiceName string
+var updateServiceNameMu sync.Mutex
+var updateServicePID uint32
+
+var lookupUpdateServiceName = lookupWindowsServiceName
 var updateServiceErr error
 var updateServiceDetected bool
 
@@ -53,16 +57,21 @@ func detectUpdateService() {
 		pid = parent
 	}
 	updateServiceDetected = native || wrapped
-	m, err := mgr.Connect()
+	updateServicePID = pid
+	// Do not query SCM here: Run calls us before the native service dispatcher
+	// has registered. A transient missing PID must not be cached for its lifetime.
+}
+
+func lookupWindowsServiceName(pid uint32) (string, error) {
+	handle, err := windows.OpenSCManager(nil, nil, windows.SC_MANAGER_CONNECT|windows.SC_MANAGER_ENUMERATE_SERVICE)
 	if err != nil {
-		updateServiceErr = err
-		return
+		return "", err
 	}
+	m := &mgr.Mgr{Handle: handle}
 	defer m.Disconnect()
 	names, err := m.ListServices()
 	if err != nil {
-		updateServiceErr = err
-		return
+		return "", err
 	}
 	for _, name := range names {
 		// Query-only access also works for services with restricted control ACLs.
@@ -74,11 +83,10 @@ func detectUpdateService() {
 		status, err := service.Query()
 		service.Close()
 		if err == nil && status.ProcessId == pid {
-			updateServiceName = name
-			return
+			return name, nil
 		}
 	}
-	updateServiceErr = fmt.Errorf("cannot resolve Windows service for PID %d", pid)
+	return "", fmt.Errorf("cannot resolve Windows service for PID %d", pid)
 }
 
 func currentRunsAsService() bool {
@@ -88,5 +96,29 @@ func currentRunsAsService() bool {
 
 func currentUpdateServiceName() (string, error) {
 	updateServiceOnce.Do(detectUpdateService)
-	return updateServiceName, updateServiceErr
+	if updateServiceErr != nil || !updateServiceDetected {
+		return "", updateServiceErr
+	}
+	updateServiceNameMu.Lock()
+	defer updateServiceNameMu.Unlock()
+	if updateServiceName != "" {
+		return updateServiceName, nil
+	}
+	name, err := lookupUpdateServiceName(updateServicePID)
+	if err != nil {
+		return "", err // Retry on the next apply; never cache a lookup failure.
+	}
+	updateServiceName = name
+	return name, nil
+}
+
+// Execute receives the installed SCM name as its first argument. It is not
+// derived from the display name or from mutable reader configuration.
+func rememberNativeServiceName(args []string) {
+	if len(args) == 0 || strings.TrimSpace(args[0]) == "" {
+		return
+	}
+	updateServiceNameMu.Lock()
+	defer updateServiceNameMu.Unlock()
+	updateServiceName = args[0]
 }
