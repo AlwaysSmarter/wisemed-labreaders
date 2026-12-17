@@ -72,6 +72,11 @@ func (n nativeBackend) certificate() (*windows.CertContext, error) {
 	return cert, nil
 }
 func (n nativeBackend) Do(ctx context.Context, method, raw string, headers http.Header, body []byte) (int, http.Header, []byte, error) {
+	if !inTokenHelper {
+		response, err := n.tokenOperation(ctx, tokenHelperRequest{Operation: "http", Method: method, URL: raw, Headers: headers, Data: body})
+		return response.Status, response.Headers, response.Data, err
+	}
+
 	if cert, release, active, err := n.pinCertificate(); active {
 		if err != nil {
 			return 0, nil, nil, err
@@ -254,7 +259,22 @@ func discoveryCertificates(cfg settings) ([]Certificate, error) {
 	return enumerateWindowsCertificates(cfg.Store, false)
 }
 
+var windowsCertificateEnumeration = certificateEnumerationGate{busy: make(chan struct{}, 1)}
+
 func enumerateWindowsCertificates(location string, probeKey bool) ([]Certificate, error) {
+	if !inTokenHelper {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		response, err := (nativeBackend{cfg: settings{Store: location}}).tokenOperation(ctx, tokenHelperRequest{Operation: "enumerate", ProbeKey: probeKey})
+		return response.Certificates, err
+	}
+
+	return windowsCertificateEnumeration.run(10*time.Second, func() ([]Certificate, error) {
+		return enumerateWindowsCertificatesNative(location, probeKey)
+	})
+}
+
+func enumerateWindowsCertificatesNative(location string, probeKey bool) ([]Certificate, error) {
 	token, err := certificateUserToken(location)
 	if err != nil {
 		return nil, err

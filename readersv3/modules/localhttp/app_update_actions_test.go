@@ -77,7 +77,7 @@ func TestUpdateStatusPollingNeverStartsAnotherCheck(t *testing.T) {
 	}
 }
 func TestUpdatePageAvailableInAllUtilityModes(t *testing.T) {
-	for _, protocol := range []string{"siui", "siui-history", "siui-data", "ecard", "wisemed-ai", "wisemed-cron", "html-print-formatter", "signing-pad", "barcodeprinter", "astm"} {
+	for _, protocol := range []string{"siui", "siui-history", "siui-data", "ecard", "wisemed-ai", "wisemed-cron", "cash-register", "html-print-formatter", "signing-pad", "barcodeprinter", "astm"} {
 		m := &Module{rt: &wssSecretRuntime{services: map[string]interface{}{"analyzer-config": map[string]interface{}{"protocol": protocol}}}}
 		w := httptest.NewRecorder()
 		m.handleIndex(w, httptest.NewRequest("GET", "/update", nil))

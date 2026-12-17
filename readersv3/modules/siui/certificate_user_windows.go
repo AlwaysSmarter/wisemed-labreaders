@@ -5,6 +5,7 @@ package siui
 import (
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"syscall"
 	"unsafe"
@@ -19,6 +20,11 @@ import (
 var certificateRegistryCacheErr = initializeCertificateRegistry()
 
 func initializeCertificateRegistry() error {
+	// The service no longer loads certificate providers. Avoid changing its
+	// process-wide registry behavior; only an isolated worker may need this.
+	if len(os.Args) < 2 || os.Args[1] != tokenHelperFlag {
+		return nil
+	}
 	var session uint32
 	if err := windows.ProcessIdToSessionId(windows.GetCurrentProcessId(), &session); err != nil {
 		return err

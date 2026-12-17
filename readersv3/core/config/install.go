@@ -140,7 +140,7 @@ func writeMap(path string, raw map[string]interface{}) error {
 		return err
 	}
 	mode := os.FileMode(0o644)
-	if analyzer, ok := raw["analyzer"].(map[string]interface{}); ok && analyzer["protocol"] == siuiDataModule {
+	if analyzer, ok := raw["analyzer"].(map[string]interface{}); ok && (analyzer["protocol"] == siuiDataModule || analyzer["protocol"] == "cash-register") {
 		mode = 0o600
 		if err := os.Chmod(path, mode); err != nil && !os.IsNotExist(err) {
 			return err

@@ -36,3 +36,17 @@ readersv3/release/
 # Temporary resources generated while compiling Windows readers.
 /readersv3/apps/*/zz_releasectl_windows_icon.rc
 /readersv3/apps/*/zz_releasectl_windows_icon.syso
+
+# Local metadata and dependencies.
+.DS_Store
+node_modules
+
+# Our compiled applications/build payloads (vendor SDKs remain source dependencies).
+/wsm-server/output/bin/
+/wsm-server/output/builds/
+/output/wsm-browser-sdk/bin/
+/readersv3/*.exe
+/readersv3/apps/*/java/build/
+/readersv3/apps/*/java/*-helper.jar
+/readersv3/apps/wisemed-pias-ecard/deployments/host/ECardHost.exe
+*.test

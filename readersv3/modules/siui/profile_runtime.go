@@ -265,7 +265,7 @@ func (m *Module) refreshMissingCertificateMetadata() {
 			continue
 		}
 		seen[key] = true
-		if certs, err := configuredCertificates(cfg.forProfile(p)); err == nil {
+		if certs, err := discoveryCertificates(cfg.forProfile(p)); err == nil {
 			_ = m.rememberCertificateMetadata(p.Store, certs)
 		}
 	}

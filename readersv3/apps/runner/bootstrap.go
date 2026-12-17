@@ -54,7 +54,7 @@ func ensureBootstrap(cfg *config.Config, reconfigure bool) (bool, error) {
 	}
 	apiClient := wisemedapi.NewBootstrapClient(stringSettings(settings), callerTypeForProtocol(cfg.Analyzer.Protocol))
 	apiClient.Tracef = startupConsolef
-	skipSetupCompletion := cfg.Analyzer.Protocol == "html-print-formatter" || strings.EqualFold(strSetting(settings, "skip_setup_completion"), "true")
+	skipSetupCompletion := cfg.Analyzer.Protocol == "html-print-formatter" || cfg.Analyzer.Protocol == "cash-register" || strings.EqualFold(strSetting(settings, "skip_setup_completion"), "true")
 
 	if reconfigure || cfg.Reader.ID == "" {
 		promptTopLevelString(reader, "Tip aplicație (Reader ID, comun instalărilor)", &cfg.Reader.ID, defaultReaderID(cfg))
@@ -295,7 +295,7 @@ func needsBootstrap(cfg *config.Config) bool {
 		"cfg_wisemed_path",
 		"cfg_wisemed_key",
 	}
-	if cfg.Analyzer.Protocol != "html-print-formatter" && !strings.EqualFold(strSetting(ws, "skip_setup_completion"), "true") {
+	if cfg.Analyzer.Protocol != "html-print-formatter" && cfg.Analyzer.Protocol != "cash-register" && !strings.EqualFold(strSetting(ws, "skip_setup_completion"), "true") {
 		requiredSettings = append(requiredSettings,
 			"unitate_medicala_id",
 			"tip_de_echipament_id",
@@ -701,7 +701,7 @@ func defaultCommType(cfg *config.Config) string {
 		return "tcpip"
 	case "hl7", "simple":
 		return "tcpip"
-	case "ecard", "barcodeprinter", "siui", "siui-history", "siui-data", "html-print-formatter", "wisemed-ai", "wisemed-cron":
+	case "ecard", "barcodeprinter", "siui", "siui-history", "siui-data", "html-print-formatter", "wisemed-ai", "wisemed-cron", "cash-register":
 		return "utility"
 	default:
 		return "file"
@@ -791,7 +791,7 @@ func supportedCommTypes(cfg *config.Config) []string {
 			add("tcpip")
 		case "seegene-excel", "beosl-csv", "beoslcsv", "cfx96-quantitation", "cary60-uvvis", "analytikjena-plasmaquantms-elite", "shimatzu-tocl", "shimatzu-generic", "biosan-hipo-mpp96", "gammavision", "tricarb-5110-tr", "anatolia-geneworks", "generic-file":
 			add("file")
-		case "ecard", "barcodeprinter", "anaf-docsmart", "siui", "siui-history", "siui-data", "html-print-formatter", "wisemed-ai", "wisemed-cron":
+		case "ecard", "barcodeprinter", "anaf-docsmart", "siui", "siui-history", "siui-data", "html-print-formatter", "wisemed-ai", "wisemed-cron", "cash-register":
 			add("utility")
 		}
 	}

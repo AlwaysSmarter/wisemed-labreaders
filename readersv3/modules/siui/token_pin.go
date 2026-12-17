@@ -37,6 +37,9 @@ type pinRecord struct {
 	Failures int    `json:"failures"`
 }
 type pinVault struct {
+	// In-memory lease used only inside the isolated Windows token process.
+	isolatedBegin func() ([]byte, func(pinOutcome), error)
+
 	mu         sync.Mutex
 	path       string
 	manual     map[string][]byte
@@ -172,6 +175,9 @@ func (v *pinVault) save(s settings, pin string, forget, manual bool) error {
 
 // begin serializes automatic attempts and persists explicit PIN rejection counts.
 func (v *pinVault) begin(s settings) ([]byte, func(pinOutcome), error) {
+	if v != nil && v.isolatedBegin != nil {
+		return v.isolatedBegin()
+	}
 	noop := func(pinOutcome) {}
 	if v == nil {
 		return nil, noop, nil
@@ -268,6 +274,9 @@ func (v *pinVault) begin(s settings) ([]byte, func(pinOutcome), error) {
 func randomBytes(n int) ([]byte, error) { b := make([]byte, n); _, e := rand.Read(b); return b, e }
 
 func (v *pinVault) available(s settings) bool {
+	if v != nil && v.isolatedBegin != nil {
+		return true
+	}
 	if v == nil {
 		return false
 	}

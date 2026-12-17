@@ -210,7 +210,7 @@ func (m *Module) LoginOnly() bool {
 		return false
 	}
 	settings, ok := service.(map[string]interface{})
-	return ok && (strings.EqualFold(asString(settings["protocol"]), "ecard") || strings.EqualFold(asString(settings["protocol"]), "html-print-formatter") || strings.EqualFold(asString(settings["protocol"]), "wisemed-ai"))
+	return ok && (strings.EqualFold(asString(settings["protocol"]), "ecard") || strings.EqualFold(asString(settings["protocol"]), "html-print-formatter") || strings.EqualFold(asString(settings["protocol"]), "wisemed-ai") || strings.EqualFold(asString(settings["protocol"]), "cash-register"))
 }
 
 func (m *Module) IsConfigured() bool {

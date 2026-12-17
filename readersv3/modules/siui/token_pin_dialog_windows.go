@@ -9,7 +9,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-var errServiceTokenPINRequired = errors.New("SIUI rulează ca serviciu Windows și nu poate afișa fereastra driverului pentru PIN. Furnizați PIN-ul tokenului prin bridge sau salvați-l criptat în Setări → CNAS pentru operațiuni automate. Dacă PIN-ul este blocat sau indisponibil, actualizați-l înainte de a reîncerca.")
+var errServiceTokenPINRequired = errors.New("Accesul automat la token nu poate afișa fereastra driverului pentru PIN (serviciu Windows/proces auxiliar fără interfață). Furnizați PIN-ul tokenului prin bridge sau salvați-l criptat în Setări → CNAS pentru operațiuni automate. Dacă PIN-ul este blocat sau indisponibil, actualizați-l înainte de a reîncerca.")
 
 var tokenProcessSessionID = func() (uint32, error) {
 	var session uint32

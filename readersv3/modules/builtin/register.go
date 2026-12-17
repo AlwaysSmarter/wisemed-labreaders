@@ -7,6 +7,7 @@ import (
 	"wisemed-labreaders/readersv3/modules/appupdateserver"
 	"wisemed-labreaders/readersv3/modules/astmspecimen"
 	"wisemed-labreaders/readersv3/modules/barcodeprinter"
+	"wisemed-labreaders/readersv3/modules/cashregister"
 	"wisemed-labreaders/readersv3/modules/dailydetails"
 	"wisemed-labreaders/readersv3/modules/dailyorders"
 	"wisemed-labreaders/readersv3/modules/dashboard"
@@ -71,6 +72,7 @@ func RegisterAll(reg *module.Registry) {
 	reg.Register("qc", qc.New)
 	reg.Register("result-sync", resultsync.New)
 	reg.Register("signing-pad", signingpad.New)
+	reg.Register("cash-register", cashregister.New)
 	reg.Register("siui", siui.New)
 	reg.Register("siui-data", siuidata.New)
 	reg.Register("siui-history", siuihistory.New)

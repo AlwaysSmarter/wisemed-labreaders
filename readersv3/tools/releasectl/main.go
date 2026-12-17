@@ -953,6 +953,9 @@ func detectApps(root string) ([]appInfo, error) {
 		id := entry.Name()
 		binaryName := detectBinaryName(filepath.Join(root, "output", id), id)
 		title := prettyTitle(binaryName, id)
+		if id == "wisemed-cash-register" {
+			title = "Cash Register"
+		}
 		if id == "wisemed-ai" {
 			title = "AI"
 		}
@@ -1537,6 +1540,10 @@ func renderWixSource(manifest runtimeManifest) string {
 		out = strings.ReplaceAll(out, "5C17D0C1-7A9A-4A47-B220-wisemed-ai", "5C17D0C1-7A9A-4A47-B220-779138A16040")
 		out = strings.ReplaceAll(out, "WiseMED wisemed-ai", "WiseMED AI")
 	}
+	if manifest.App.ID == "wisemed-cash-register" {
+		out = strings.ReplaceAll(out, "5C17D0C1-7A9A-4A47-B220-wisemed-cash-register", "5C17D0C1-7A9A-4A47-B220-895EA681F047")
+		out = strings.ReplaceAll(out, "WiseMED wisemed-cash-register", "WiseMed Cash Register")
+	}
 	if manifest.App.ID == "wisemed-cron" {
 		out = strings.ReplaceAll(out, "5C17D0C1-7A9A-4A47-B220-wisemed-cron", "5C17D0C1-7A9A-4A47-B220-129E3B9138C1")
 		out = strings.ReplaceAll(out, "WiseMED wisemed-cron", "WiseMED Cron")
@@ -1549,6 +1556,10 @@ func renderWixBundleSource(manifest runtimeManifest) string {
 	if manifest.App.ID == "wisemed-ai" {
 		out = strings.ReplaceAll(out, "9376D033-1B6B-4B5E-94D8-wisemed-ai", "9376D033-1B6B-4B5E-94D8-48EBD291CF49")
 		out = strings.ReplaceAll(out, "WiseMED wisemed-ai", "WiseMED AI")
+	}
+	if manifest.App.ID == "wisemed-cash-register" {
+		out = strings.ReplaceAll(out, "9376D033-1B6B-4B5E-94D8-wisemed-cash-register", "9376D033-1B6B-4B5E-94D8-671D2A860092")
+		out = strings.ReplaceAll(out, "WiseMED wisemed-cash-register", "WiseMed Cash Register")
 	}
 	if manifest.App.ID == "wisemed-cron" {
 		out = strings.ReplaceAll(out, "9376D033-1B6B-4B5E-94D8-wisemed-cron", "9376D033-1B6B-4B5E-94D8-D7CD598CD5E1")
@@ -1837,7 +1848,7 @@ func serviceArguments(app appInfo, goos string) string {
 	default:
 		args = append(args, "deployments/config.yaml")
 	}
-	if app.SupportsHeadless && app.ID != "html-print-formatter" && app.ID != "wisemed-ai" && app.ID != "wisemed-cron" {
+	if app.SupportsHeadless && app.ID != "html-print-formatter" && app.ID != "wisemed-ai" && app.ID != "wisemed-cron" && app.ID != "wisemed-cash-register" {
 		args = append(args, "-headless")
 	}
 	return strings.Join(args, " ")
@@ -2529,7 +2540,7 @@ systemctl disable --now __SERVICE_NAME__.service || true
 `
 
 func serviceNameForApp(id string) string {
-	if id == "wisemed-ai" || id == "wisemed-cron" {
+	if id == "wisemed-ai" || id == "wisemed-cron" || id == "wisemed-cash-register" {
 		return id
 	}
 	return "wisemed-" + safeSlug(id)

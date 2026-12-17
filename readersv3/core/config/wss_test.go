@@ -132,9 +132,9 @@ func TestAllEquipmentAppsHaveWSSModulesAndInstallSettings(t *testing.T) {
 	count := 0
 	for _, path := range paths {
 		app := filepath.Base(filepath.Dir(path))
-		if app == "update-server" {
+		if app == "update-server" || app == "wisemed-monitor" {
 			continue
-		} // distribution infrastructure, not a tenant equipment client
+		} // Distribution infrastructure and the standalone tray monitor are not tenant equipment clients.
 		t.Run(app, func(t *testing.T) {
 			content, err := os.ReadFile(path)
 			if err != nil {

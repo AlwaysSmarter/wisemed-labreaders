@@ -17,6 +17,7 @@ const (
 	updateCheckStarted
 	updateNoNewVersion
 	updateCheckSkipped
+	serviceStopTimedOut
 )
 
 // The platform sink is best-effort: journal access must never prevent an update.
@@ -31,7 +32,7 @@ func updateEventMessage(appID, message string) string {
 }
 
 func updateEventPriority(id int) string {
-	if id == updateFailed {
+	if id == updateFailed || id == serviceStopTimedOut {
 		return "err"
 	}
 	if id == updateDownloadSkipped || id == updateInstallDeferred {

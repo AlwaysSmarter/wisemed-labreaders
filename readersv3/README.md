@@ -1,5 +1,7 @@
 # readersv3
 
+Utilitar fiscal: [WiseMed Cash Register](apps/wisemed-cash-register/README.md) — case Datecs multiple, WSM/API, recuperare și anulare bon deschis.
+
 Utilitar desktop: [WiseMED Monitor](apps/wisemed-monitor/README.md) — tray, inventar
 local, Start/Stop/Restart, configurare și autostart, fără login WiseMED sau WSM.
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 
 	"golang.org/x/sys/windows/svc"
 	"wisemed-labreaders/readersv3/core/config"
@@ -79,7 +80,8 @@ func runServiceManager(cfg *config.Config, app *runtime.App) (bool, error) {
 }
 
 type windowsService struct {
-	app *runtime.App
+	app         interface{ Start(context.Context) error }
+	stopTimeout time.Duration
 }
 
 func (s *windowsService) Execute(args []string, req <-chan svc.ChangeRequest, status chan<- svc.Status) (bool, uint32) {
@@ -100,16 +102,46 @@ func (s *windowsService) Execute(args []string, req <-chan svc.ChangeRequest, st
 			case svc.Interrogate:
 				status <- change.CurrentStatus
 			case svc.Stop, svc.Shutdown:
-				status <- svc.Status{State: svc.StopPending}
 				cancel()
-				<-errCh
-				return false, 0
+				return s.waitForStop(errCh, status)
 			default:
 			}
 		case err := <-errCh:
 			if err != nil {
 				return false, 1
 			}
+			return false, 0
+		}
+	}
+}
+
+// A native crypto call can ignore context cancellation. Bound the service
+// handler's wait so svc.Run returns and main can terminate the process. Report
+// a normal stop to SCM: an explicit stop must not trigger recovery/restart while
+// the independent updater is replacing files.
+func (s *windowsService) waitForStop(done <-chan error, status chan<- svc.Status) (bool, uint32) {
+	timeout := s.stopTimeout
+	if timeout <= 0 {
+		timeout = 30 * time.Second
+	}
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	heartbeat := time.NewTicker(time.Second)
+	defer heartbeat.Stop()
+	checkpoint := uint32(1)
+	report := func() {
+		status <- svc.Status{State: svc.StopPending, CheckPoint: checkpoint, WaitHint: uint32(timeout / time.Millisecond)}
+	}
+	report()
+	for {
+		select {
+		case <-done:
+			return false, 0
+		case <-heartbeat.C:
+			checkpoint++
+			report()
+		case <-deadline.C:
+			logUpdateEvent(updateServiceName, serviceStopTimedOut, "Oprirea controlata a depasit %s: un modul sau driver nu raspunde. Procesul serviciului se inchide pentru a permite restartul.", timeout)
 			return false, 0
 		}
 	}

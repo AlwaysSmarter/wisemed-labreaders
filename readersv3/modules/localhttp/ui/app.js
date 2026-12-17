@@ -1361,7 +1361,9 @@ function setButtonLoading(button, loading) {
 function applyWiseMEDAIUI() {
   state.utilityMode = true; state.barcodeMode = false;
   const cronMode = state.readerInfo?.protocol === "wisemed-cron";
-  const utilityTitle = cronMode ? "WiseMED Cron" : "WiseMED AI";
+  const cashMode = state.readerInfo?.protocol === "cash-register";
+  const utilityTitle = cashMode ? "WiseMed Cash Register" : cronMode ? "WiseMED Cron" : "WiseMED AI";
+  if(cashMode) installCashControls();
   document.title = utilityTitle + " · Administrare utilitar";
   if (cronMode) installCronControls();
   for (const name of ["overview", "orders", "qc", "daily-details", "history", "operations", "debug"]) {
@@ -1386,7 +1388,7 @@ function applyWiseMEDAIUI() {
     const node = document.getElementById(id); if (node) node.textContent = label;
   }
   const dashboard = document.getElementById("wisemed-ai-dashboard-nav");
-  if (dashboard) { dashboard.hidden = !!window.WSM_REMOTE; dashboard.href = cronMode ? "/cron/" : "/ai/"; dashboard.textContent = utilityTitle; }
+  if (dashboard) { dashboard.hidden = !!window.WSM_REMOTE; dashboard.href = cashMode ? "/cash-register/" : cronMode ? "/cron/" : "/ai/"; dashboard.textContent = utilityTitle; }
 }
 
 function applyECardUI() {
@@ -1938,7 +1940,7 @@ async function mountDashboard(sessionResp) {
   state.appUpdateSettings = { ...(sessionResp.app_update || state.appUpdateSettings || {}) };
   state.ecardMode = state.readerInfo?.protocol === "ecard";
   state.formatterMode = state.readerInfo?.protocol === "html-print-formatter";
-  state.aiMode = state.readerInfo?.protocol === "wisemed-ai" || state.readerInfo?.id === "wisemed-ai" || state.readerInfo?.protocol === "wisemed-cron";
+  state.aiMode = state.readerInfo?.protocol === "wisemed-ai" || state.readerInfo?.id === "wisemed-ai" || state.readerInfo?.protocol === "wisemed-cron" || state.readerInfo?.protocol === "cash-register";
   state.settingsSubView = settingsSubViewFromLocation();
   applyBarcodeModeUI();
   els.readerTitle.textContent = formatReaderPrimaryLabel(sessionResp.reader);
@@ -2266,7 +2268,7 @@ function activateView(name, pushHistory = true) {
 
 function renderTopbarTitle() {
  if(state.currentView === "update") { document.getElementById("dashboard-title").textContent = "Update"; return; }
- if(state.aiMode){document.getElementById("dashboard-title").textContent=state.currentView==="wsm" ? "WSM" : state.settingsSubView==="wss" ? "WSM / WSS" : (state.readerInfo?.protocol === "wisemed-cron" ? "WiseMED Cron · Server și actualizări" : "WiseMED AI · Server și actualizări");return;}
+ if(state.aiMode){document.getElementById("dashboard-title").textContent=state.currentView==="wsm" ? "WSM" : state.settingsSubView==="wss" ? "WSM / WSS" : (state.readerInfo?.protocol === "cash-register" ? "WiseMed Cash Register · Server și actualizări" : state.readerInfo?.protocol === "wisemed-cron" ? "WiseMED Cron · Server și actualizări" : "WiseMED AI · Server și actualizări");return;}
  if(isHistoryMode()&&state.currentView==="overview"){document.getElementById("dashboard-title").textContent="Dashboard SIUI Bridge History";return;}
  if(isSIUIMode()&&state.currentView==="overview"){document.getElementById("dashboard-title").textContent="Dashboard SIUI Bridge";return;}
  if(state.currentView==="history"){document.getElementById("dashboard-title").textContent="Istoric";return;}
@@ -8428,3 +8430,42 @@ async function requestAppUpdate(action) {
     if (state.currentView === "update") renderUpdatePage(state.appUpdateStatus || {});
   }
 }
+
+// Cash-register UI mirrors modules/cashregister/ui.js; keep both mounts identical.
+// Shared API controls: mounted by the local utility and by WSM's shared shell.
+window.mountCashRegister = function(root,api){
+ if(root.querySelector('#cash-controls'))return;
+ const panel=document.createElement('div');panel.id='cash-controls';
+ panel.innerHTML=`<section><h2>Case de marcat</h2><p class="notice">Fiecare casă are propriul port și propriile setări. Testul citește identificarea și cotele TVA, fără să emită bon.</p><button type="button" data-action="refresh">Actualizează starea</button><button type="button" data-action="new">Adaugă o casă</button><div data-role="devices"></div></section>
+ <section><h2>Configurare casă</h2><form data-role="form"><label>ID <input name="id" required pattern="[A-Za-z0-9_-]{1,64}"></label><label>Nume <input name="name" required maxlength="128"></label><label>Tip <select name="type"><option value="datecs-ro">Datecs · protocol România</option></select></label><label>Port COM / serial <input name="port" list="cash-ports" required><datalist id="cash-ports"></datalist></label><button type="button" data-action="ports">Caută porturi</button><label>Baud rate <select name="baud_rate">${[1200,2400,4800,9600,19200,38400,57600,115200].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Biți de date <select name="data_bits">${[5,6,7,8].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Paritate <select name="parity"><option value="none">Fără</option><option value="even">Pară</option><option value="odd">Impară</option></select></label><label>Stop bits <select name="stop_bits"><option>1</option><option>1.5</option><option>2</option></select></label><label>Codare <select name="encoding"><option value="windows-1250">Windows-1250</option><option value="utf-8">UTF-8</option></select></label><label>Timeout (ms) <input name="timeout_ms" type="number" min="500" max="30000" required></label><label>Grupa TVA <select name="vat_group">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label><label>Operator <input name="operator" type="number" min="1" max="30" required></label><label>Parolă operator <input name="password" type="password" autocomplete="new-password" placeholder="Neschimbată dacă este goală"></label><label>Număr POS <input name="pos" type="number" min="1" max="9999" required></label><label>Activă <input name="enabled" type="checkbox"></label><p><button type="submit">Salvează</button><button type="button" data-action="test-form">Test conexiune și TVA</button><button type="button" data-action="delete">Șterge configurarea</button></p></form><pre data-role="test"></pre></section>
+ <section id="debug"><h2>Debug · Aceleași acțiuni ca prin WSM</h2><p>Tipărirea emite un bon real. ID-ul operației este pentru urmărire și deduplicare; numărul fiscal vine exclusiv de la casă.</p><label>Casă <select data-role="target"></select></label><label>ID operație <input data-role="operation" maxlength="64"></label><label>Sursa operației (admin) <input data-role="owner" placeholder="Implicit: utilizatorul curent"></label><p><button data-action="test">Identificare / TVA</button><button data-action="status">Stare bon în casă</button><button data-action="get">Stare operație</button><button data-action="recover">Reîncearcă / recuperează</button><button data-action="cancel">Anulează bonul deschis</button></p><details><summary>Trimite un bon prin API</summary><label><input data-role="confirm-print" type="checkbox"> Confirm emiterea unui bon fiscal real</label><textarea data-role="receipt" aria-label="Bon în format JSON"></textarea><button data-action="receipt">Trimite bon</button></details><pre data-role="response" aria-live="polite"></pre></section>
+ <section><h2>Istoric operații</h2><button data-action="history">Actualizează istoricul</button><div data-role="history" style="max-width:100%;overflow-x:auto"></div></section><p data-role="message" role="status" aria-live="polite"></p>`;
+ root.append(panel);
+ const q=s=>panel.querySelector(s),role=n=>q(`[data-role="${n}"]`),form=role('form');let devices=[],editing='';
+ const defaults={id:'',name:'',type:'datecs-ro',port:'',baud_rate:9600,data_bits:8,parity:'none',stop_bits:'1',encoding:'windows-1250',timeout_ms:5000,vat_group:5,operator:1,password:'',pos:1,enabled:true};
+ const show=(target,data)=>role(target).textContent=JSON.stringify(data,null,2);
+ const edit=d=>{editing=d.id;for(const [k,v]of Object.entries({...defaults,...d})){const el=form.elements.namedItem(k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v}}form.elements.id.readOnly=!!editing};
+ const read=()=>{const d=Object.fromEntries(new FormData(form));for(const key of ['baud_rate','data_bits','timeout_ms','vat_group','operator','pos'])d[key]=Number(d[key]);d.enabled=form.elements.enabled.checked;return d};
+ const request=(path,body,method='POST')=>api('/api/cash-register/'+path,{method,body:JSON.stringify(body)});
+ const op=()=>{const id=role('operation').value.trim();if(!id)throw Error('Completează ID-ul operației');return encodeURIComponent(id)};
+ const opPath=(suffix='')=>'operations/'+op()+suffix+(role('owner').value?'?owner='+encodeURIComponent(role('owner').value):'');
+ const target=()=>{const id=role('target').value;if(!id)throw Error('Selectează casa');return encodeURIComponent(id)};
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>run(b,fn);return b};
+ async function run(b,fn){b.disabled=true;role('message').textContent='Se execută…';try{await fn();role('message').textContent='Operație executată. Verifică rezultatul afișat.'}catch(e){role('message').textContent=e.message}finally{b.disabled=false}}
+ async function refresh(){const rows=await api('/api/cash-register/devices');devices=rows.map(r=>r.device);role('devices').replaceChildren();const selected=role('target').value;role('target').replaceChildren();for(const row of rows){const d=row.device;const card=document.createElement('section');const title=document.createElement('h3');title.textContent=d.name+' · '+d.port;const info=document.createElement('p');info.textContent=(d.enabled?(row.connected?'Conectată':'Deconectată'):'Dezactivată')+' · '+(row.identity?.model||'Neidentificată')+' · Seria '+(row.identity?.serial||'—')+(row.error?' · '+row.error:'');card.append(title,info,button('Configurează',()=>edit(d)),button('Testează',async()=>show('test',await request('devices/'+encodeURIComponent(d.id)+'/test',{}))));role('devices').append(card);role('target').add(new Option(d.name,d.id))}if(devices.some(d=>d.id===selected))role('target').value=selected;if(!rows.length)role('devices').textContent='Nicio casă configurată.'}
+ async function history(){const rows=await api('/api/cash-register/operations');const table=document.createElement('table');const head=document.createElement('tr');for(const text of ['Operație','Casă','Stare','Număr fiscal','Detalii']){const th=document.createElement('th');th.textContent=text;head.append(th)}table.append(head);for(const row of rows){const tr=document.createElement('tr');for(const value of [row.operation_id,row.device_id,row.state,row.fiscal?`${row.fiscal.number} · Z ${row.fiscal.z} · Fiscal ${row.fiscal.fiscal_number}`:'—',row.error||'']){const td=document.createElement('td');td.textContent=value;tr.append(td)}const actionCell=document.createElement('td');actionCell.append(button('Selectează',()=>{role('operation').value=row.operation_id;role('owner').value=row.owner||'';role('target').value=row.device_id;show('response',row)}));tr.append(actionCell);table.append(tr)}role('history').replaceChildren(table)}
+ async function ports(){const list=await api('/api/cash-register/ports');q('#cash-ports').replaceChildren(...list.map(p=>new Option(p,p)));if(!list.length)role('message').textContent='Nu sunt porturi seriale disponibile.'}
+ const actions={refresh,new:()=>edit(defaults),ports,history,
+ 'test-form':async()=>{if(!form.reportValidity())return;const out=await request('test',read());show('test',out);for(const v of out.vat||[]){const o=Array.from(form.elements.vat_group.options).find(o=>+o.value===v.group);if(o)o.textContent=`${v.group} · ${v.enabled?v.rate+'%':'inactivă'}`}},
+ delete:async()=>{if(!editing)throw Error('Selectează o casă existentă');if(!confirm('Ștergi configurarea acestei case?'))return;await request('devices',devices.filter(d=>d.id!==editing),'PUT');edit(defaults);await refresh()},
+ test:async()=>show('response',await request('devices/'+target()+'/test',{})),status:async()=>show('response',await request('devices/'+target()+'/status',{})),get:async()=>show('response',await api('/api/cash-register/'+opPath())),
+ recover:async()=>show('response',await request(opPath('/recover'),{})),
+ cancel:async()=>{if(!confirm('Anulezi bonul încă deschis? Nu poate fi anulat un bon fiscal închis.'))return;show('response',await request(opPath('/cancel'),{confirm:true}))},
+ receipt:async()=>{if(!role('confirm-print').checked)throw Error('Confirmă emiterea bonului fiscal');const r=JSON.parse(role('receipt').value);r.device_id=role('target').value;const out=await request('receipts',r);role('operation').value=out.operation_id;role('owner').value=out.owner||'';show('response',out);role('confirm-print').checked=false;await history()}};
+ for(const b of panel.querySelectorAll('[data-action]'))b.onclick=()=>run(b,actions[b.dataset.action]);
+ form.onsubmit=event=>{event.preventDefault();run(event.submitter,async()=>{const d=read();await request('devices',[...devices.filter(x=>x.id!==editing),d],'PUT');editing=d.id;form.elements.id.readOnly=true;form.elements.password.value='';await refresh()})};
+ role('receipt').value=JSON.stringify({operation_id:'bon-'+Date.now(),device_id:'',fiscal_code:'',comments:[],items:[{name:'Serviciu',unit_price:'10.00',quantity:'1.000',unit:'buc'}],payment:'cash'},null,2);
+ edit(defaults);Promise.all([refresh(),ports(),history()]).catch(e=>{role('message').textContent=e.message==='authentication required'?'Autentifică-te din Server și actualizări pentru a folosi utilitarul.':e.message});
+};
+
+function installCashControls(){const parent=document.getElementById("settings-panel-reader");if(parent)window.mountCashRegister(parent,api);}

@@ -8,7 +8,7 @@ import (
 )
 
 func TestUtilityKeepsProvisionedWSSIdentityWithoutMedicalRegistration(t *testing.T) {
-	for _, protocol := range []string{"html-print-formatter", "ecard"} {
+	for _, protocol := range []string{"html-print-formatter", "ecard", "cash-register"} {
 		t.Run(protocol, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				t.Errorf("unexpected registration/bootstrap HTTP request: %s", r.URL.Path)

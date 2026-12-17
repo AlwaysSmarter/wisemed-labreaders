@@ -34,6 +34,11 @@ try {
 `
 
 func (n nativeBackend) SignInvoice(ctx context.Context, data []byte) ([]byte, error) {
+	if !inTokenHelper {
+		response, err := n.tokenOperation(ctx, tokenHelperRequest{Operation: "sign", Data: data})
+		return response.Data, err
+	}
+
 	if result, active, err := n.signWithPIN(ctx, data); active {
 		return result, err
 	}

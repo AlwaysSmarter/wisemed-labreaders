@@ -1,0 +1,45 @@
+# Datecs RO și recuperarea bonului
+
+Implementarea pornește din codul autorului `old-src/datecs/fiscalservice/datecs`.
+Profilul este protocolul extins: LEN și CMD cu câte patru cifre nibble+0x30,
+checksum cu patru cifre, status cu opt octeți și câmpuri TAB. Nu este protocolul
+vechi cu o singură cifră de comandă. Modelul și firmware-ul trebuie verificate
+pe hardware. Timeouturile și erorile nu provoacă retrimiterea întregului bon.
+
+Comenzile utilizate: 48 deschidere, 49 articol, 50 TVA active, 53 plată,
+54 comentariu, 56 închidere, 60 anulare, 76 stare bon, 90 identificare.
+Statusul 76 furnizează identitatea fiscală și contoarele necesare recuperării.
+Numerotarea fiscală rămâne la echipament.
+
+Surse consultate:
+- Codul Go original și comentariile de protocol din `old-src/datecs`.
+- [Protocol RO 29.11.2017, copie publică](https://ro.scribd.com/document/725167308/FP-Protocol-RO).
+- [Documentație oficială Datecs, familie de imprimante](https://www.datecs.bg/en/downloads/pdf?id=UI_Communication_protocol_FISCAL_PRINTERS_EN.pdf).
+- [Centrul Datecs România](https://www.datecs.ro/centru-suport.html).
+
+Documentația internațională diferă între generații; nu se substituie automat
+protocolului RO din sursa veche. Procentele TVA nu sunt hardcodate.
+
+## Recuperare
+
+Jurnalul SQLite salvează cererea și checkpointul înaintea fiecărei comenzi fiscale,
+apoi confirmarea. La restart, operațiile începute devin incerte, fără replay.
+După alimentarea cu hârtie, apelantul solicită `recover` / `retry` prin WSM.
+Se verifică seria dispozitivului și identitatea bonului; recuperarea continuă de
+la comanda neconfirmată numai dacă totalul, plata și numărul de articole permit
+stabilirea executării. Articolele sau plățile deja executate nu sunt repetate.
+O închidere confirmată de dispozitiv încheie operația fără emiterea altui bon.
+Un comentariu cu rezultat necunoscut sau o deschidere fără identitate suficientă
+nu poate fi dedusă sigur din totaluri; recuperarea raportează explicit acest caz.
+
+În cazul anulării se verifică bonul deschis și absența plăților. După comanda 60
+se recitește starea. O anulare fără confirmare nu este tratată ca reușită și nu
+permite reluarea vânzării; se poate reîncerca anularea cât timp identitatea bonului
+rămâne aceeași. Pentru un bon închis nu există ștergere prin acest API.
+
+Un rezultat ambiguu nu este redenumit automat succes. Utilitarul nu resetează
+casa și nu modifică baza fiscală. Dacă operatorul a intervenit manual sau casa
+nu mai raportează suficiente informații, rezultatul trebuie verificat pe dispozitiv.
+Limită: alte programe/operatori nu trebuie să modifice bonul în timp ce este gestionat
+prin utilitar. Verificările de identitate și contoare detectează multe asemenea
+schimbări, dar nu pot demonstra identitatea conținutului dintr-un total numeric.

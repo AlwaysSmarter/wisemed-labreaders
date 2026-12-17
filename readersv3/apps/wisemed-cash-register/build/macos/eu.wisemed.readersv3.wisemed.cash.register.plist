@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>eu.wisemed.readersv3.wisemed.cash.register</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/wisemed-cash-register/wisemed-cash-register</string>
+    <string>-config</string>
+    <string>deployments/config.yaml</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>WorkingDirectory</key>
+  <string>/usr/local/wisemed-cash-register</string>
+  <key>StandardOutPath</key>
+  <string>/var/log/wisemed-cash-register.log</string>
+  <key>StandardErrorPath</key>
+  <string>/var/log/wisemed-cash-register.log</string>
+</dict>
+</plist>
