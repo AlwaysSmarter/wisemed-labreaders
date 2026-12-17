@@ -19,12 +19,14 @@ import (
 
 	"fyne.io/systray"
 	"github.com/gofrs/flock"
+	"wisemed-labreaders/readersv3/apps/runner"
 	"wisemed-labreaders/readersv3/apps/wisemed-monitor/internal/monitor"
 	"wisemed-labreaders/readersv3/resources"
 	"wisemed-labreaders/readersv3/shared/appmeta"
 )
 
 type application struct {
+	updater      runner.UpdateCoordinator
 	mu           sync.RWMutex
 	settings     monitor.Settings
 	configPath   string
@@ -100,6 +102,7 @@ func main() {
 		log.Fatal(e)
 	}
 	a := &application{settings: settings, configPath: *configPath, token: hex.EncodeToString(token), refresh: make(chan struct{}, 1), done: make(chan struct{}), updateStatus: "Neverificat"}
+	a.initializeUpdates()
 	listener, e := net.Listen("tcp4", "127.0.0.1:0")
 	if e != nil {
 		log.Fatal(e)
@@ -119,7 +122,7 @@ func main() {
 		systray.SetIcon(icon)
 		systray.SetTooltip("WiseMED Monitor")
 		go a.tray()
-		go a.checkUpdates()
+		go a.runUpdates()
 	}, func() { close(a.done); _ = server.Close() })
 }
 
@@ -156,7 +159,8 @@ func (a *application) tray() {
 	systray.AddSeparator()
 	refresh := systray.AddMenuItem("Reîmprospătează", "")
 	settings := systray.AddMenuItem("Configurare", "")
-	updates := systray.AddMenuItem("Verifică actualizările", "")
+	updates := systray.AddMenuItem("Update", "")
+	help := systray.AddMenuItem("Ajutor", "")
 	exit := systray.AddMenuItem("Exit", "Închide doar WiseMED Monitor")
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
@@ -200,7 +204,9 @@ func (a *application) tray() {
 		case <-settings.ClickedCh:
 			a.open("/settings")
 		case <-updates.ClickedCh:
-			go a.checkUpdates()
+			a.open("/update")
+		case <-help.ClickedCh:
+			a.open("/help/")
 			a.open("/settings")
 		case <-ticker.C:
 			scan()

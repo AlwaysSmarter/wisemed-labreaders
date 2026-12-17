@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"wisemed-labreaders/readersv3/apps/runner"
 	"wisemed-labreaders/readersv3/core/config"
 	"wisemed-labreaders/readersv3/core/module"
 	"wisemed-labreaders/readersv3/core/runtime"
@@ -53,8 +54,9 @@ func main() {
 	}
 	reg := module.NewRegistry()
 	builtin.RegisterAll(reg)
+	reg.Register("runner-updates", runner.NewScheduledUpdates)
 	app := runtime.New(cfg, log.New(os.Stdout, "", log.LstdFlags), reg)
-	if err := app.InitModules([]string{"wisemed-api", "login", "help", "app-update-server"}); err != nil {
+	if err := app.InitModules([]string{"wisemed-api", "login", "help", "app-update-server", "runner-updates"}); err != nil {
 		log.Fatal(err)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

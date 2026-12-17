@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 	"unsafe"
 )
@@ -55,7 +56,7 @@ func (n nativeBackend) certificate() (*windows.CertContext, error) {
 	}
 	store, e := openWindowsCertificateStore(n.cfg.Store)
 	if e != nil {
-		return nil, errors.New("Windows certificate store unavailable")
+		return nil, fmt.Errorf("Windows certificate store %s unavailable: %w", n.cfg.Store, e)
 	}
 	defer windows.CertCloseStore(store, 0)
 	blob := windows.CryptDataBlob{Size: uint32(len(hash)), Data: &hash[0]}
@@ -246,6 +247,14 @@ func (n nativeBackend) Validate(ctx context.Context, schema string, data []byte)
 }
 
 func listCertificates(location string) ([]Certificate, error) {
+	return enumerateWindowsCertificates(location, true)
+}
+
+func discoveryCertificates(cfg settings) ([]Certificate, error) {
+	return enumerateWindowsCertificates(cfg.Store, false)
+}
+
+func enumerateWindowsCertificates(location string, probeKey bool) ([]Certificate, error) {
 	token, err := certificateUserToken(location)
 	if err != nil {
 		return nil, err
@@ -256,16 +265,16 @@ func listCertificates(location string) ([]Certificate, error) {
 	var result []Certificate
 	err = withCertificateUser(token, func() error {
 		var e error
-		result, e = listWindowsCertificates(location)
+		result, e = listWindowsCertificates(location, probeKey)
 		return e
 	})
 	return result, err
 }
 
-func listWindowsCertificates(location string) ([]Certificate, error) {
+func listWindowsCertificates(location string, probeKey bool) ([]Certificate, error) {
 	store, e := openWindowsCertificateStore(location)
 	if e != nil {
-		return nil, errors.New("Windows certificate store unavailable")
+		return nil, fmt.Errorf("Windows certificate store %s unavailable: %w", location, e)
 	}
 	defer windows.CertCloseStore(store, 0)
 	prop := windows.NewLazySystemDLL("crypt32.dll").NewProc("CertGetCertificateContextProperty")
@@ -274,7 +283,13 @@ func listWindowsCertificates(location string) ([]Certificate, error) {
 	for {
 		cert, err := windows.CertEnumCertificatesInStore(store, previous)
 		previous = cert
-		if err != nil || cert == nil {
+		if err != nil {
+			if errors.Is(err, syscall.Errno(windows.CRYPT_E_NOT_FOUND)) {
+				break
+			}
+			return nil, fmt.Errorf("enumerate Windows certificate store %s: %w", location, err)
+		}
+		if cert == nil {
 			break
 		}
 		der := unsafe.Slice(cert.EncodedCert, cert.Length)
@@ -290,8 +305,9 @@ func listWindowsCertificates(location string) ([]Certificate, error) {
 			hasKey = r != 0
 		}
 		// A persisted certificate property survives USB removal. Probe the key
-		// silently so an absent token is never advertised as online.
-		if hasKey {
+		// only for runtime availability checks. Initial setup must not access the
+		// key before the user has selected a certificate and configured its PIN.
+		if hasKey && probeKey {
 			var key windows.Handle
 			var spec uint32
 			var free bool

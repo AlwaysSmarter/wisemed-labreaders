@@ -118,7 +118,7 @@ test('eCard settings replaces WSS selection and switching back clears it', () =>
 test('eCard sidebar shows registered equipment ID separately from application ID', () => {
   for(const equipmentID of [18,0,undefined]){
     const els={readerIdentityIcon:{},readerIdentityTitle:{},readerIdentitySubtitle:{},readerSummaryList:{}};
-    const ctx=scope(['renderReaderSidebar'],{state:{ecardMode:true,readerInfo:{id:'wisemed-pias-ecard',equipment_id:equipmentID}},els});
+    const ctx=scope(['renderReaderSidebar'],{document:{getElementById:()=>null},state:{ecardMode:true,readerInfo:{id:'wisemed-pias-ecard',equipment_id:equipmentID}},els});
     ctx.renderReaderSidebar();
     assert.equal(els.readerIdentitySubtitle.textContent,'PIAS eCard · ID echipament: '+(equipmentID===18?'18':'neînregistrat'));
   }

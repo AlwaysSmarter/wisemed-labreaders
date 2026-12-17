@@ -386,7 +386,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		certCfg := m.requestSettings(r)
 		m.mu.Unlock()
 		certCfg.Store = store
-		list, e := configuredCertificates(certCfg)
+		list, e := discoveryCertificates(certCfg)
 		if e != nil {
 			fail(w, 503, e.Error())
 			return
@@ -602,21 +602,21 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 	if in.Thumbprint != "" && !knownProfile && (in.Thumbprint != selected.Thumbprint || in.Store != selected.Store) {
 		certCfg := selected
 		certCfg.Store = in.Store
-		certs, e := configuredCertificates(certCfg)
+		certs, e := discoveryCertificates(certCfg)
 		if e != nil {
 			fail(w, 400, e.Error())
 			return
 		}
 		found := false
 		for _, c := range certs {
-			if strings.EqualFold(c.Thumbprint, strings.ReplaceAll(in.Thumbprint, " ", "")) && c.Valid && c.HasPrivateKey {
+			if strings.EqualFold(c.Thumbprint, strings.ReplaceAll(in.Thumbprint, " ", "")) {
 				in.Thumbprint = c.Thumbprint
 				found = true
 				break
 			}
 		}
 		if !found {
-			fail(w, 400, "select an available, valid certificate with a private key")
+			fail(w, 400, "select a certificate from the configured store")
 			return
 		}
 	}

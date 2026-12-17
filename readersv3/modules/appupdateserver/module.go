@@ -145,6 +145,10 @@ func (m *Module) Init(rt module.Runtime) error {
 		return err
 	}
 	m.rt.Handle("/", m.withCORS(http.HandlerFunc(m.handleIndex)))
+	m.rt.Handle("/update", m.withCORS(m.requireSession(http.HandlerFunc(appupdates.ServePage))))
+	m.rt.Handle("/app-update-page.js", m.withCORS(http.HandlerFunc(appupdates.ServePageScript)))
+	m.rt.Handle("/api/app-update/status", m.withCORS(http.HandlerFunc(m.handleSelfUpdate)))
+	m.rt.Handle("/api/app-update/action", m.withCORS(http.HandlerFunc(m.handleSelfUpdate)))
 	m.rt.Handle("/settings", m.withCORS(http.HandlerFunc(m.handleIndex)))
 	m.rt.Handle("/help-ui", m.withCORS(http.HandlerFunc(m.handleHelpRedirect)))
 	m.rt.Handle("/app-updates/app.js", m.withCORS(http.HandlerFunc(m.handleStaticAsset("ui/app.js", "application/javascript; charset=utf-8"))))

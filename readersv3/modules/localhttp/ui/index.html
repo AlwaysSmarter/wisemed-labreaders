@@ -100,6 +100,7 @@
             <button id="debug-ecard-events-link" class="nav-sublink" data-view="ecard-events" hidden>Evenimente în timp real</button>
             <button id="debug-communication-link" class="nav-sublink" data-view="debug">Communication</button>
           </div>
+          <button class="nav-link" data-view="update">Update</button>
           <button class="nav-link" data-view="help" data-i18n="nav_help">Help</button>
         </nav>
         <section id="reader-summary-card" class="reader-card reader-summary-card">
@@ -143,6 +144,27 @@
             <div id="app-toast-body" class="app-toast-body"></div>
             <button id="app-toast-close" class="app-toast-close" type="button" aria-label="Close">×</button>
           </div>
+        </section>
+        <section id="view-update" class="panel-grid" hidden>
+          <article class="panel full-span">
+            <h2>Update</h2>
+            <p>Verificare automată la fiecare 15 minute, între 19:00 și 07:00, după ora calculatorului. Când există o versiune nouă, aplicația o descarcă, o verifică și repornește pentru instalare.</p>
+            <p id="update-schedule" class="muted"></p>
+            <div class="update-version-grid">
+              <div><span class="muted">Versiune instalată</span><strong id="update-current">—</strong></div>
+              <div><span class="muted">Ultima versiune disponibilă</span><strong id="update-latest">—</strong></div>
+            </div>
+            <p id="update-phase" role="status" aria-live="polite">Se citește starea actualizărilor…</p>
+            <progress id="update-progress" max="100" aria-label="Progres descărcare" hidden></progress>
+            <p id="update-bytes" class="small muted"></p>
+            <p id="update-times" class="small muted"></p>
+            <div class="update-actions">
+              <button id="update-check" type="button">Verifică acum</button>
+              <button id="update-install" type="button">Actualizează acum</button>
+            </div>
+            <p class="small muted">Actualizarea manuală este disponibilă oricând pentru administratori. „Actualizează acum” verifică ultima versiune, o descarcă și o instalează, cu repornirea aplicației.</p>
+            <pre id="update-release-notes" class="update-release-notes" hidden></pre>
+          </article>
         </section>
         <section id="view-overview" class="panel-grid">
           <article class="panel hero">

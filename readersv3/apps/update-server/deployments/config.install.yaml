@@ -18,6 +18,13 @@ analyzer:
   comm_type: utility
   protocol: app-update-server
 modules:
+  app-updates:
+    enabled: true
+    app_id: app-update-server
+    base_url: http://127.0.0.1:19090
+    channel: stable
+    auto_download: true
+    download_dir: ./updates
   app-update-server:
     allowed_user_types: "1,9,10"
     db_path: ./app-update-server.db

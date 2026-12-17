@@ -239,7 +239,7 @@ func (m *Module) settings(w http.ResponseWriter, r *http.Request, p principal) {
 		fail(w, 405, "method_not_allowed")
 		return
 	}
-	respond(w, 200, map[string]any{"provider": m.cfg.Provider, "model": m.cfg.Model, "openai_key_configured": m.openAIKey() != "", "openai_key_env": m.cfg.OpenAIKeyEnv, "monthly_budget_usd": m.cfg.MonthlyBudget, "input_usd_per_million": m.cfg.InputPrice, "output_usd_per_million": m.cfg.OutputPrice, "retention_days": m.cfg.RetentionDays, "secure_cookies": m.cfg.SecureCookies, "database_configured": m.cfg.DatabaseURL != "", "encryption": "AES-256-GCM", "wisemed_login_enabled": m.cfg.WiseMEDLogin, "wsm_identity_enabled": m.cfg.WSMIdentity, "runtime_settings_url": "/settings/reader", "wsm_settings_url": "/settings/wss", "updates_url": "/settings/reader"})
+	respond(w, 200, map[string]any{"provider": m.cfg.Provider, "model": m.cfg.Model, "openai_key_configured": m.openAIKey() != "", "openai_key_env": m.cfg.OpenAIKeyEnv, "monthly_budget_usd": m.cfg.MonthlyBudget, "input_usd_per_million": m.cfg.InputPrice, "output_usd_per_million": m.cfg.OutputPrice, "retention_days": m.cfg.RetentionDays, "secure_cookies": m.cfg.SecureCookies, "database_configured": m.cfg.DatabaseURL != "", "encryption": "AES-256-GCM", "wisemed_login_enabled": m.cfg.WiseMEDLogin, "wsm_identity_enabled": m.cfg.WSMIdentity, "runtime_settings_url": "/settings/reader", "wsm_settings_url": "/settings/wss", "updates_url": "/update"})
 }
 func (m *Module) dashboard(w http.ResponseWriter, r *http.Request, p principal) {
 	if r.Method != "GET" {

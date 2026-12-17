@@ -2,6 +2,7 @@ package appupdates
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -75,6 +76,9 @@ func NewClient(baseURL, apiKey, appID, channel string) *Client {
 }
 
 func (c *Client) Check(currentVersion, osName, arch string) (CheckResponse, error) {
+	return c.CheckContext(context.Background(), currentVersion, osName, arch)
+}
+func (c *Client) CheckContext(ctx context.Context, currentVersion, osName, arch string) (CheckResponse, error) {
 	if strings.TrimSpace(c.BaseURL) == "" {
 		return CheckResponse{}, errors.New("update base url is empty")
 	}
@@ -101,7 +105,7 @@ func (c *Client) Check(currentVersion, osName, arch string) (CheckResponse, erro
 	if err != nil {
 		return CheckResponse{}, err
 	}
-	req, err := http.NewRequest(http.MethodPost, c.BaseURL+"/api/public/check-update", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/api/public/check-update", bytes.NewReader(body))
 	if err != nil {
 		return CheckResponse{}, err
 	}
@@ -128,6 +132,9 @@ func (c *Client) Download(downloadURL, targetDir string) (string, string, error)
 }
 
 func (c *Client) DownloadWithProgress(downloadURL, targetDir string, onProgress func(DownloadProgress)) (string, string, error) {
+	return c.DownloadContext(context.Background(), downloadURL, targetDir, onProgress)
+}
+func (c *Client) DownloadContext(ctx context.Context, downloadURL, targetDir string, onProgress func(DownloadProgress)) (string, string, error) {
 	if strings.TrimSpace(downloadURL) == "" {
 		return "", "", errors.New("download url is empty")
 	}
@@ -146,7 +153,7 @@ func (c *Client) DownloadWithProgress(downloadURL, targetDir string, onProgress 
 	if err != nil {
 		return "", "", err
 	}
-	req, err := http.NewRequest(http.MethodGet, resolveURL(c.BaseURL, downloadURL), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, resolveURL(c.BaseURL, downloadURL), nil)
 	if err != nil {
 		return "", "", err
 	}

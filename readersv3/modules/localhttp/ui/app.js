@@ -868,6 +868,9 @@ const state = {
   readerSettings: { repeat_mode: "individual", available_comm_types: [], available_protocols: [], available_tcpip_modes: [] },
   appUpdateSettings: {},
   appUpdateStatus: null,
+  updatePageTimer: null,
+  updatePageGeneration: 0,
+  updatePageRequest: false,
   resultsDelivery: { auto_confirm_wisemed: false, send_supported: false },
   wisemedSetup: { settings: {}, configured: false, setup_complete: false, equipment_registered: false },
   wisemedBootstrap: { medical_units: [], analyzer_types: [] },
@@ -1085,6 +1088,7 @@ const els = {
   navLinks: [...document.querySelectorAll(".nav-link")],
   navSublinks: [...document.querySelectorAll(".nav-sublink[data-settings-subview]")],
   views: {
+    update: document.getElementById("view-update"),
     overview: document.getElementById("view-overview"),
     analytes: document.getElementById("view-analytes"),
     "daily-details": document.getElementById("view-daily-details"),
@@ -2170,7 +2174,8 @@ function onAppUpdateIndicatorClick(event) {
 }
 
 function activateView(name, pushHistory = true) {
- if(state.aiMode && !["analytes","wsm","help"].includes(name)) name="analytes";
+ stopUpdatePagePolling();
+ if(state.aiMode && !["analytes","wsm","help","update"].includes(name)) name="analytes";
  if(name==="ecard-events"&&!state.ecardMode) name="overview";
  if(name==="history"&&!isHistoryMode()) name="overview";
  if(name==="operations"&&!isSIUIMode()) name="overview";
@@ -2208,6 +2213,7 @@ function activateView(name, pushHistory = true) {
       window.history.pushState({ view: name }, "", path);
     }
   }
+  if(name === "update") { mountUpdatePage(); return; }
   if(state.ecardMode && name==="ecard-events"){mountECardPanel("events");return;}
   if(state.ecardMode && name==="debug"){mountECardPanel("debug");return;}
   if(name === "history") {loadCentralHistory();return;}
@@ -2259,6 +2265,7 @@ function activateView(name, pushHistory = true) {
 }
 
 function renderTopbarTitle() {
+ if(state.currentView === "update") { document.getElementById("dashboard-title").textContent = "Update"; return; }
  if(state.aiMode){document.getElementById("dashboard-title").textContent=state.currentView==="wsm" ? "WSM" : state.settingsSubView==="wss" ? "WSM / WSS" : (state.readerInfo?.protocol === "wisemed-cron" ? "WiseMED Cron · Server și actualizări" : "WiseMED AI · Server și actualizări");return;}
  if(isHistoryMode()&&state.currentView==="overview"){document.getElementById("dashboard-title").textContent="Dashboard SIUI Bridge History";return;}
  if(isSIUIMode()&&state.currentView==="overview"){document.getElementById("dashboard-title").textContent="Dashboard SIUI Bridge";return;}
@@ -2319,6 +2326,7 @@ function renderTopbarTitle() {
 }
 
 function viewFromLocation() {
+ if(currentUIPath() === "/update") return "update";
  if(state.aiMode) return currentUIPath()==="/debug/wsm" ? "wsm" : "analytes";
  if(currentUIPath() === "/debug/wsm") return "wsm";
  if(state.ecardMode && currentUIPath()==="/debug/ecard/events") return "ecard-events";
@@ -2365,6 +2373,7 @@ function settingsSubViewFromLocation() {
 }
 
 function pathForView(name) {
+ if(name === "update") return "/update";
  if(state.ecardMode && name==="ecard-events")return "/debug/ecard/events";
  if(state.ecardMode && name==="debug")return "/debug/ecard";
  if(state.ecardMode && name==="analytes" && state.settingsSubView==="ecard")return "/settings/ecard";
@@ -8318,20 +8327,22 @@ async function mountSIUICertificateHeader() {
   candidate=createSIUICertificateCombo(header.querySelector("#siui-discovered-combo"),"siui-discovered-certificate",[],"","Se recitesc certificatele…",()=>{},signal);
   try{
    await api("/api/siui/certificates/refresh",{method:"POST",body:"{}"});
-   const failures=[];
+   const failures=[],diagnostics=[];
    for(const store of (data.platform==="windows"?["CurrentUser","LocalMachine"]:["CurrentUser"])){
     try{const result=await api("/api/siui/certificates?store="+encodeURIComponent(store));
      for(const c of result.certificates||[]){
+      if(!c.valid)diagnostics.push(store+": certificat expirat sau încă nevalid");
+      else if(!c.has_private_key)diagnostics.push(store+": certificat fără cheie privată asociată");
       const id=store+":"+c.thumbprint.replaceAll(" ","").toUpperCase();const saved=profiles.find(p=>p.id===id);
       if(saved){saved.owner=c.owner||saved.owner;saved.serial_number=c.serial_number||saved.serial_number;}
-      if(c.valid&&c.has_private_key)discovered.push({...c,id,configured:!!saved,certificate_store:store,certificate_thumbprint:c.thumbprint});
+      discovered.push({...c,id,configured:!!saved,certificate_store:store,certificate_thumbprint:c.thumbprint});
      }
     }catch(error){failures.push(store+": "+error.message);}
    }
    active();
    candidate=createSIUICertificateCombo(header.querySelector("#siui-discovered-combo"),"siui-discovered-certificate",discovered,(discovered.find(c=>!c.configured)||discovered[0])?.id,"Selectează un token",key=>{add.disabled=!key||!!discovered.find(c=>c.id===key)?.configured;},signal);
    add.disabled=!candidate.value||!!discovered.find(c=>c.id===candidate.value)?.configured;
-   notice.textContent=(discovered.length?`${discovered.length} certificate găsite. Selectează un certificat nou și apasă „Adaugă token”.`:"Nu au fost găsite certificate disponibile. Profilurile salvate rămân în lista de sus.")+(failures.length?" Erori la recitire: "+failures.join("; "):"");
+   notice.textContent=(discovered.length?`${discovered.length} certificate găsite. Selectează un certificat nou și apasă „Adaugă token”.`:"Nu au fost găsite certificate disponibile. Profilurile salvate rămân în lista de sus.")+(failures.length?" Erori la recitire: "+failures.join("; ") : "")+(diagnostics.length?" Detalii: "+[...new Set(diagnostics)].join("; "):"");
   }catch(error){notice.textContent="Recitirea certificatelor a eșuat: "+error.message;}
  });
  bindAsyncClick(add,async()=>{
@@ -8342,4 +8353,78 @@ async function mountSIUICertificateHeader() {
    document.getElementById("siui-certificate-notice").textContent="Token adăugat în lista de certificate și selectat. Configurează datele CNAS, PIN-ul și WSS.";
   }catch(error){notice.textContent="Tokenul nu a fost adăugat: "+error.message;}
  });
+}
+
+function stopUpdatePagePolling() {
+  clearTimeout(state.updatePageTimer);
+  state.updatePageTimer = null;
+  state.updatePageGeneration += 1;
+}
+
+function renderUpdatePage(status) {
+  const node = id => document.getElementById(id);
+  node("update-current").textContent = status.current_version || "—";
+  node("update-latest").textContent = status.latest_version || "—";
+  node("update-phase").textContent = status.message || "Se așteaptă următoarea verificare.";
+  const enabled = status.enabled !== false && status.enabled !== "false";
+  const automatic = status.auto_download !== false && status.auto_download !== "false";
+  const mode = status.run_mode === "service" ? "serviciu" : status.run_mode === "container" ? "container" : "aplicație independentă";
+  node("update-schedule").textContent = `Rulare: ${mode}. Fus orar: ${status.timezone || "local"}. ` +
+    (!enabled ? "Verificările automate sunt dezactivate în setări." : !automatic ? "Instalarea automată este dezactivată în setări." : status.automatic_install === false ? "Instalarea este gestionată de gazda containerului." : "Verificare și instalare automată active.");
+  const formatTime = value => value ? String(value).replace("T", " ") : "—";
+  node("update-times").textContent = `Ultima verificare: ${formatTime(status.checked_at)} · Următoarea verificare programată: ${enabled ? formatTime(status.next_check_at) : "dezactivată"}`;
+  const downloading = status.state === "downloading";
+  const progress = node("update-progress");
+  progress.hidden = !downloading;
+  if (Number(status.total_bytes) > 0) progress.value = Math.max(0, Math.min(100, Number(status.percent) || 0));
+  else progress.removeAttribute("value");
+  const mb = value => (Number(value || 0) / 1048576).toFixed(1) + " MB";
+  node("update-bytes").textContent = downloading ? `${mb(status.received_bytes)}${Number(status.total_bytes) > 0 ? " / " + mb(status.total_bytes) + " · " + Math.floor(Number(status.percent) || 0) + "%" : " descărcați"}` : "";
+  const admin = !!state.session && (Number(state.session.user_type) || 0) <= 0;
+  node("update-check").disabled = !!status.busy || state.updatePageRequest || !admin;
+  node("update-install").disabled = !!status.busy || state.updatePageRequest || !admin || status.automatic_install === false;
+  const notes = node("update-release-notes");
+  notes.hidden = !status.release_notes;
+  notes.textContent = status.release_notes || "";
+}
+
+function mountUpdatePage() {
+  const generation = state.updatePageGeneration;
+  document.getElementById("update-check").onclick = () => requestAppUpdate("check");
+  document.getElementById("update-install").onclick = () => requestAppUpdate("install");
+  const poll = async () => {
+    if (generation !== state.updatePageGeneration || state.currentView !== "update" || els.dashboardView.hidden) return;
+    try {
+      const status = await api("/api/app-update/status");
+      if (generation !== state.updatePageGeneration) return;
+      state.appUpdateStatus = status;
+      renderAppUpdateStatus();
+      renderUpdatePage(status);
+    } catch (error) {
+      if (generation !== state.updatePageGeneration) return;
+      document.getElementById("update-phase").textContent = state.appUpdateStatus?.state === "installing"
+        ? "Aplicația repornește. Se așteaptă reconectarea…"
+        : "Conexiune indisponibilă: " + error.message + ". Se reîncearcă…";
+    }
+    if (generation === state.updatePageGeneration) state.updatePageTimer = setTimeout(poll, 1500);
+  };
+  renderUpdatePage(state.appUpdateStatus || {});
+  poll();
+}
+
+async function requestAppUpdate(action) {
+  if (state.updatePageRequest) return;
+  state.updatePageRequest = true;
+  renderUpdatePage(state.appUpdateStatus || {});
+  document.getElementById("update-phase").textContent = "Se trimite cererea de verificare…";
+  try {
+    const response = await api("/api/app-update/action", {method: "POST", body: JSON.stringify({action})});
+    state.appUpdateStatus = response.status;
+    renderAppUpdateStatus();
+  } catch (error) {
+    showToast(error.message, "error");
+  } finally {
+    state.updatePageRequest = false;
+    if (state.currentView === "update") renderUpdatePage(state.appUpdateStatus || {});
+  }
 }

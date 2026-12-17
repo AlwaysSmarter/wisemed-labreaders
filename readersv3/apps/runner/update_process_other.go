@@ -2,6 +2,9 @@
 
 package runner
 
-import "os/exec"
+import (
+	"os/exec"
+	"syscall"
+)
 
-func configureUpdateProcess(cmd *exec.Cmd) {}
+func configureUpdateProcess(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }

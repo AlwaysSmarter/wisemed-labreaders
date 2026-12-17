@@ -9,13 +9,11 @@ import (
 	"wisemed-labreaders/readersv3/modules/builtin"
 )
 
-// Background checking lets data providers become available before the update
-// server responds, retaining the common download/apply policy.
+// Every runner application gets the same scheduled/manual coordinator, without
+// delaying module startup on an update-server request.
 func registerRunnerModules(reg *module.Registry, opts RunOptions) {
 	builtin.RegisterAll(reg)
-	if opts.BackgroundStartupUpdates {
-		reg.Register("runner-startup-updates", func() module.Module { return &backgroundUpdates{opts: opts} })
-	}
+	reg.Register("runner-updates", NewScheduledUpdates)
 }
 
 type backgroundUpdates struct {

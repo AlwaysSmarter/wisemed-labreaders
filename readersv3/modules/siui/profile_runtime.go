@@ -191,7 +191,7 @@ func (m *Module) profilesHTTP(w http.ResponseWriter, r *http.Request, admin bool
 	}
 	cfg := m.cfg
 	cfg.Store = in.Store
-	certs, err := configuredCertificates(cfg)
+	certs, err := discoveryCertificates(cfg)
 	if err != nil {
 		fail(w, 400, err.Error())
 		return
@@ -199,13 +199,13 @@ func (m *Module) profilesHTTP(w http.ResponseWriter, r *http.Request, admin bool
 	found := false
 	var certificate Certificate
 	for _, c := range certs {
-		if profileKey(in.Store, c.Thumbprint) == key && c.Valid && c.HasPrivateKey {
+		if profileKey(in.Store, c.Thumbprint) == key {
 			found = true
 			certificate = c
 		}
 	}
 	if !found {
-		fail(w, 400, "select an available valid certificate")
+		fail(w, 400, "select a certificate from the configured store")
 		return
 	}
 	p := certificateProfile{Owner: certificate.Owner, SerialNumber: certificate.SerialNumber, PKCS11Module: cfg.PKCS11Module, Store: in.Store, Thumbprint: in.Thumbprint, BaseURL: DefaultBaseURL, PEBaseURL: DefaultPEBaseURL, DocMedBaseURL: DefaultDocMedBaseURL, EInvoiceBaseURL: DefaultBaseURL, WSS: map[string]interface{}{"enabled": false, "url": m.rt.ModuleSettings("wisemed-ws")["url"]}}

@@ -190,3 +190,26 @@ test('CNAS settings errors stay visible and preserve the edited form',async()=>{
  ctx.api=async()=>({ok:true});ctx.showToast=()=>{};
  await ctx.saveSIUISettings(panel,{});assert.equal(reloads,1);
 });
+
+test('certificate discovery includes expired certificates and certificates without a private key',async()=>{
+ const elements=Object.fromEntries(['#siui-certificate-notice','#siui-add-token','#siui-active-combo','#siui-discovered-combo','#siui-global-refresh'].map(k=>[k,{}]));
+ const header={querySelector:key=>elements[key]};
+ const certificates=[
+  {thumbprint:'A1',valid:true,has_private_key:true},
+  {thumbprint:'A2',valid:false,has_private_key:true},
+  {thumbprint:'A3',valid:true,has_private_key:false}
+ ];
+ let discovered=[];
+ const ctx=scope(['mountSIUICertificateHeader'],{
+  isSIUIMode:()=>true,state:{session:{user_type:0}},window:{AbortController},
+  document:{getElementById:()=>header},
+  api:async path=>path==='/api/siui/profiles'?{profiles:[],platform:'windows'}:
+   path.includes('?store=CurrentUser')?{certificates}:{certificates:[]},
+  bindAsyncClick:(button,handler)=>button.click=handler,
+  createSIUICertificateCombo:(el,id,items,value)=>{if(id==='siui-discovered-certificate')discovered=items;return {value};}
+ });
+ await ctx.mountSIUICertificateHeader();
+ await elements['#siui-global-refresh'].click();
+ assert.deepEqual(Array.from(discovered,c=>c.thumbprint),['A1','A2','A3']);
+ assert.match(elements['#siui-certificate-notice'].textContent,/3 certificate găsite/);
+});

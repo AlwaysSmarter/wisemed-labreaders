@@ -35,12 +35,33 @@ func applyDownloadedUpdate(archivePath string, cfg *config.Config, appID, versio
 		configPath = cfg.Path()
 	}
 	appDir := filepath.Dir(exePath)
+	if configPath != "" {
+		configPath, err = filepath.Abs(configPath)
+		if err != nil {
+			return err
+		}
+		if err := preserveActiveUpdateConfig(stageDir, appDir, configPath); err != nil {
+			return err
+		}
+	}
 	switch runtime.GOOS {
 	case "windows":
 		return launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath, appID, version)
 	default:
 		return launchUnixArchiveUpdate(stageDir, appDir, exePath, configPath, appID, version)
 	}
+}
+
+func preserveActiveUpdateConfig(stageDir, appDir, configPath string) error {
+	relative, err := filepath.Rel(appDir, configPath)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return nil
+	}
+	// Release defaults must not replace the operator's active configuration.
+	if err := os.Remove(filepath.Join(stageDir, relative)); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }
 
 func isArchiveUpdate(path string) bool {
@@ -122,7 +143,7 @@ func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath, appID, ve
 	if serviceName != "" {
 		taskName = fmt.Sprintf("WiseMED-Update-%d-%d", os.Getpid(), time.Now().UnixNano())
 	}
-	body := windowsArchiveUpdateScript(stageDir, appDir, exePath, configPath, logPath, serviceName, taskName, os.Getpid(), appID, version)
+	body := windowsArchiveUpdateScript(stageDir, appDir, exePath, configPath, logPath, serviceName, taskName, os.Getpid(), appID, version, updateRestartArgs(os.Args[1:], configPath)...)
 	if err := os.WriteFile(scriptPath, []byte(body), 0o644); err != nil {
 		return err
 	}
@@ -132,13 +153,16 @@ func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath, appID, ve
 	return launchWindowsUpdateProcess(scriptPath, appDir, logPath)
 }
 
-func windowsArchiveUpdateScript(stageDir, appDir, exePath, configPath, logPath, serviceName, taskName string, pid int, appID, version string) string {
+func windowsArchiveUpdateScript(stageDir, appDir, exePath, configPath, logPath, serviceName, taskName string, pid int, appID, version string, restartArgs ...string) string {
 	restartLines := []string{
 		"if ([string]::IsNullOrWhiteSpace($ConfigPath)) {",
 		"  Start-Process -FilePath $ExePath -WorkingDirectory $AppDir | Out-Null",
 		"} else {",
 		"  Start-Process -FilePath $ExePath -WorkingDirectory $AppDir -ArgumentList ('-config ' + [char]34 + $ConfigPath + [char]34) | Out-Null",
 		"}",
+	}
+	if len(restartArgs) > 0 {
+		restartLines = []string{"Start-Process -FilePath $ExePath -WorkingDirectory $AppDir -ArgumentList " + powerShellQuote(windowsRestartCommandLine(restartArgs)) + " | Out-Null"}
 	}
 	stopLines := []string{}
 	if serviceName != "" {
@@ -324,11 +348,36 @@ func updateHandoffError(processErr error, logPath string) error {
 
 func launchUnixArchiveUpdate(stageDir, appDir, exePath, configPath, appID, version string) error {
 	scriptPath := filepath.Join(stageDir, "apply-update.sh")
+	service, err := detectUnixUpdateService()
+	if err != nil {
+		return err
+	}
 	body := unixArchiveUpdateScript(stageDir, appDir, exePath, configPath, appID, version)
+	// The helper waits for this process to drain, and lives outside its service.
+	wait := fmt.Sprintf("deadline=120\nwhile kill -0 %d 2>/dev/null; do\n  [ \"$deadline\" -gt 0 ] || exit 1\n  deadline=$((deadline - 1))\n  sleep 1\ndone", os.Getpid())
+	before := wait
+	if service.kind != "" {
+		before = service.stopCommand() + "\n" + wait
+	}
+	body = strings.Replace(body, "sleep 1\n", before+"\n", 1)
+	if service.kind != "" {
+		start := strings.Index(body, "nohup ")
+		end := strings.Index(body[start:], "logger -t") + start
+		body = body[:start] + service.startCommand() + "\n" + body[end:]
+	} else {
+		args := updateRestartArgs(os.Args[1:], configPath)
+		restart := "nohup " + shellCommand(append([]string{exePath}, args...)...) + " >/dev/null 2>&1 &"
+		body = strings.Replace(body, "nohup \"$EXE_PATH\" -config \"$CONFIG_PATH\" >/dev/null 2>&1 &", restart, 1)
+	}
 	if err := os.WriteFile(scriptPath, []byte(body), 0o755); err != nil {
 		return err
 	}
+	if service.kind != "" {
+		return launchUnixServiceUpdater(service, scriptPath)
+	}
 	cmd := exec.Command("/bin/sh", scriptPath)
+	configureUpdateProcess(cmd)
+	cmd.Dir = appDir
 	return cmd.Start()
 }
 
@@ -345,7 +394,7 @@ func unixArchiveUpdateScript(stageDir, appDir, exePath, configPath, appID, versi
 		fmt.Sprintf("FAILURE_MESSAGE=%s", shellQuotePath(fmt.Sprintf("event=%d %s", updateFailed, updateEventMessage(appID, "Instalarea/repornirea versiunii "+version+" a esuat.")))),
 		`trap 'result=$?; if [ "$result" -ne 0 ]; then logger -t "$EVENT_SOURCE" -p user.err "$FAILURE_MESSAGE" || true; fi' EXIT`,
 		"sleep 1",
-		"cp -R \"$STAGE_DIR\"/* \"$APP_DIR\"/",
+		"cp -R \"$STAGE_DIR\"/. \"$APP_DIR\"/",
 		"chmod +x \"$EXE_PATH\" || true",
 		"nohup \"$EXE_PATH\" -config \"$CONFIG_PATH\" >/dev/null 2>&1 &",
 		"restart_pid=$!",

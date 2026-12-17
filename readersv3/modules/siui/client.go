@@ -206,7 +206,7 @@ func (c *client) sessionHeaders(ctx context.Context) (resultHeaders http.Header,
 }
 
 func (n nativeBackend) refreshCertificates() error {
-	_, err := configuredCertificates(n.cfg)
+	_, err := discoveryCertificates(n.cfg)
 	return err
 }
 

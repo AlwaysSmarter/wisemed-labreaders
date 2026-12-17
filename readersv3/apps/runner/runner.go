@@ -20,7 +20,8 @@ import (
 )
 
 type RunOptions struct {
-	// BackgroundStartupUpdates avoids waiting for the update server before serving.
+	// BackgroundStartupUpdates is retained for existing callers. All applications
+	// now use the non-blocking nightly update coordinator.
 	BackgroundStartupUpdates bool
 	// SkipBootstrap is for standalone utilities with their own settings UI.
 	SkipBootstrap  bool
@@ -74,9 +75,7 @@ func Run(configPath string, defaultModules []string, opts RunOptions) (runErr er
 		fmt.Println("flag -showlog activ: logurile runtime vor fi afisate si in consola.")
 	}
 	cfg.EnabledModules = append([]string(nil), defaultModules...)
-	if opts.BackgroundStartupUpdates {
-		cfg.EnabledModules = append(cfg.EnabledModules, "runner-startup-updates")
-	}
+	cfg.EnabledModules = append(withoutModule(cfg.EnabledModules, "runner-updates"), "runner-updates")
 	changed := false
 	if !opts.SkipBootstrap || opts.Reconfigure {
 		changed, err = ensureBootstrap(cfg, opts.Reconfigure)
@@ -119,15 +118,7 @@ func Run(configPath string, defaultModules []string, opts RunOptions) (runErr er
 	if opts.InstallService {
 		return installService(cfg)
 	}
-	if !opts.BackgroundStartupUpdates {
-		if err := checkForUpdates(cfg, opts); err != nil {
-			if errors.Is(err, errUpdateStarted) {
-				return nil
-			}
-			log.Printf("app-updates: non-blocking startup warning: %v", err)
-			startupConsolef("warning update server: %v", err)
-		}
-	}
+
 	if opts.Headless && !opts.HeadlessChild {
 		info, err := launchHeadlessProcess(configPath)
 		if err != nil {
@@ -259,9 +250,7 @@ func runAppLoop(ctx context.Context, configPath string, defaultModules []string,
 		}
 		normalizeLegacyConfig(cfg)
 		cfg.EnabledModules = append([]string(nil), defaultModules...)
-		if opts.BackgroundStartupUpdates {
-			cfg.EnabledModules = append(cfg.EnabledModules, "runner-startup-updates")
-		}
+		cfg.EnabledModules = append(withoutModule(cfg.EnabledModules, "runner-updates"), "runner-updates")
 
 		reg := module.NewRegistry()
 		registerRunnerModules(reg, opts)

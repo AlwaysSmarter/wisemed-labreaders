@@ -100,3 +100,36 @@ func TestWindowsStandaloneUpdateStillRestartsApplication(t *testing.T) {
 		t.Fatal("standalone updater must wait with a deadline and restart the application")
 	}
 }
+
+func TestActiveConfigurationIsPreservedBeforeInstallation(t *testing.T) {
+	root := t.TempDir()
+	app, stage := filepath.Join(root, "app"), filepath.Join(root, "stage")
+	relative := filepath.Join("deployments", "config.yaml")
+	for _, dir := range []string{app, stage} {
+		if err := os.MkdirAll(filepath.Join(dir, "deployments"), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, relative), []byte("operator config"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := preserveActiveUpdateConfig(stage, app, filepath.Join(app, relative)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(stage, relative)); !os.IsNotExist(err) {
+		t.Fatal("release would replace active config")
+	}
+	if data, err := os.ReadFile(filepath.Join(app, relative)); err != nil || string(data) != "operator config" {
+		t.Fatal("active config was changed")
+	}
+	outside := filepath.Join(root, "outside.yaml")
+	if err := os.WriteFile(outside, []byte("outside"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := preserveActiveUpdateConfig(stage, app, outside); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(outside); err != nil {
+		t.Fatal("external config touched")
+	}
+}

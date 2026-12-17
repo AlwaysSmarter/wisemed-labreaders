@@ -75,7 +75,7 @@ test('status polling keeps the analyzer badge hidden', () => {
   assert.equal(els.analyzerPill.hidden,true);
 });
 test('page errors retain their readable message in the utility UI', async () => {
-  const ctx = scope(['api'],{fetch:async()=>({ok:false,status:422,json:async()=>({ok:false,error:{code:'print_error',message:'Pagination failed'}})})});
+  const ctx = scope(['api'],{state:{},fetch:async()=>({ok:false,status:422,json:async()=>({ok:false,error:{code:'print_error',message:'Pagination failed'}})})});
   await assert.rejects(()=>ctx.api('/api/html-print-formatter/render'),/Pagination failed/);
 });
 

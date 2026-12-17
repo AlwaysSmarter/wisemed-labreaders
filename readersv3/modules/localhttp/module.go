@@ -241,6 +241,8 @@ func (m *Module) Init(rt module.Runtime) error {
 	m.rt.Handle("/api/wisemed/bootstrap", m.withNoCache(http.HandlerFunc(m.handleWiseMEDBootstrap)))
 	m.rt.Handle("/api/session/login", m.withNoCache(http.HandlerFunc(m.handleLogin)))
 	m.rt.Handle("/api/session/logout", m.withNoCache(m.requireSession(http.HandlerFunc(m.handleLogout))))
+	m.rt.Handle("/api/app-update/action", m.withNoCache(m.requireSession(http.HandlerFunc(m.handleAppUpdateAction))))
+	m.rt.Handle("/update", m.withNoCache(http.HandlerFunc(m.handleIndex)))
 	m.rt.Handle("/api/app-update/status", m.withNoCache(http.HandlerFunc(m.handleAppUpdateStatus)))
 	m.rt.Handle("/api/app-update/settings", m.withNoCache(m.requireSession(http.HandlerFunc(m.handleAppUpdateSettings))))
 	m.rt.Handle("/api/wss/", m.withNoCache(m.requireSession(http.HandlerFunc(m.handleWSS))))
@@ -620,7 +622,7 @@ func (m *Module) handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
-	case "/debug/ecard/events", "/debug/ecard", "/settings/ecard", "/settings/astm-specimens", "/history", "/operations", "/settings/history", "/settings/siui", "/settings/wss", "/", "/daily-details", "/settings", "/settings/pad", "/settings/demo", "/settings/reader", "/settings/analytes", "/settings/qc", "/settings/daily-details", "/settings/daily-analysis-filters", "/orders", "/qc", "/debug", "/debug/wsm":
+	case "/update", "/debug/ecard/events", "/debug/ecard", "/settings/ecard", "/settings/astm-specimens", "/history", "/operations", "/settings/history", "/settings/siui", "/settings/wss", "/", "/daily-details", "/settings", "/settings/pad", "/settings/demo", "/settings/reader", "/settings/analytes", "/settings/qc", "/settings/daily-details", "/settings/daily-analysis-filters", "/orders", "/qc", "/debug", "/debug/wsm":
 	default:
 		http.NotFound(w, r)
 		return
@@ -2764,7 +2766,14 @@ func (m *Module) handleAppUpdateStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	force := strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("refresh")), "1") ||
 		strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("refresh")), "true")
-	writeJSON(w, http.StatusOK, m.appUpdateStatus(force))
+	status := m.appUpdateStatus(force)
+	// The login badge is public; detailed transport errors may contain a signed
+	// download URL and belong only in the authenticated administration page.
+	if !m.HasSession(r) && status["state"] == "error" {
+		status = cloneMap(status)
+		status["message"] = "Actualizare nereușită. Autentificați-vă pentru detalii."
+	}
+	writeJSON(w, http.StatusOK, status)
 }
 
 func (m *Module) handleAppUpdateSettings(w http.ResponseWriter, r *http.Request) {
@@ -2830,6 +2839,10 @@ func (m *Module) appUpdateSettingsPayload() map[string]interface{} {
 }
 
 func (m *Module) appUpdateStatus(force bool) map[string]interface{} {
+	// Polling is read-only. Explicit authenticated POST actions perform checks.
+	if controller := m.appUpdateController(); controller != nil {
+		return controller.UpdateStatus()
+	}
 	settings := m.appUpdateSettingsPayload()
 	if !force {
 		m.mu.RLock()
