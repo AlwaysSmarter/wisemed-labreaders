@@ -1185,7 +1185,7 @@ rămâne neschimbată.
 
 Dacă CNAS actualizează XML/XSD înaintea bridge-ului, se poate cere explicit:
 ~~~js
-file: {unzip:true, format:'json', validateXSD:false}
+({file: {unzip:true, format:'json', validateXSD:false}})
 ~~~
 Pentru callback: callwmapi.file:{unzip:true,validateXSD:false}.
 False dezactivează doar verificarea XSD; XML-ul malformat, DTD și limitele de

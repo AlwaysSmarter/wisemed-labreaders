@@ -220,7 +220,7 @@ func canFallback(op string, r Reply, pinSeen bool) bool {
 	if op == "read" {
 		return true
 	}
-	if (op != "read" && op != "certificates" && op != "sign") || pinSeen || r.PINAttempted {
+	if (op != "certificates" && op != "sign") || pinSeen || r.PINAttempted {
 		return false
 	}
 	if r.Code == "sdk_unavailable" || r.Code == "sdk_incompatible" {

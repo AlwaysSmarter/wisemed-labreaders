@@ -214,7 +214,7 @@ button.is-loading:hover{transform:none}
 .cell-ellipsis{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell-ellipsis strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#edf7ef;color:var(--accent-deep);font-size:.78rem}
-.orders-workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(440px, 1.08fr) minmax(520px, .92fr);gap:20px;align-items:start;height:calc(100vh - 210px);min-height:620px}
+.orders-workspace{flex:1;display:grid;grid-template-columns:minmax(440px, 1.08fr) minmax(520px, .92fr);gap:20px;align-items:start;height:calc(100vh - 210px);min-height:620px}
 .orders-stage,.order-inspector{min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .orders-stage{height:fit-content;}
 .order-inspector{align-self:start;height:auto;max-height:100%}

@@ -433,8 +433,12 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			case m.queue <- work{job.ID, in.XML, requestCfg}:
 				m.pending++
 			default:
-				m.db.Exec(`UPDATE siui_jobs SET status='failed',error='Local queue full; nothing sent to CNAS' WHERE id=?`, job.ID)
-				_, _ = m.db.Exec(`UPDATE siui_history_outbox SET completed_at=? WHERE call_id=?`, time.Now().UTC().Format(time.RFC3339Nano), job.ID)
+				if _, err := m.db.Exec(`UPDATE siui_jobs SET status='failed',error='Local queue full; nothing sent to CNAS' WHERE id=?`, job.ID); err != nil {
+					m.rt.Logf("SIUI queue rejection state persistence failed job=%s", job.ID)
+				}
+				if _, err := m.db.Exec(`UPDATE siui_history_outbox SET completed_at=? WHERE call_id=?`, time.Now().UTC().Format(time.RFC3339Nano), job.ID); err != nil {
+					m.rt.Logf("SIUI queue rejection history persistence failed job=%s", job.ID)
+				}
 				fail(w, 503, "local queue full; nothing sent to CNAS")
 				return
 			}

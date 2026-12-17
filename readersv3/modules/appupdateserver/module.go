@@ -948,6 +948,9 @@ func (m *Module) repairWindowsManagedArtifacts() error {
 		return err
 	}
 
+	// Also release the connection when scanning a malformed row fails.
+	defer func() { _ = rows.Close() }()
+
 	type repairCandidate struct {
 		id                int64
 		filePath          string
