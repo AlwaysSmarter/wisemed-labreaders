@@ -92,17 +92,21 @@
    if(!event||this._seen.has(event.id))return;
    this._seen.add(event.id);if(this._seen.size>2000)this._seen.delete(this._seen.values().next().value);
    this.onEvent(event);
-   if(event.source!=='pcsc'||event.job)return; // Only physical station events, not correlated job copies.
+   if(!['pcsc','test'].includes(event.source)||event.job)return; // Only physical station events, not correlated job copies.
    if(event.event==='monitor_unavailable'){
     this.epoch++;this.present=false;this.card=null;this._state('card_unavailable');return;
    }
-   if(event.data?.reader!==this.readerName)return;
+   if(event.source!=='test'&&event.data?.reader!==this.readerName)return;
    if(['card_removed','reader_disconnected'].includes(event.event)){
     this.epoch++;this.present=false;this.card=null;if(this.mode==='create'&&event.event==='card_removed')this.fisa=null;this._state('card_removed');
-   }else if(event.event==='card_inserted'&&!this.present){
+   }else if(event.event==='card_inserted'&&(!this.present||event.source==='test')){
+    if(event.source==='test'&&this.mode==='create')this.fisa=null;
     this.present=true;this.epoch++;
     this._enqueue(()=>this._cardAvailable()).catch(this.onError);
    }
+  }
+  async simulateCardInsert(cnp,cid,cardNumber){
+   return this._api('simulate-card-insert','POST',{cnp,cid,card_number:cardNumber});
   }
   async createOnCard(){
    this.mode='create';this.fisa=null;this.card=null;this.route++;

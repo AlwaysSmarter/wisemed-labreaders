@@ -10,6 +10,7 @@ import (
 
 func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 	var in struct {
+		TestMode                  *bool    `json:"test_mode,omitempty"`
 		SkipSignatureVerification *bool    `json:"skip_signature_verification,omitempty"`
 		FastSigning               *bool    `json:"fast_signing,omitempty"`
 		KeepSession               *bool    `json:"keep_session_until_card_removed,omitempty"`
@@ -21,6 +22,10 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if e := decode(w, r, &in); e != nil {
 		fail(w, 400, e)
+		return
+	}
+	if in.TestMode != nil && !m.isSuperadmin(r) {
+		fail(w, 403, errors.New("local WiseMED super-admin required to change test mode"))
 		return
 	}
 	b, _ := json.Marshal(in)
@@ -42,6 +47,9 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	next := m.settings
+	if in.TestMode != nil {
+		next.TestMode = *in.TestMode
+	}
 	next.SDKOrder, next.Reader, next.UMHost, next.UMPort = in.SDKOrder, in.Reader, in.UMHost, in.UMPort
 	if in.CEASOffline != nil {
 		next.CEASOffline = *in.CEASOffline
@@ -79,6 +87,11 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.closeRetainedSession("settings_changed")
+	if m.settings.TestMode != next.TestMode {
+		m.testCard = nil
+		m.rememberedPIN.clear()
+	}
+	m.settings.TestMode = next.TestMode
 	m.settings.KeepSession = next.KeepSession
 	m.settings.FastSigning = next.FastSigning
 	m.settings.SkipSignatureVerification = next.SkipSignatureVerification

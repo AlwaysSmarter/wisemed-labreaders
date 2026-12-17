@@ -14,7 +14,7 @@ import (
 	"wisemed-labreaders/readersv3/core/config"
 )
 
-func applyDownloadedUpdate(archivePath string, cfg *config.Config) error {
+func applyDownloadedUpdate(archivePath string, cfg *config.Config, appID, version string) error {
 	if !isArchiveUpdate(archivePath) {
 		return maybeRunInstaller(archivePath, true)
 	}
@@ -37,9 +37,9 @@ func applyDownloadedUpdate(archivePath string, cfg *config.Config) error {
 	appDir := filepath.Dir(exePath)
 	switch runtime.GOOS {
 	case "windows":
-		return launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath, cfg)
+		return launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath, appID, version)
 	default:
-		return launchUnixArchiveUpdate(stageDir, appDir, exePath, configPath)
+		return launchUnixArchiveUpdate(stageDir, appDir, exePath, configPath, appID, version)
 	}
 }
 
@@ -97,7 +97,7 @@ func extractUpdateArchive(archivePath string) (string, error) {
 	return baseDir, nil
 }
 
-func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath string, cfg *config.Config) error {
+func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath, appID, version string) error {
 	var err error
 	stageDir, err = filepath.Abs(stageDir)
 	if err != nil {
@@ -111,6 +111,28 @@ func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath string, cf
 	}
 	scriptPath := filepath.Join(stageDir, "apply-update.ps1")
 	logPath := filepath.Join(stageDir, "apply-update.log")
+	serviceName, err := currentUpdateServiceName()
+	if err != nil {
+		return fmt.Errorf("resolve update service: %w", err)
+	}
+	if currentRunsAsService() && serviceName == "" {
+		return fmt.Errorf("cannot update Windows service without its SCM identity")
+	}
+	taskName := ""
+	if serviceName != "" {
+		taskName = fmt.Sprintf("WiseMED-Update-%d-%d", os.Getpid(), time.Now().UnixNano())
+	}
+	body := windowsArchiveUpdateScript(stageDir, appDir, exePath, configPath, logPath, serviceName, taskName, os.Getpid(), appID, version)
+	if err := os.WriteFile(scriptPath, []byte(body), 0o644); err != nil {
+		return err
+	}
+	if serviceName != "" {
+		return launchWindowsServiceUpdateTask(taskName, scriptPath, logPath)
+	}
+	return launchWindowsUpdateProcess(scriptPath, appDir, logPath)
+}
+
+func windowsArchiveUpdateScript(stageDir, appDir, exePath, configPath, logPath, serviceName, taskName string, pid int, appID, version string) string {
 	restartLines := []string{
 		"if ([string]::IsNullOrWhiteSpace($ConfigPath)) {",
 		"  Start-Process -FilePath $ExePath -WorkingDirectory $AppDir | Out-Null",
@@ -118,21 +140,21 @@ func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath string, cf
 		"  Start-Process -FilePath $ExePath -WorkingDirectory $AppDir -ArgumentList ('-config ' + [char]34 + $ConfigPath + [char]34) | Out-Null",
 		"}",
 	}
-	if currentRunsAsService() && cfg != nil {
-		if info, err := buildServiceInstallInfo(cfg); err == nil && strings.TrimSpace(info.ServiceName) != "" {
-			restartLines = []string{
-				fmt.Sprintf("$serviceName = %s", powerShellQuote(info.ServiceName)),
-				`& sc.exe start $serviceName *> $null`,
-				"if ($LASTEXITCODE -ne 0) {",
-			}
-			restartLines = append(restartLines,
-				"  if ([string]::IsNullOrWhiteSpace($ConfigPath)) {",
-				"    Start-Process -FilePath $ExePath -WorkingDirectory $AppDir | Out-Null",
-				"  } else {",
-				"    Start-Process -FilePath $ExePath -WorkingDirectory $AppDir -ArgumentList ('-config ' + [char]34 + $ConfigPath + [char]34) | Out-Null",
-				"  }",
-				"}",
-			)
+	stopLines := []string{}
+	if serviceName != "" {
+		stopLines = []string{
+			"$service = Get-Service -Name $ServiceName -ErrorAction Stop",
+			"Write-Log ('stopping service ' + $ServiceName)",
+			"$service.Stop()",
+			"$service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Stopped, [TimeSpan]::FromSeconds(120))",
+			"Write-Log 'service stopped'",
+		}
+		restartLines = []string{
+			"Write-Log ('starting service ' + $ServiceName)",
+			"Start-Service -Name $ServiceName -ErrorAction Stop",
+			"$service = Get-Service -Name $ServiceName -ErrorAction Stop",
+			"$service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds(120))",
+			"Write-Log 'service running'",
 		}
 	}
 	lines := []string{
@@ -142,7 +164,17 @@ func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath string, cf
 		fmt.Sprintf("$ExePath = %s", powerShellQuote(exePath)),
 		fmt.Sprintf("$ConfigPath = %s", powerShellQuote(configPath)),
 		fmt.Sprintf("$LogPath = %s", powerShellQuote(logPath)),
-		fmt.Sprintf("$CurrentPid = %d", os.Getpid()),
+		fmt.Sprintf("$CurrentPid = %d", pid),
+		fmt.Sprintf("$ServiceName = %s", powerShellQuote(serviceName)),
+		fmt.Sprintf("$TaskName = %s", powerShellQuote(taskName)),
+		fmt.Sprintf("$EventSource = %s", powerShellQuote(updateEventSource)),
+		"function Write-UpdateEvent([int]$Id, [string]$Type, [string]$Message) {",
+		"  try {",
+		"    Write-EventLog -LogName Application -Source $EventSource -EventId $Id -EntryType $Type -Message $Message -ErrorAction Stop",
+		"  } catch {",
+		"    try { Write-Log ('Event Viewer write failed: ' + $_.Exception.Message + '; ' + $Message) } catch {}",
+		"  }",
+		"}",
 		"function Write-Log([string]$Message) {",
 		"  Add-Content -LiteralPath $LogPath -Value (\"[apply-update] \" + $Message)",
 		"}",
@@ -153,7 +185,12 @@ func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath string, cf
 		"Write-Log (\"EXE_PATH=\" + $ExePath)",
 		"try {",
 		"Set-Content -LiteralPath ($LogPath + '.ready') -Value 'ready'",
+	}
+	lines = append(lines, stopLines...)
+	lines = append(lines, []string{
+		"$exitDeadline = (Get-Date).AddSeconds(120)",
 		"while (Get-Process -Id $CurrentPid -ErrorAction SilentlyContinue) {",
+		"  if ((Get-Date) -ge $exitDeadline) { throw 'Timed out waiting for application process to exit' }",
 		"  Write-Log 'waiting for current pid to exit'",
 		"  Start-Sleep -Seconds 1",
 		"}",
@@ -183,13 +220,56 @@ func launchWindowsArchiveUpdate(stageDir, appDir, exePath, configPath string, cf
 		"Copy-UpdateTree $StageDir $AppDir",
 		"Write-Log 'copy finished'",
 		"Write-Log 'restarting application'",
-	}
+	}...)
 	lines = append(lines, restartLines...)
-	lines = append(lines, "Write-Log 'restart command dispatched'", "} catch {", "Write-Log ($_ | Out-String)", "exit 1", "}")
-	body := strings.Join(lines, "\r\n") + "\r\n"
-	if err := os.WriteFile(scriptPath, []byte(body), 0o644); err != nil {
-		return err
+	lines = append(lines, "Write-Log 'restart command dispatched'",
+		fmt.Sprintf("Write-UpdateEvent %d 'Information' %s", updateInstalled, powerShellQuote(updateEventMessage(appID, "Versiunea "+version+" a fost instalata cu succes; repornirea a fost efectuata."))),
+		"} catch {",
+		fmt.Sprintf("Write-UpdateEvent %d 'Error' (%s + $_.Exception.Message)", updateFailed, powerShellQuote(updateEventMessage(appID, "Instalarea/repornirea versiunii "+version+" a esuat: "))),
+		"Write-Log ($_ | Out-String)", "exit 1", "} finally {", "if ($TaskName) { & schtasks.exe /Delete /TN $TaskName /F | Out-Null }", "}")
+	return strings.Join(lines, "\r\n") + "\r\n"
+}
+
+// A task launched by Task Scheduler survives WinSW stopping its process tree.
+// Direct child processes (even with a new process group) do not provide this.
+func launchWindowsServiceUpdateTask(taskName, scriptPath, logPath string) error {
+	// Register an on-demand task with no time trigger. Explicit battery settings
+	// matter on laptops: Task Scheduler otherwise may refuse or stop the update.
+	arguments := `-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "` + scriptPath + `"`
+	command := "$ErrorActionPreference = 'Stop'; " +
+		"$action = New-ScheduledTaskAction -Execute ([System.IO.Path]::Combine($PSHOME, 'powershell.exe')) -Argument " + powerShellQuote(arguments) + "; " +
+		"$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10); " +
+		"Register-ScheduledTask -TaskName " + powerShellQuote(taskName) + " -Action $action -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null"
+	register := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command)
+	configureUpdateProcess(register)
+	output, err := register.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("create independent service updater: %w: %s", err, output)
 	}
+	defer exec.Command("schtasks.exe", "/Delete", "/TN", taskName, "/F").Run()
+	output, err = exec.Command("schtasks.exe", "/Run", "/TN", taskName).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("start independent service updater: %w: %s", err, output)
+	}
+	deadline := time.NewTimer(30 * time.Second)
+	defer deadline.Stop()
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-deadline.C:
+			// Stop a delayed task before allowing the application to continue.
+			_ = exec.Command("schtasks.exe", "/End", "/TN", taskName).Run()
+			return fmt.Errorf("service updater startup timed out; inspect %s", logPath)
+		case <-ticker.C:
+			if _, err := os.Stat(logPath + ".ready"); err == nil {
+				return nil
+			}
+		}
+	}
+}
+
+func launchWindowsUpdateProcess(scriptPath, appDir, logPath string) error {
 	// Leave evidence even when PowerShell fails before executing the script.
 	if err := os.WriteFile(logPath, []byte("[apply-update] launcher starting PowerShell\r\n"), 0o600); err != nil {
 		return err
@@ -242,25 +322,37 @@ func updateHandoffError(processErr error, logPath string) error {
 	return fmt.Errorf("updater exited before handoff (%s): %s; inspect %s and %s.launcher", status, detail, logPath, logPath)
 }
 
-func launchUnixArchiveUpdate(stageDir, appDir, exePath, configPath string) error {
+func launchUnixArchiveUpdate(stageDir, appDir, exePath, configPath, appID, version string) error {
 	scriptPath := filepath.Join(stageDir, "apply-update.sh")
-	body := strings.Join([]string{
+	body := unixArchiveUpdateScript(stageDir, appDir, exePath, configPath, appID, version)
+	if err := os.WriteFile(scriptPath, []byte(body), 0o755); err != nil {
+		return err
+	}
+	cmd := exec.Command("/bin/sh", scriptPath)
+	return cmd.Start()
+}
+
+func unixArchiveUpdateScript(stageDir, appDir, exePath, configPath, appID, version string) string {
+	return strings.Join([]string{
 		"#!/bin/sh",
 		"set -eu",
 		fmt.Sprintf("APP_DIR=%s", shellQuotePath(appDir)),
 		fmt.Sprintf("STAGE_DIR=%s", shellQuotePath(stageDir)),
 		fmt.Sprintf("EXE_PATH=%s", shellQuotePath(exePath)),
 		fmt.Sprintf("CONFIG_PATH=%s", shellQuotePath(configPath)),
+		fmt.Sprintf("EVENT_SOURCE=%s", shellQuotePath(updateEventSource)),
+		fmt.Sprintf("SUCCESS_MESSAGE=%s", shellQuotePath(fmt.Sprintf("event=%d %s", updateInstalled, updateEventMessage(appID, "Versiunea "+version+" a fost instalata cu succes; repornirea a fost efectuata.")))),
+		fmt.Sprintf("FAILURE_MESSAGE=%s", shellQuotePath(fmt.Sprintf("event=%d %s", updateFailed, updateEventMessage(appID, "Instalarea/repornirea versiunii "+version+" a esuat.")))),
+		`trap 'result=$?; if [ "$result" -ne 0 ]; then logger -t "$EVENT_SOURCE" -p user.err "$FAILURE_MESSAGE" || true; fi' EXIT`,
 		"sleep 1",
 		"cp -R \"$STAGE_DIR\"/* \"$APP_DIR\"/",
 		"chmod +x \"$EXE_PATH\" || true",
 		"nohup \"$EXE_PATH\" -config \"$CONFIG_PATH\" >/dev/null 2>&1 &",
+		"restart_pid=$!",
+		"sleep 1",
+		"kill -0 \"$restart_pid\"",
+		`logger -t "$EVENT_SOURCE" -p user.info "$SUCCESS_MESSAGE" || true`,
 	}, "\n") + "\n"
-	if err := os.WriteFile(scriptPath, []byte(body), 0o755); err != nil {
-		return err
-	}
-	cmd := exec.Command("/bin/sh", scriptPath)
-	return cmd.Start()
 }
 
 func shellQuotePath(value string) string {

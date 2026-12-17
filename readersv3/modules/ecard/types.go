@@ -14,6 +14,7 @@ import (
 var sdkIDs = []string{"2.0.0.4", "cnas-wrapper-1.0.0.0", "2.0.0.3", "thinkit-1.3.1.4", "1.3.0.4", "1.3.0.2", "1.3.0.1", "1.2.0.1"}
 
 type Settings struct {
+	TestMode                  bool     `json:"test_mode"`
 	SkipSignatureVerification bool     `json:"skip_signature_verification"`
 	FastSigning               bool     `json:"fast_signing"`
 	KeepSession               bool     `json:"keep_session_until_card_removed"`

@@ -40,6 +40,10 @@ func (b *backgroundUpdates) Start(ctx context.Context) error {
 	}
 	err := check()
 	if errors.Is(err, errUpdateStarted) {
+		if currentRunsAsService() {
+			// The independent updater stops us through SCM (including WinSW).
+			<-ctx.Done()
+		}
 		return nil
 	} // runtime drains and exits for updater
 	if err != nil {

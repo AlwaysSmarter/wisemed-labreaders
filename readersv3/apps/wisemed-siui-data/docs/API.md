@@ -616,7 +616,7 @@ booleană și este acceptată numai pe `diagnoses/cim10`; este disponibilă și 
 
 ### Import legături CID10–ICD10 din JSON
 
-În pagina `/siui-data-diagnoses`, selectați fișierul JSON și apăsați **Importă asocierile din fișier**. Endpoint: `POST /siui-data-diagnoses/import`, corp JSON brut (maximum 32 MiB), sesiune locală de administrator, HTTPS și antet `X-SIUI-Internal: 1`.
+Pe serverul destinație, importați mai întâi nomenclatoarele ICD10 și CIM10. Apoi, în pagina `/siui-data-diagnoses`, apăsați **Încarcă JSON…**, selectați același fișier JSON cu asocierile și apăsați **Importă asocierile din fișier**. Endpoint: `POST /siui-data-diagnoses/import`, corp JSON brut (maximum 32 MiB), sesiune locală de administrator, HTTPS și antet `X-SIUI-Internal: 1`.
 
 Formatul este `locale: "ro"`, `revision: "10"`, `diagnoses: {cod: {code, details: {code, cod999: {code}}}}`. Metadatele suplimentare sunt acceptate ca date. `details.cod999.code` identifică exact codul numeric ICD10 din SIUI; cheia diagnosticului identifică exact codul CIM10 sau sufixul alfanumeric al codului compozit. Marcajul † este normalizat la +; marcajele + și * rămân distincte. Nu se deduc legături din morbidity, denumiri ori coduri părinte.
 
@@ -630,4 +630,12 @@ Răspunsul `data` conține `diagnoses`, `withoutLink`, `matched`, `imported`, `e
 
 Dacă `q` începe cu `*` (după eliminarea spațiilor inițiale), filtrul `cim10Code` este ignorat și primul `*` este eliminat din text: `cim10Code=A00&q=*diabet` caută diabet în toate codurile ICD10 din categoria selectată. `q=*` afișează toate codurile din categorie, cu paginare. Pentru mai multe valori `q`, un prefix `*` în oricare dintre valori dezactivează contextul CIM10 pentru întreaga cerere.
 
-Regula este simetrică pentru `GET /api/siui-data/diagnoses/cim10?type=ALL&icd10Code=1&q=holera`: sunt returnate numai codurile CIM10 legate de ICD10 `1`, prin relații confirmate și actuale (inclusiv `related`). `q=*diabet` ignoră `icd10Code` și caută textul `diabet` în CIM10; `q=*` elimină doar contextul ICD10 și păstrează categoria, celelalte filtre și paginarea. Prefixul se aplică textului `q`.
+Căutarea contextuală funcționează identic pentru `diagnoses/cim10` cu `icd10Code` și `diagnoses/icd10` cu `cim10Code`:
+
+- `q=cap`: numai diagnosticele asociate contextului care conțin „cap”; fără text, numai relațiile contextului.
+- `q=%2Bcap` (textul `+cap`): relațiile potrivite primele, apoi diagnosticele fără nicio legătură înregistrată. Ambele grupuri respectă textul și celelalte filtre. În fiecare grup se sortează crescător după codul complet; gruparea se aplică înainte de `limit`/`start`.
+- `q=*cap`: caută „cap” în toate diagnosticele din categoria selectată, ignorând contextul; ordinea este crescătoare după cod.
+
+Prefixul este eliminat din text după eliminarea spațiilor inițiale. `q=%2B` și `q=*` selectează același mod fără filtru textual. În URL, `+` trebuie transmis ca `%2B` (sau prin `URLSearchParams`), altfel este decodat ca spațiu. La mai multe valori `q`, `*` are prioritate pentru întreaga cerere, apoi `+`; textele rămân alternative OR. Fără context, prefixele sunt eliminate și se caută în toate diagnosticele care respectă filtrele.
+
+„Nealocat” înseamnă fără nicio legătură înregistrată, indiferent de categorie, stare sau relație. Propunerile, respingerile, legăturile învechite și cele către alte coduri nu sunt tratate ca absență a mapării. Fără mapări importate, căutarea contextuală normală este goală; `+` și `*` permit căutarea în diagnosticele nealocate.

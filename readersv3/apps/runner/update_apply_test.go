@@ -62,3 +62,41 @@ func TestExtractUpdateArchiveReturnsAbsoluteStage(t *testing.T) {
 		t.Fatalf("extraction failed: %q %v", data, err)
 	}
 }
+
+func TestWindowsServiceUpdateStopsBeforeCopyAndRestartsOnlyService(t *testing.T) {
+	script := windowsArchiveUpdateScript(`C:\stage`, `C:\app`, `C:\app\reader.exe`, `C:\app\config.yaml`, `C:\stage\apply-update.log`, "installed-service's-name", "update-task", 123, "test-reader", "2.0")
+	previous := -1
+	for _, step := range []string{
+		"$service.Stop()",
+		"$service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Stopped",
+		"while (Get-Process -Id $CurrentPid",
+		"Copy-UpdateTree $StageDir $AppDir",
+		"Start-Service -Name $ServiceName -ErrorAction Stop",
+		"$service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running",
+	} {
+		index := strings.Index(script, step)
+		if index <= previous {
+			t.Fatalf("missing or out-of-order step %q", step)
+		}
+		previous = index
+	}
+	if strings.Contains(script, "Start-Process") {
+		t.Fatal("service updater must never fall back to a standalone application")
+	}
+	if !strings.Contains(script, "$ServiceName = 'installed-service''s-name'") {
+		t.Fatal("must preserve and quote the installed SCM identity")
+	}
+	if !strings.Contains(script, "} finally {\r\nif ($TaskName)") {
+		t.Fatal("temporary task must be cleaned up on both success and failure")
+	}
+}
+
+func TestWindowsStandaloneUpdateStillRestartsApplication(t *testing.T) {
+	script := windowsArchiveUpdateScript("stage", "app", "reader.exe", "config.yaml", "update.log", "", "", 123, "test-reader", "2.0")
+	if strings.Contains(script, "$service.Stop()") || strings.Contains(script, "Start-Service") {
+		t.Fatal("standalone update must not control a service")
+	}
+	if !strings.Contains(script, "Start-Process -FilePath $ExePath") || !strings.Contains(script, "Timed out waiting for application process to exit") {
+		t.Fatal("standalone updater must wait with a deadline and restart the application")
+	}
+}

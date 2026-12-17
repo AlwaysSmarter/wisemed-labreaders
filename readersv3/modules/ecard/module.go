@@ -48,6 +48,8 @@ type activeJob struct {
 	pinSeen       bool
 }
 type Module struct {
+	testCard *testCard
+
 	autoReadJob    string
 	queuedAt       sync.Map
 	sessionMu      sync.Mutex
@@ -225,6 +227,10 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/api/ecard/")
+	if path == "simulate-card-insert" && r.Method == "POST" {
+		m.simulateCardInsert(w, r)
+		return
+	}
 	if path == "pin-requests" || strings.HasPrefix(path, "pin-requests/") {
 		m.pinRequests(w, r, path)
 		return
@@ -283,7 +289,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if path == "health" && r.Method == "GET" {
-		respond(w, 200, map[string]interface{}{"versions": m.versions(), "verbose_versions": m.verboseVersions(), "ok": true, "hardware_supported": runtime.GOOS == "windows", "sdk_order": m.settingsSnapshot().SDKOrder, "available_sdks": sdkIDs, "draft_scope": m.draftScope(owner), "batch_parallelism_per_card": 1, "shared_pin_requests": true, "automatic_read_claim": true, "cancel_operation": true})
+		respond(w, 200, map[string]interface{}{"versions": m.versions(), "verbose_versions": m.verboseVersions(), "ok": true, "test_mode": m.settingsSnapshot().TestMode, "can_set_test_mode": m.isSuperadmin(r), "hardware_supported": runtime.GOOS == "windows", "sdk_order": m.settingsSnapshot().SDKOrder, "available_sdks": sdkIDs, "draft_scope": m.draftScope(owner), "batch_parallelism_per_card": 1, "shared_pin_requests": true, "automatic_read_claim": true, "cancel_operation": true})
 		return
 	}
 	if strings.HasPrefix(path, "tdx/") {

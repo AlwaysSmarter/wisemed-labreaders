@@ -36,7 +36,7 @@ GET /api/siui-data/diagnoses/cim10?type=CLIN&icd10Code=111
 GET /api/siui-data/diagnosis-mappings?type=ALL&icd10Code=111
 ```
 
-Exemplele de coduri compuse sunt ilustrative; se aleg codurile reale din lista CIM10. Listele au `rows`, `totalCount`, `limit` (implicit 50, maxim 1000), `start`. Căutarea diagnosticelor acceptă `code`, `q`, codul nomenclatorului opus, `mappingStatus`, `minConfidence`, `relation`. Contextul folosește implicit numai legături actuale `confirmed` și relații `equivalent` / `cim_narrower`. `mappingStatus=suggested|all` permite explorarea explicită a propunerilor; legăturile respinse sunt întotdeauna excluse din context.
+Exemplele de coduri compuse sunt ilustrative; se aleg codurile reale din lista CIM10. Listele au `rows`, `totalCount`, `limit` (implicit 50, maxim 1000), `start`. Căutarea diagnosticelor acceptă `code`, `q`, codul nomenclatorului opus, `mappingStatus`, `minConfidence`, `relation`. Căutarea diagnosticelor folosește implicit numai legături actuale `confirmed`, cu toate tipurile de relații (inclusiv `related`); `relation` poate restrânge rezultatele. `mappingStatus=suggested|all` permite explorarea explicită a propunerilor; legăturile respinse sunt întotdeauna excluse din context.
 
 `diagnosis-mappings` expune inclusiv legăturile respinse/învechite pentru transparență și filtrează prin `icd10Code`, `cim10Code`, `status`, `minConfidence`, `relation`. Nu trebuie folosită o legătură `stale` pentru recuperare clinică.
 
@@ -60,3 +60,15 @@ La cererea operatorului, medicamentele fără **nicio** asociere explicită cu u
 Rutele `/siui-data-diagnoses/review`, `/jobs`, `/audit` sunt separate de API-ul public. Mutările cer sesiune locală de administrator, HTTPS, origine validă și `X-SIUI-Internal: 1`; JWT/API și identitățile WSM nu pot aproba mapări. `PUT /review` confirmă, `DELETE /review` respinge; corpul include `icd10`, `cim10`, `confidence`, `relation`, `rationale`, `revision`, `status`. `POST /jobs` primește `mode: lexical|ai`, `codes: []`, `limit`, `force`. `DELETE /jobs?id=...` cere anularea.
 
 Referințe metodologice: [clasificările WHO](https://www.who.int/standards/classifications/classification-of-diseases), [WHO-FIC mapping guide](https://cdn.who.int/media/docs/default-source/classification/who-fic-network/whofic_terminology_mapping_guide.pdf), [GPT-5 mini](https://developers.openai.com/api/docs/models/gpt-5-mini), [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). Modulul nu reprezintă o mapare oficială WHO sau CNAS.
+
+## Prefixe în căutarea diagnosticelor
+
+Căutarea contextuală funcționează identic pentru `diagnoses/cim10` cu `icd10Code` și `diagnoses/icd10` cu `cim10Code`:
+
+- `q=cap`: numai diagnosticele asociate contextului care conțin „cap”; fără text, numai relațiile contextului.
+- `q=%2Bcap` (textul `+cap`): relațiile potrivite primele, apoi diagnosticele fără nicio legătură înregistrată. Ambele grupuri respectă textul și celelalte filtre. În fiecare grup se sortează crescător după codul complet; gruparea se aplică înainte de `limit`/`start`.
+- `q=*cap`: caută „cap” în toate diagnosticele din categoria selectată, ignorând contextul; ordinea este crescătoare după cod.
+
+Prefixul este eliminat din text după eliminarea spațiilor inițiale. `q=%2B` și `q=*` selectează același mod fără filtru textual. În URL, `+` trebuie transmis ca `%2B` (sau prin `URLSearchParams`), altfel este decodat ca spațiu. La mai multe valori `q`, `*` are prioritate pentru întreaga cerere, apoi `+`; textele rămân alternative OR. Fără context, prefixele sunt eliminate și se caută în toate diagnosticele care respectă filtrele.
+
+„Nealocat” înseamnă fără nicio legătură înregistrată, indiferent de categorie, stare sau relație. Propunerile, respingerile, legăturile învechite și cele către alte coduri nu sunt tratate ca absență a mapării. Fără mapări importate, căutarea contextuală normală este goală; `+` și `*` permit căutarea în diagnosticele nealocate.

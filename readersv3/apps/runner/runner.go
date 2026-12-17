@@ -32,6 +32,12 @@ type RunOptions struct {
 }
 
 func Run(configPath string, defaultModules []string, opts RunOptions) (runErr error) {
+	// Service startup must reach SCM before any network update check. WinSW
+	// also needs its child to stay attached rather than fork via -headless.
+	if currentRunsAsService() {
+		opts.BackgroundStartupUpdates = true
+		opts.Headless = false
+	}
 	var reportStartup func(error)
 	if opts.HeadlessChild {
 		if path := os.Getenv(headlessStartupEnv); path != "" {

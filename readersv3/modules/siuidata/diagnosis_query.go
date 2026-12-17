@@ -158,17 +158,23 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 		args = append(args, f["code"])
 		where = append(where, fmt.Sprintf("n.code=ANY($%d::text[])", len(args)))
 	}
-	// A leading * opts out of the opposite nomenclature's context.
+	// Prefixes select context mode; * takes precedence across multiple q values.
 	contextKey, column, self := "cim10Code", "cim10", "icd10"
 	if kind == "Cim10" {
 		contextKey, column, self = "icd10Code", "icd10", "cim10"
 	}
+	includeUnmapped := false
+	orderBy := "n.code"
 	for i, q := range f["q"] {
 		q = strings.TrimSpace(q)
 		if strings.HasPrefix(q, "*") {
 			delete(f, contextKey)
-			f["q"][i] = strings.TrimSpace(strings.TrimPrefix(q, "*"))
+			q = strings.TrimSpace(q[1:])
+		} else if strings.HasPrefix(q, "+") {
+			includeUnmapped = true
+			q = strings.TrimSpace(q[1:])
 		}
+		f["q"][i] = q
 	}
 	qAlternatives := []string{}
 	for _, q := range f["q"] {
@@ -212,7 +218,15 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 		if kind == "ICD10" {
 			contextMatch = fmt.Sprintf("(%s OR regexp_replace(l.cim10,'^.*_','')=ANY($%d::text[]))", contextMatch, len(args))
 		}
-		where = append(where, fmt.Sprintf("EXISTS(SELECT 1 FROM siui_data_current_diagnosis_links l WHERE l.%s=n.code AND %s AND %s AND ($2::boolean OR (l.icd_types && $1::text[] AND l.cim_types && $1::text[])))", self, contextMatch, pred))
+		contextPredicate := fmt.Sprintf("EXISTS(SELECT 1 FROM siui_data_current_diagnosis_links l WHERE l.%s=n.code AND %s AND %s AND ($2::boolean OR (l.icd_types && $1::text[] AND l.cim_types && $1::text[])))", self, contextMatch, pred)
+		if includeUnmapped {
+			// Only genuinely unmapped codes bypass the context. Existing decisions,
+			// including rejected, suggested and stale links, must not become a fallback
+			// merely because they fail the requested mapping filters or category.
+			orderBy = "(" + contextPredicate + ") DESC, n.code"
+			contextPredicate = "(" + contextPredicate + fmt.Sprintf(" OR NOT EXISTS(SELECT 1 FROM siui_data_diagnosis_links unmapped WHERE unmapped.%s=n.code))", self)
+		}
+		where = append(where, contextPredicate)
 	}
 	base := " FROM siui_data_diagnosis_nodes n WHERE " + strings.Join(where, " AND ")
 	var total int64
@@ -228,7 +242,7 @@ func (m *Module) diagnosisQueryHTTP(w http.ResponseWriter, r *http.Request, rout
 	query := `SELECT jsonb_build_object('code',n.code,'name',n.name,'names',n.names,'types',n.types,'parentCode',n.parent_code,
  'confirmed',(SELECT count(*) FROM siui_data_current_diagnosis_links l WHERE l.` + self + `=n.code AND l.status='confirmed'),
  'suggested',(SELECT count(*) FROM siui_data_current_diagnosis_links l WHERE l.` + self + `=n.code AND l.status='suggested'),
- 'assessment',(SELECT to_jsonb(a)-'fingerprint' FROM siui_data_diagnosis_assessments a WHERE n.kind='ICD10' AND a.icd10=n.code AND a.fingerprint=n.fingerprint ORDER BY (a.mode='ai') DESC,a.updated_at DESC LIMIT 1))` + parentProjection + base + fmt.Sprintf(" ORDER BY n.code LIMIT $%d OFFSET $%d", len(args)-1, len(args))
+ 'assessment',(SELECT to_jsonb(a)-'fingerprint' FROM siui_data_diagnosis_assessments a WHERE n.kind='ICD10' AND a.icd10=n.code AND a.fingerprint=n.fingerprint ORDER BY (a.mode='ai') DESC,a.updated_at DESC LIMIT 1))` + parentProjection + base + fmt.Sprintf(" ORDER BY %s LIMIT $%d OFFSET $%d", orderBy, len(args)-1, len(args))
 	diagnosisJSONRows(ctx, w, db, query, args, total, map[string]any{"limit": limit, "start": start, "kind": kind, "confidenceMeaning": "uncalibrated mapping confidence; human review is separate"})
 }
 func (m *Module) diagnosisLinksHTTP(ctx context.Context, w http.ResponseWriter, db *pgxpool.Pool, f queryFilters, types []string, all bool, limit, start int) {

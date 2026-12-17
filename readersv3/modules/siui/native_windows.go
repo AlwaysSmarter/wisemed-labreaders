@@ -53,13 +53,7 @@ func (n nativeBackend) certificate() (*windows.CertContext, error) {
 	if e != nil || len(hash) != 20 {
 		return nil, errors.New("configure the certificate SHA-1 thumbprint (40 hex digits)")
 	}
-	flags := uint32(windows.CERT_SYSTEM_STORE_CURRENT_USER | windows.CERT_STORE_OPEN_EXISTING_FLAG | windows.CERT_STORE_READONLY_FLAG)
-	if n.cfg.Store == "LocalMachine" {
-		flags = windows.CERT_SYSTEM_STORE_LOCAL_MACHINE | windows.CERT_STORE_OPEN_EXISTING_FLAG | windows.CERT_STORE_READONLY_FLAG
-	}
-	name := wide("MY")
-	store, e := windows.CertOpenStore(windows.CERT_STORE_PROV_SYSTEM_W, 0, 0, flags, uintptr(unsafe.Pointer(name)))
-	runtime.KeepAlive(name)
+	store, e := openWindowsCertificateStore(n.cfg.Store)
 	if e != nil {
 		return nil, errors.New("Windows certificate store unavailable")
 	}
@@ -84,6 +78,25 @@ func (n nativeBackend) Do(ctx context.Context, method, raw string, headers http.
 		defer release()
 		return tokenHTTP(ctx, n.cfg, cert, method, raw, headers, body, n.logf)
 	}
+	token, err := certificateUserToken(n.cfg.Store)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	if token != 0 {
+		defer token.Close()
+	}
+	var status int
+	var response http.Header
+	var data []byte
+	err = withCertificateUser(token, func() error {
+		var e error
+		status, response, data, e = n.doWindows(ctx, method, raw, headers, body)
+		return e
+	})
+	return status, response, data, err
+}
+
+func (n nativeBackend) doWindows(ctx context.Context, method, raw string, headers http.Header, body []byte) (int, http.Header, []byte, error) {
 	if e := ctx.Err(); e != nil {
 		return 0, nil, nil, e
 	}
@@ -233,15 +246,24 @@ func (n nativeBackend) Validate(ctx context.Context, schema string, data []byte)
 }
 
 func listCertificates(location string) ([]Certificate, error) {
-	flags := uint32(windows.CERT_SYSTEM_STORE_CURRENT_USER | windows.CERT_STORE_OPEN_EXISTING_FLAG | windows.CERT_STORE_READONLY_FLAG)
-	if location == "LocalMachine" {
-		flags = windows.CERT_SYSTEM_STORE_LOCAL_MACHINE | windows.CERT_STORE_OPEN_EXISTING_FLAG | windows.CERT_STORE_READONLY_FLAG
-	} else if location != "CurrentUser" {
-		return nil, errors.New("invalid certificate store")
+	token, err := certificateUserToken(location)
+	if err != nil {
+		return nil, err
 	}
-	name := wide("MY")
-	store, e := windows.CertOpenStore(windows.CERT_STORE_PROV_SYSTEM_W, 0, 0, flags, uintptr(unsafe.Pointer(name)))
-	runtime.KeepAlive(name)
+	if token != 0 {
+		defer token.Close()
+	}
+	var result []Certificate
+	err = withCertificateUser(token, func() error {
+		var e error
+		result, e = listWindowsCertificates(location)
+		return e
+	})
+	return result, err
+}
+
+func listWindowsCertificates(location string) ([]Certificate, error) {
+	store, e := openWindowsCertificateStore(location)
 	if e != nil {
 		return nil, errors.New("Windows certificate store unavailable")
 	}

@@ -247,3 +247,19 @@ test('duplicate SIUI stamps choose first connection without fan-out',async()=>{
   ws.answer(request,'reply',{kind:'api.response',status:200,body:{ok:true}},'a');assert.equal((await call).body.ok,true);
  }finally{wsm.disconnect();}
 });
+
+test('simulateCardInsert targets selected station and preserves string identities; disabled mode rejects',async()=>{
+ const {wsm,ws}=await connected();try{
+  await assert.rejects(wsm.simulateCardInsert('123','cid','00042'),{code:'ecard_not_selected'});
+  const selected=wsm.selectECard(station);await tick();apiAnswer(ws,ws.sent.at(-1),{subscription_id:'test-card'});await selected;
+  const insert=wsm.simulateCardInsert('123','cid','00042');await tick();
+  const request=ws.sent.at(-1);
+  assert.equal(request.target.connection_id,station.connectionID);
+  assert.equal(request.payload.args.path,'/api/ecard/simulate-card-insert');
+  assert.equal(request.payload.args.method,'POST');
+  assert.deepEqual(request.payload.args.body,{cnp:'123',cid:'cid',card_number:'00042'});
+  apiAnswer(ws,request,{ok:true,pin_entered:true});assert.equal((await insert).body.pin_entered,true);
+  const denied=wsm.simulateCardInsert('456','cid','00043');const rejection=assert.rejects(denied,{status:403});await tick();
+  apiAnswer(ws,ws.sent.at(-1),{error:'test mode is disabled'},403);await rejection;
+ }finally{wsm.disconnect();}
+});

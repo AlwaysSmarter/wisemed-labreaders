@@ -1008,3 +1008,43 @@ when `reuse_signing_certificate` is enabled. `skip_signature_verification` is
 also ignored for CI/MAI, retaining full CMS verification. Selection happens before
 signing; errors after signing starts never trigger a second signing attempt.
 Explicit MAI requests normalize both optimization flags off at API validation.
+
+## Mod de test fără hardware
+
+Implicit dezactivat (`modules.ecard.test_mode: false`). În **Setări eCard**, numai
+super-adminul WiseMED (`user_type=-1`) autentificat local poate modifica opțiunea
+„Mod de test”. Setarea se persistă și se aplică imediat când nu există operații
+în coadă sau în execuție. Un administrator obișnuit sau un principal WSS cu
+`api:admin` nu poate modifica `test_mode`; celelalte setări îl păstrează dacă este
+omis din cerere.
+
+Cu modul activ, operațiile `sign` acceptă identitatea solicitată fără card,
+certificat, SDK, PIN sau apel UM-CEAS. Pentru fiecare text exact primit se întoarce
+`test-` urmat de MD5 hexazecimal lowercase al octeților UTF-8, fără normalizare.
+Exemplu: `abc` → `test-900150983cd24fb0d6963f7d28e17f72`.
+Rezultatul include `test_mode:true`, `signature_verified:false`, iar raportul
+indică `used_sdk:"test"`. Aceste valori sunt marcaje de test, nu CMS.
+Contractul, identificatorii, limitele și validarea codificării cererii rămân cele
+ale API-ului existent. Nu este necesară inserarea simulată înainte de semnare.
+
+`POST /api/ecard/simulate-card-insert` acceptă JSON
+`{"cnp":"123","cid":"CID","card_number":"00042"}` numai în modul de test și
+necesită autentificarea obișnuită. Toate cele trei valori sunt stringuri ne-goale,
+maximum 128 de octeți. Publică `card_inserted` cu `source:"test"`, `test_mode:true`,
+`pin_entered:true` către abonații stației. Nu solicită PIN. `read` întoarce datele
+furnizate ca `B4` (CNP), `C1` (CID), `A1` (număr card); `status` indică prezența.
+Inserările succesive înlocuiesc identitatea. Identitatea simulată este doar în
+memorie și se șterge la schimbarea modului sau repornire. Celelalte operații
+hardware sunt refuzate în acest mod.
+
+După selectarea instanței prin SDK-ul WSS:
+
+```js
+await wsm.selectECard(statie);
+await wsm.simulateCardInsert(cnp, cid, nrCard);
+```
+
+Wrapperul `ECardWorkflows.Workflow` expune aceeași metodă:
+`await workflow.simulateCardInsert(cnp, cid, nrCard)` după `start()`.
+Pentru `reader_name` neconfigurat, cititorul de test este numit `test`.
+Modul se dezactivează din aceeași interfață, de către super-admin.

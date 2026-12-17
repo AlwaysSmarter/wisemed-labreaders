@@ -27,6 +27,7 @@ type sessionGuard interface {
 	SessionIdentity(*http.Request) (string, bool, bool)
 }
 type Module struct {
+	testTokenUntil    time.Time
 	dashboardMu       sync.Mutex
 	dashboardChecks   []endpointCheck
 	dashboardChecked  time.Time
@@ -155,7 +156,7 @@ func (m *Module) Init(rt module.Runtime) error {
 		m.nativeSupported = (runtime.GOOS == "windows" || runtime.GOOS == "darwin" || runtime.GOOS == "linux")
 	}
 	m.initHistory()
-	rt.Handle("/api/siui/", m.authenticate(m.profileHandler(http.HandlerFunc(m.handle))))
+	rt.Handle("/api/siui/", m.authenticate(m.testTokenHandler(m.profileHandler(http.HandlerFunc(m.handle)))))
 	rt.AddMenu(module.MenuEntry{ID: "siui", Group: "settings", Label: "CNAS", Path: "/settings/siui", Order: 35})
 	return nil
 }

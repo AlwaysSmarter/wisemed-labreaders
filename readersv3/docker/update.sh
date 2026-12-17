@@ -67,7 +67,8 @@ trap 'exit 143' TERM
 # Reuse the current agent; only start a temporary one if none is reachable.
 agent_status=0
 ssh-add -l >/dev/null 2>&1 || agent_status=$?
-if [[ $agent_status == 2 ]]; then eval "$(ssh-agent -s)" >/dev/null; owned_agent=true; fi
+# The daemon must not inherit the updater lock, even if cleanup is interrupted.
+if [[ $agent_status == 2 ]]; then eval "$(ssh-agent -s 9>&-)" >/dev/null; owned_agent=true; fi
 fingerprint=$(ssh-keygen -lf "$sshkey")
 fingerprint=${fingerprint#* }; fingerprint=${fingerprint%% *}
 identities=$(ssh-add -l 2>/dev/null || true)

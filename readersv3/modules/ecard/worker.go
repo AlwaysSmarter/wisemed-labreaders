@@ -59,6 +59,10 @@ func (m *Module) run(parent context.Context, id string) {
 		code = "payload_decryption_failed"
 		return
 	}
+	if settings.TestMode {
+		final, code = m.runTestOperation(ctx, id, req, total, a)
+		return
+	}
 	if req.Operation == "activate" || req.Operation == "change-pin" || req.Operation == "reset-pin" {
 		m.rememberedPIN.clear()
 	}

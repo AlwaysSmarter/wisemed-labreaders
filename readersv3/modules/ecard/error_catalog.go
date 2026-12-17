@@ -8,6 +8,11 @@ import (
 // Public error codes are stable identifiers; messages may be improved without
 // changing client logic. Legacy error text remains available in error/detail.
 var errorCatalog = map[string]struct{ code, message string }{
+	"local WiseMED super-admin required to change test mode":             {"test_mode_superadmin_required", "Modul de test poate fi modificat numai de super-admin autentificat local în WiseMED."},
+	"cnp, cid and card_number are required strings (max 128 characters)": {"invalid_test_card", "Completați CNP, CID și număr card ca texte de maximum 128 de caractere."},
+	"test mode is disabled":                     {"test_mode_disabled", "Modul de test este dezactivat."},
+	"test_card_not_inserted":                    {"test_card_not_inserted", "Introduceți cardul de test prin simulateCardInsert."},
+	"operation_not_supported_in_test_mode":      {"operation_not_supported_in_test_mode", "Modul de test acceptă numai semnare, stare și citirea identității furnizate."},
 	"debug patient identity required":           {"debug_patient_identity_required", "Completați CNP-ul sau CID-ul pacientului de test."},
 	"invalid debug patient field":               {"invalid_debug_patient_field", "Datele pacientului de test sunt invalide sau prea lungi."},
 	"invalid debug profile":                     {"invalid_debug_profile", "Selectați un contract sau un pacient de test valid."},

@@ -21,6 +21,7 @@ var errUpdateStarted = errors.New("update apply started")
 
 func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 	settings := cfg.ModuleSettings("app-updates")
+	appID := firstNonEmpty(strSetting(settings, "app_id"), cfg.Reader.ID)
 	if !boolSetting(settings, "enabled") {
 		startupConsolef("verificare update server: dezactivata")
 		return nil
@@ -36,7 +37,6 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		startupConsolef("nu pot verifica serverul de update %s deoarece cfg_wisemed_key lipseste", baseURL)
 		return nil
 	}
-	appID := firstNonEmpty(strSetting(settings, "app_id"), cfg.Reader.ID)
 	currentVersion := appmeta.CurrentVersion()
 	channel := strSetting(settings, "channel")
 	startupConsolef("verific serverul de update: %s", baseURL)
@@ -44,6 +44,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 	client := appupdates.NewClient(baseURL, apiKey, appID, channel)
 	resp, err := client.Check(currentVersion, runtime.GOOS, runtime.GOARCH)
 	if err != nil {
+		logUpdateEvent(appID, updateFailed, "Verificarea actualizarilor a esuat: %v", err)
 		log.Printf("app-updates: check failed for %s: %v", appID, err)
 		startupConsolef("nu ma pot conecta la serverul de update %s pentru app_id=%s: %v", baseURL, appID, err)
 		startupConsolef("daca nu este corect, schimbati in config.yaml URL-ul acestuia")
@@ -59,6 +60,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		startupConsolef("serverul de update a raspuns cu status neasteptat: %s", firstNonEmpty(resp.Message, resp.Status))
 		return nil
 	}
+	logUpdateEvent(appID, updateAvailable, "Actualizare disponibila: %s -> %s; obligatorie=%t.", currentVersion, resp.LatestVersion, resp.Mandatory)
 	log.Printf("app-updates: %s update available %s -> %s mandatory=%t", appID, currentVersion, resp.LatestVersion, resp.Mandatory)
 	if resp.Mandatory {
 		startupConsolef("serverul de update raspunde. Exista update obligatoriu: %s -> %s", currentVersion, resp.LatestVersion)
@@ -67,6 +69,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 	}
 	autoDownload := boolSettingDefault(settings, "auto_download", true)
 	if !autoDownload {
+		logUpdateEvent(appID, updateDownloadSkipped, "Versiunea %s nu se descarca: auto_download este dezactivat; este necesara actualizarea manuala.", resp.LatestVersion)
 		if resp.Mandatory {
 			if opts.Headless {
 				return fmt.Errorf("mandatory update available for %s: %s", appID, resp.LatestVersion)
@@ -88,6 +91,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 	if resp.Mandatory {
 		mandatoryConsolef("app-updates: download url %s", resp.DownloadURL)
 	}
+	logUpdateEvent(appID, updateDownloadStarted, "Se descarca versiunea %s.", resp.LatestVersion)
 	lastProgress := int64(-1)
 	lastProgressAt := time.Now()
 	filePath, checksum, err := client.DownloadWithProgress(resp.DownloadURL, downloadDir, func(progress appupdates.DownloadProgress) {
@@ -123,6 +127,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		startupConsolef("app-updates: downloadat %s (%s/s)", formatBytes(progress.ReceivedBytes), formatBytes(speed))
 	})
 	if err != nil {
+		logUpdateEvent(appID, updateFailed, "Descarcarea versiunii %s a esuat: %v", resp.LatestVersion, err)
 		if resp.Mandatory {
 			mandatoryConsolef("app-updates: eroare download: %v", err)
 			return fmt.Errorf("mandatory update download failed: %w", err)
@@ -137,6 +142,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 	}
 	if resp.ChecksumSHA256 != "" && !strings.EqualFold(strings.TrimSpace(resp.ChecksumSHA256), checksum) {
 		err = fmt.Errorf("download checksum mismatch for %s", filepath.Base(filePath))
+		logUpdateEvent(appID, updateFailed, "Versiunea %s nu se instaleaza: checksum invalid.", resp.LatestVersion)
 		if resp.Mandatory {
 			mandatoryConsolef("app-updates: eroare checksum: %v", err)
 			if opts.Headless {
@@ -148,6 +154,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		startupConsolef("app-updates: eroare checksum: %v", err)
 		return nil
 	}
+	logUpdateEvent(appID, updateDownloaded, "Versiunea %s a fost descarcata; verificarea integritatii a trecut.", resp.LatestVersion)
 	// Immutable Docker images are replaced by the host updater. Keep the shared
 	// check/download settings, but never launch a native in-place replacement.
 	autoApply := os.Getenv("WISEMED_CONTAINER") != "1" && isArchiveUpdate(filePath) && (resp.Mandatory || currentRunsAsService())
@@ -158,7 +165,9 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		} else {
 			startupConsolef("app-updates: aplic automat update-ul descarcat din %s", filePath)
 		}
-		if err := applyDownloadedUpdate(filePath, cfg); err != nil {
+		logUpdateEvent(appID, updateInstalling, "Incepe instalarea versiunii %s.", resp.LatestVersion)
+		if err := applyDownloadedUpdate(filePath, cfg, appID, resp.LatestVersion); err != nil {
+			logUpdateEvent(appID, updateFailed, "Lansarea instalarii versiunii %s a esuat: %v", resp.LatestVersion, err)
 			if resp.Mandatory {
 				mandatoryConsolef("app-updates: eroare aplicare update: %v", err)
 				return fmt.Errorf("mandatory update downloaded to %s but could not be started automatically: %w", filePath, err)
@@ -172,6 +181,7 @@ func checkForUpdates(cfg *config.Config, opts RunOptions) error {
 		}
 		return errUpdateStarted
 	}
+	logUpdateEvent(appID, updateInstallDeferred, "Versiunea %s este descarcata, dar nu se instaleaza automat in acest mod de rulare sau pentru acest tip de pachet.", resp.LatestVersion)
 	startupConsolef("app-updates: update descarcat in %s; aplicarea automata nu este activa pentru acest mod de rulare/pachet", filePath)
 	return nil
 }

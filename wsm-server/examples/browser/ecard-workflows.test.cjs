@@ -194,3 +194,24 @@ test('disconnect invalidates UI identity and stop restores existing WSM callback
  }finally{await x.flow.stop();}
  assert.equal(x.wsm.onEvent,beforeEvent);assert.equal(x.wsm.onDisconnect,beforeDisconnect);
 });
+
+test('simulated insertion replaces an already present card without requesting PIN',async()=>{
+ const x=setup();
+ try{
+  await x.flow.start();
+  const original=x.wsm.callAPI.bind(x.wsm);
+  x.wsm.callAPI=async(target,path,options)=>{
+   if(path.endsWith('/simulate-card-insert')){
+    assert.deepEqual(options.body,{cnp:card.B4,cid:card.C1,card_number:card.A1});
+    x.wsm.event('card_inserted',{reader:'test',pin_entered:true},{source:'test'});
+    return {body:{ok:true}};
+   }
+   return original(target,path,options);
+  };
+  const reads=x.wsm.calls.filter(c=>c.body?.request?.operation==='read').length;
+  assert.deepEqual(await x.flow.simulateCardInsert(card.B4,card.C1,card.A1),{ok:true});
+  await x.flow._tail;
+  assert.equal(x.wsm.calls.filter(c=>c.body?.request?.operation==='read').length,reads+1);
+  assert.equal(x.wsm.calls.filter(c=>c.path.endsWith('/pin')).length,0);
+ }finally{await x.flow.stop();}
+});

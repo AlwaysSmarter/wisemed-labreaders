@@ -66,7 +66,7 @@ func cleanHistory(v interface{}) interface{} {
 		for k, v := range x {
 			key := strings.ToLower(k)
 			// These flags describe execution, without carrying PIN/token values.
-			if _, boolean := v.(bool); boolean && (key == "pin_attempted" || key == "_offline_token") {
+			if _, boolean := v.(bool); boolean && (key == "pin_attempted" || key == "pin_entered" || key == "_offline_token") {
 				continue
 			}
 			if strings.Contains(key, "pin") || strings.Contains(key, "password") || strings.Contains(key, "secret") || strings.Contains(key, "token") || key == "challenge" || key == "data_base64" || strings.HasSuffix(key, "key") || strings.HasSuffix(key, "keys") || key == "authorization" {

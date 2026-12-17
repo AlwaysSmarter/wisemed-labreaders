@@ -127,7 +127,7 @@ func (m *Module) verboseEvents() bool {
 }
 
 func minimalLiveEvent(event map[string]interface{}) bool {
-	if event["source"] == "pcsc" {
+	if event["source"] == "pcsc" || event["source"] == "test" {
 		job, _ := event["job"].(string)
 		return job == ""
 	}

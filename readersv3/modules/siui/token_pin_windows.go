@@ -32,6 +32,7 @@ var cHashSign = capi.NewProc("CryptSignHashW")
 var cHashFree = capi.NewProc("CryptDestroyHash")
 
 type windowsPINSigner struct {
+	user   windows.Token
 	cfg    settings
 	cert   *windows.CertContext
 	public crypto.PublicKey
@@ -53,6 +54,17 @@ func (s *windowsPINSigner) Sign(_ io.Reader, digest []byte, opts crypto.SignerOp
 		}
 		finish(signingPINOutcome(pinRejected, err))
 	}()
+	// The PIN vault belongs to the service (DPAPI and file permissions).
+	// Only the hardware key operation runs as the interactive user.
+	err = withCertificateUser(s.user, func() error {
+		var e error
+		sig, e = s.sign(digest, opts, pin, &pinRejected)
+		return e
+	})
+	return sig, err
+}
+
+func (s *windowsPINSigner) sign(digest []byte, opts crypto.SignerOpts, pin []byte, pinRejected *bool) (sig []byte, err error) {
 	var key windows.Handle
 	var spec uint32
 	var free bool
@@ -81,7 +93,7 @@ func (s *windowsPINSigner) Sign(_ io.Reader, digest []byte, opts crypto.SignerOp
 		result, _, _ := nSet.Call(uintptr(key), uintptr(unsafe.Pointer(wide("SmartCardPin"))), uintptr(unsafe.Pointer(&p[0])), uintptr(len(p)*2), 0x40)
 		runtime.KeepAlive(p)
 		if result != 0 {
-			pinRejected = windowsPINRejected(uint32(result))
+			*pinRejected = windowsPINRejected(uint32(result))
 			return nil, fmt.Errorf("Token PIN configuration failed (0x%x); use manual authentication", result)
 		}
 		name := ""
@@ -115,7 +127,7 @@ func (s *windowsPINSigner) Sign(_ io.Reader, digest []byte, opts crypto.SignerOp
 		var size uint32
 		result, _, _ = nSign.Call(uintptr(key), info, uintptr(unsafe.Pointer(&digest[0])), uintptr(len(digest)), 0, 0, uintptr(unsafe.Pointer(&size)), flags|0x40)
 		if result != 0 || size == 0 || size > 16384 {
-			pinRejected = windowsPINRejected(uint32(result))
+			*pinRejected = windowsPINRejected(uint32(result))
 			return nil, fmt.Errorf("Token signing initialization failed (0x%x)", result)
 		}
 		out := make([]byte, size)
@@ -123,7 +135,7 @@ func (s *windowsPINSigner) Sign(_ io.Reader, digest []byte, opts crypto.SignerOp
 		runtime.KeepAlive(padding)
 		runtime.KeepAlive(digest)
 		if result != 0 {
-			pinRejected = windowsPINRejected(uint32(result))
+			*pinRejected = windowsPINRejected(uint32(result))
 			return nil, fmt.Errorf("Token signing failed (0x%x); check token/PIN status", result)
 		}
 		out = out[:size]
@@ -150,7 +162,7 @@ func (s *windowsPINSigner) Sign(_ io.Reader, digest []byte, opts crypto.SignerOp
 	r, _, lastErr := cSet.Call(uintptr(key), param, uintptr(unsafe.Pointer(&p[0])), 0)
 	runtime.KeepAlive(p)
 	if r == 0 {
-		pinRejected = windowsPINErrorRejected(lastErr)
+		*pinRejected = windowsPINErrorRejected(lastErr)
 		return nil, fmt.Errorf("CSP PIN configuration failed: %v", lastErr)
 	}
 	var alg uintptr
@@ -178,13 +190,13 @@ func (s *windowsPINSigner) Sign(_ io.Reader, digest []byte, opts crypto.SignerOp
 	var size uint32
 	r, _, lastErr = cHashSign.Call(hash, uintptr(spec), 0, 0, 0, uintptr(unsafe.Pointer(&size)))
 	if r == 0 || size == 0 || size > 16384 {
-		pinRejected = windowsPINErrorRejected(lastErr)
+		*pinRejected = windowsPINErrorRejected(lastErr)
 		return nil, fmt.Errorf("CSP signature initialization failed: %v", lastErr)
 	}
 	out := make([]byte, size)
 	r, _, lastErr = cHashSign.Call(hash, uintptr(spec), 0, 0, uintptr(unsafe.Pointer(&out[0])), uintptr(unsafe.Pointer(&size)))
 	if r == 0 {
-		pinRejected = windowsPINErrorRejected(lastErr)
+		*pinRejected = windowsPINErrorRejected(lastErr)
 		return nil, fmt.Errorf("Token signing failed: %v", lastErr)
 	}
 	out = out[:size]
@@ -197,13 +209,38 @@ func (n nativeBackend) pinCertificate() (tls.Certificate, func(), bool, error) {
 	empty := tls.Certificate{}
 	noop := func() {}
 	if !n.cfg.pin.available(n.cfg) {
+		// Both TLS (all SIUI calls) and CMS enter here before their native
+		// driver-dialog fallback. Session 0 includes WinSW child processes.
+		if err := requireInteractivePINDialog(); err != nil {
+			return empty, noop, true, err
+		}
 		return empty, noop, false, nil
 	}
-	c, e := n.certificate()
+	user, e := certificateUserToken(n.cfg.Store)
 	if e != nil {
 		return empty, noop, true, e
 	}
-	release := func() { windows.CertFreeCertificateContext(c) }
+	var c *windows.CertContext
+	e = withCertificateUser(user, func() error {
+		var err error
+		c, err = n.certificate()
+		return err
+	})
+	if e != nil {
+		if c != nil {
+			windows.CertFreeCertificateContext(c)
+		}
+		if user != 0 {
+			user.Close()
+		}
+		return empty, noop, true, e
+	}
+	release := func() {
+		windows.CertFreeCertificateContext(c)
+		if user != 0 {
+			user.Close()
+		}
+	}
 	der := append([]byte(nil), unsafe.Slice(c.EncodedCert, c.Length)...)
 	leaf, e := x509.ParseCertificate(der)
 	if e != nil {
@@ -211,7 +248,7 @@ func (n nativeBackend) pinCertificate() (tls.Certificate, func(), bool, error) {
 		return empty, noop, true, e
 	}
 	schemes := []tls.SignatureScheme{tls.PKCS1WithSHA256, tls.PKCS1WithSHA384, tls.PKCS1WithSHA512, tls.ECDSAWithP256AndSHA256, tls.ECDSAWithP384AndSHA384, tls.ECDSAWithP521AndSHA512}
-	return tls.Certificate{Certificate: [][]byte{der}, Leaf: leaf, PrivateKey: &windowsPINSigner{cfg: n.cfg, cert: c, public: leaf.PublicKey}, SupportedSignatureAlgorithms: schemes}, release, true, nil
+	return tls.Certificate{Certificate: [][]byte{der}, Leaf: leaf, PrivateKey: &windowsPINSigner{user: user, cfg: n.cfg, cert: c, public: leaf.PublicKey}, SupportedSignatureAlgorithms: schemes}, release, true, nil
 }
 func (n nativeBackend) signWithPIN(ctx context.Context, data []byte) ([]byte, bool, error) {
 	cert, release, active, err := n.pinCertificate()

@@ -1089,3 +1089,15 @@ retain the originating equipment/stamp even when discovery order changes or the 
 moves. Existing PHP get_siui_bridge already chooses the first filtered result.
 Local race-enabled Go suites and 48 SDK tests cover this behavior; production deployment
 is separate from these source/build changes.
+
+## eCard test mode (2026-12-16)
+
+The SDK exposes `wsm.simulateCardInsert(cnp, cid, cardNumber)` after
+`selectECard(station)`, and ECardWorkflows.Workflow exposes the same method.
+The authenticated POST `/api/ecard/simulate-card-insert` is permitted only while
+the reader's persisted `test_mode` is enabled by a local WiseMED superadmin
+(user_type -1; remote api:admin is insufficient). Test signing returns
+`test-<lowercase MD5 of exact UTF-8 text>` without hardware or PIN, for any
+requested identity. Insertion emits source=test/card_inserted with pin_entered
+and provides A1/B4/C1 on read; physical monitoring is suppressed in test mode.
+This describes source changes and local tests, not a deployed WSM service.

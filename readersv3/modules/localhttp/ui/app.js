@@ -7604,6 +7604,10 @@ function renderRemotePrintDocument(doc, data, print) {
 // CNAS data calls use the same fetch/api adapter locally and in the WSM control UI.
 async function loadSIUIPanel() {
  const panel=document.getElementById("settings-panel-siui");if(!panel)return;
+ if(state.siuiProfile==="CurrentUser:TESTCERT"){
+  panel.innerHTML='<h2>TESTCERT · offline</h2><label>Parafă<input value="TEST" readonly></label><p>Activare temporară: 30 minute. Răspuns implicit OK; parametrul fail produce un eșec simulat.</p>';return;
+ }
+
  panel.classList.remove("siui-error");panel.innerHTML="<p>Se încarcă setările CNAS…</p>";
  try {
   const admin=(Number(state.session?.user_type)||0)<=0;
@@ -8279,17 +8283,34 @@ async function mountSIUICertificateHeader() {
  let header=document.getElementById("siui-certificate-header");
  if(!header){header=document.createElement("div");header.id="siui-certificate-header";document.querySelector(".topbar").append(header);}
  const data=await api("/api/siui/profiles");const profiles=data.profiles||[];
+ let testState=null;
+ if(Number(state.session?.user_type)===-1) {
+  testState=await api("/api/siui/test-token");
+  if(testState.active)profiles.push({id:"CurrentUser:TESTCERT",owner:"TESTCERT",serial_number:"TEST · expiră "+new Date(testState.expires_at).toLocaleTimeString(),client_id:"TEST"});
+ }
+
  state.siuiHeaderAbort?.abort();state.siuiHeaderAbort=new window.AbortController();const signal=state.siuiHeaderAbort.signal;
  if(!state.siuiProfile && profiles.length)state.siuiProfile=profiles[0].id;
  header.className="siui-certificate-header";
  header.innerHTML='<div class="siui-active-certificate"><span class="siui-certificate-label">Certificat activ în interfață</span><div id="siui-active-combo"></div></div><div class="siui-certificate-discovery"><button type="button" id="siui-global-refresh">Recitește certificatele</button><div id="siui-discovered-combo"></div><button type="button" id="siui-add-token" disabled>Adaugă token</button></div><p id="siui-certificate-notice" class="siui-certificate-notice" role="status">Recitește certificatele pentru a adăuga un token. Profilurile salvate rămân disponibile și fără token conectat.</p>';
  const notice=header.querySelector("#siui-certificate-notice"),add=header.querySelector("#siui-add-token");let discovered=[];
+ if(testState){
+  const button=document.createElement("button");button.type="button";
+  button.textContent=testState.active?"Dezactivează TESTCERT":"Activează TESTCERT · 30 min";
+  header.append(button);
+  bindAsyncClick(button,async()=>{
+   await api("/api/siui/test-token",{method:testState.active?"DELETE":"POST",body:"{}"});
+   state.siuiProfile=testState.active?"":"CurrentUser:TESTCERT";
+   await mountSIUICertificateHeader();await loadSIUIPanel();
+  });
+ }
+
  const reloadSettings=async()=>{
   const form=document.getElementById("wss-settings-form");if(form)delete form.dataset.loaded;
   state.wss.controlRevision=(state.wss.controlRevision||0)+1;
   await loadWSSStatus();if(document.getElementById("siui-settings-form"))await loadSIUIPanel();
  };
- const active=()=>createSIUICertificateCombo(header.querySelector("#siui-active-combo"),"siui-global-certificate",profiles,state.siuiProfile,"Selectează un certificat activ",async key=>{state.siuiProfile=key;await reloadSettings();},signal);
+ const active=()=>createSIUICertificateCombo(header.querySelector("#siui-active-combo"),"siui-global-certificate",profiles,state.siuiProfile,"Selectează un certificat activ",async key=>{state.siuiProfile=key;if(key==="CurrentUser:TESTCERT"){notice.textContent="TESTCERT · offline · Parafă: TEST (read-only) · activare maximum 30 minute";await loadSIUIPanel();return;}await reloadSettings();},signal);
  active();
  let candidate=createSIUICertificateCombo(header.querySelector("#siui-discovered-combo"),"siui-discovered-certificate",[],"","Certificate găsite la recitire",()=>{},signal);
  bindAsyncClick(header.querySelector("#siui-global-refresh"),async()=>{

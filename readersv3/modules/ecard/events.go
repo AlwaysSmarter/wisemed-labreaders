@@ -14,6 +14,9 @@ import (
 )
 
 func (m *Module) emitEvent(owner, job, source, kind string, data interface{}) {
+	if source == "pcsc" && m.settingsSnapshot().TestMode {
+		return
+	}
 	if job == "" && source == "pcsc" && (kind == "card_removed" || kind == "card_inserted" || kind == "reader_disconnected" || kind == "monitor_unavailable") {
 		m.insertionEvent.Store(0)
 		m.cardEpoch.Add(1)
@@ -199,6 +202,11 @@ func (m *Module) monitorReaders(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
+			if m.settingsSnapshot().TestMode {
+				previous = map[string]bool{}
+				initialized = false
+				continue
+			}
 			m.checkRetainedSession()
 			current, e := readerPresence()
 			if e != nil {

@@ -252,6 +252,13 @@
       if(selected.subscription) return selected.subscription;
       return this._subscribeECard(selected);
     }
+    async simulateCardInsert(cnp, cid, cardNumber) {
+      await this.ready;
+      if(!this._ecard) throw error('ecard_not_selected','Select an eCard station first.');
+      return this.callAPI({id:this._ecard.peer},'/api/ecard/simulate-card-insert',{
+        method:'POST',body:{cnp,cid,card_number:cardNumber}
+      });
+    }
     _resetECard() {
       const selected = this._ecard;
       if(!selected) return;

@@ -26,3 +26,22 @@ test('SDK grid, unique choices, reordering and connected reader selection apply 
  rows()[0].querySelectorAll('button')[2].click();assert.equal(rows().length,1);assert.equal(rows()[0].querySelectorAll('button')[2].disabled,true);
  }finally{dom.window.close()}
 });
+
+test('test mode control is enabled and submitted only for local superadmin',async()=>{
+ for(const allowed of [false,true]){
+  const calls=[];
+  const dom=new JSDOM(fs.readFileSync(__dirname+'/index.html','utf8'),{url:'http://localhost/ecard/',runScripts:'dangerously',beforeParse(w){w.fetch=async(url,options={})=>{
+   calls.push({url,...options});const path=url.replace('/api/ecard/','');
+   const data=path==='settings'?{test_mode:true,sdk_order:['2.0.0.4'],reader_name:'',um_host:'um-ceas.e-pias.ro',um_port:443}:path==='health'?{can_set_test_mode:allowed,available_sdks:['2.0.0.4']}:{ok:true};
+   return {ok:true,status:200,json:async()=>data};
+  }}});
+  try{
+   await new Promise(r=>setImmediate(r));const d=dom.window.document;
+   assert.equal(d.getElementById('test-mode').checked,true);
+   assert.equal(d.getElementById('test-mode').disabled,!allowed);
+   await d.getElementById('save').onclick();
+   const body=JSON.parse(calls.find(c=>c.method==='PUT').body);
+   assert.equal(Object.hasOwn(body,'test_mode'),allowed);
+  }finally{dom.window.close();}
+ }
+});

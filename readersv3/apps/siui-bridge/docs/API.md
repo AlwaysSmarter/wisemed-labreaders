@@ -1447,3 +1447,38 @@ Cele cinci metode sunt disponibile la `POST /api/siui/tratament/<metodă>`:
 Transmiterea acceptă câmpuri structurate sau XML cu validare XSD înainte de CNAS.
 Debug → FORMULARE DE TRATAMENT oferă transmitere, confirmare explicită și PDF.
 Vezi [contractul API, exemplele și fluxul complet](TreatmentForms.md).
+
+### Certificatele când bridge-ul rulează ca serviciu Windows
+
+Pentru `CurrentUser`, serviciul standard `LocalSystem` folosește contul singurei
+sesiuni Windows active (locală sau RDP), inclusiv la reîncărcarea certificatelor,
+verificarea cheii private, autentificarea TLS și semnarea CMS. Identitatea este
+rezolvată din nou la fiecare operație; nu se păstrează utilizatorul după logoff.
+Fără sesiune activă sau cu mai multe sesiuni active, operația returnează o eroare
+explicită, fără a folosi implicit certificatele contului serviciului.
+`LocalMachine` folosește în continuare magazinul calculatorului. Rularea din
+sesiunea utilizatorului folosește în continuare contul procesului.
+
+Accesul la sesiunea activă necesită serviciul `LocalSystem` cu `SeTcbPrivilege`
+(configurația instalatorului standard). Un cont de serviciu personalizat primește
+o eroare de acces dacă nu poate obține tokenul sesiunii. Driverul CSP/KSP trebuie
+să fie instalat și să permită accesul la token; impersonarea nu garantează că
+un dialog PIN nativ poate fi afișat din serviciu. Folosiți PIN-ul furnizat prin
+bridge pentru funcționare fără dialog. Pentru toate apelurile SIUI care folosesc
+cheia tokenului (inclusiv OCSP, validarea la 72h și semnarea CMS), serviciul
+returnează o eroare explicită dacă PIN-ul nu este disponibil prin bridge.
+Regula se aplică atât pentru `CurrentUser`, cât și pentru `LocalMachine`, inclusiv
+unui PIN blocat, expirat sau unui depozit PIN care nu poate fi citit. Nu se încearcă
+dialogul driverului din serviciu și nu se continuă pe baza PIN-ului din cache-ul
+driverului. Un PIN salvat sau furnizat temporar prin bridge permite calea nativă
+fără dialog; erorile de decriptare sau semnare nu declanșează fallback interactiv.
+În rularea interactivă, lipsa unui PIN disponibil prin bridge permite în continuare
+fereastra driverului (driverul poate reutiliza propria autentificare în cache).
+Enumerarea/reîncărcarea certificatelor rămâne silențioasă și nu cere PIN.
+Depozitul PIN/DPAPI rămâne al serviciului.
+
+Verificare pe Windows: porniți serviciul cu utilizatorul autentificat, reîncărcați
+certificatele, scoateți/reintroduceți tokenul și repetați; verificați OCSP și
+semnarea unui pachet de factură fără transmitere. Repetați după logoff/logon și
+verificați eroarea explicită când există două sesiuni active. Aceste verificări
+necesită tokenul și driverul real, nu sunt acoperite de compilarea încrucișată.

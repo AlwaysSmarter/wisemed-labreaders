@@ -21,7 +21,13 @@ if n=='uname':print('x86_64');sys.exit(0)
 if n in ['flock','chown','find','install','sleep']:sys.exit(0)
 if n=='ssh-keygen':print('256 SHA256:fixture comment (ED25519)');sys.exit(0)
 if n=='ssh-agent':
- if a==['-s']:print('SSH_AUTH_SOCK=fixture; export SSH_AUTH_SOCK; SSH_AGENT_PID=123; export SSH_AGENT_PID;')
+ if a==['-s']:
+  try:os.fstat(9)
+  except OSError:pass
+  else:
+   print('exit 91;')
+   sys.exit(0)
+  print('SSH_AUTH_SOCK=fixture; export SSH_AUTH_SOCK; SSH_AGENT_PID=123; export SSH_AGENT_PID;')
  sys.exit(0)
 if n=='ssh-add':
  if a==['-l']:
