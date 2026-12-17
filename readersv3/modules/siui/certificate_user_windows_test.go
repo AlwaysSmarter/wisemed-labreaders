@@ -47,3 +47,40 @@ func TestCertificateUserMachineStore(t *testing.T) {
 		t.Fatal("invalid store accepted")
 	}
 }
+
+func TestImpersonatedCertificateStoreMatchesInteractiveStore(t *testing.T) {
+	if certificateRegistryCacheErr != nil {
+		t.Fatal(certificateRegistryCacheErr)
+	}
+	var token windows.Token
+	if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_QUERY|windows.TOKEN_DUPLICATE|windows.TOKEN_IMPERSONATE, &token); err != nil {
+		t.Fatal(err)
+	}
+	defer token.Close()
+	direct, err := listWindowsCertificates("CurrentUser", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var impersonated []Certificate
+	err = withCertificateUser(token, func() error {
+		var err error
+		impersonated, err = listWindowsCertificates("CurrentUser", false)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := make(map[string]bool)
+	for _, c := range direct {
+		want[c.Thumbprint] = true
+	}
+	for _, c := range impersonated {
+		if !want[c.Thumbprint] {
+			t.Fatalf("unexpected certificate under impersonation: %s", c.Thumbprint)
+		}
+		delete(want, c.Thumbprint)
+	}
+	if len(want) != 0 {
+		t.Fatalf("impersonation lost %d certificates", len(want))
+	}
+}

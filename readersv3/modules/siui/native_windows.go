@@ -268,6 +268,13 @@ func enumerateWindowsCertificates(location string, probeKey bool) ([]Certificate
 		result, e = listWindowsCertificates(location, probeKey)
 		return e
 	})
+	if err == nil && len(result) == 0 && token != 0 && !probeKey {
+		user, tokenErr := token.GetTokenUser()
+		if tokenErr != nil {
+			return nil, fmt.Errorf("CurrentUser: magazin gol; identificarea utilizatorului a esuat: %w", tokenErr)
+		}
+		return nil, fmt.Errorf("CurrentUser: niciun certificat in magazinul utilizatorului Windows conectat (SID %s). Verificati daca acest utilizator este acelasi cu cel folosit la pornirea din consola; profilurile salvate nu confirma accesul la token", user.User.Sid.String())
+	}
 	return result, err
 }
 

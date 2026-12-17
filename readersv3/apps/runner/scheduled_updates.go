@@ -54,7 +54,7 @@ func (u *scheduledUpdates) initialize(path, appID string) {
 	u.requests = make(chan string, 1)
 	u.status = map[string]interface{}{
 		"ok": true, "state": "idle", "icon": "off", "busy": false,
-		"message":         "Actualizările automate se verifică la fiecare 15 minute, între 19:00 și 07:00 (ora calculatorului).",
+		"message":         "Actualizările se verifică la pornire și la fiecare 15 minute între 19:00 și 07:00. Instalarea automată are loc în intervalul nocturn (ora calculatorului).",
 		"current_version": appmeta.CurrentVersion(), "app_id": appID,
 		"schedule": "19:00–07:00", "interval_minutes": 15,
 		"timezone": u.now().Location().String(), "next_check_at": nextNightUpdate(u.now()).Format(time.RFC3339),
@@ -165,8 +165,8 @@ func (u *scheduledUpdates) Start(ctx context.Context) error {
 	if ctx.Err() != nil {
 		return nil
 	}
-	if inUpdateWindow(u.now()) && u.reserveAutomatic() {
-		if run("automatic") {
+	if u.reserveAutomatic() {
+		if run("startup") {
 			return nil
 		}
 	}
@@ -204,10 +204,13 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 	enabled := boolSettingDefault(settings, "enabled", true)
 	autoDownload := boolSettingDefault(settings, "auto_download", true)
 	u.set(map[string]interface{}{"app_id": appID, "enabled": enabled, "auto_download": autoDownload, "trigger": action, "received_bytes": int64(0), "total_bytes": int64(0), "percent": float64(0), "latest_version": "", "release_notes": ""})
-	if action == "automatic" && !enabled {
+	automatic := action == "automatic" || action == "startup"
+	if automatic && !enabled {
+		logUpdateEvent(appID, updateCheckSkipped, "Verificare update omisa: actualizarile automate sunt dezactivate; versiune curenta %s; declansator=%s.", appmeta.CurrentVersion(), action)
 		u.phase("disabled", "Actualizările automate sunt dezactivate în setări.")
 		return nil
 	}
+	logUpdateEvent(appID, updateCheckStarted, "Verific serverul de update; versiune curenta %s; declansator=%s.", appmeta.CurrentVersion(), action)
 	baseURL := appupdates.ResolveBaseURL(strSetting(settings, "base_url"))
 	apiKey := strSetting(cfg.ModuleSettings("wisemed-api"), "cfg_wisemed_key")
 	if appID == "wisemed-monitor" {
@@ -228,6 +231,7 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 	u.set(map[string]interface{}{"latest_version": response.LatestVersion, "release_notes": response.ReleaseNotes, "mandatory": response.Mandatory})
 	switch strings.ToLower(response.Status) {
 	case "up_to_date", "latest", "ok":
+		logUpdateEvent(appID, updateNoNewVersion, "Versiune curenta %s; nu a fost gasita o versiune noua.", appmeta.CurrentVersion())
 		u.phase("up_to_date", "Aplicația este la ultima versiune disponibilă.")
 		return nil
 	case "update_available":
@@ -238,6 +242,7 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 		return errors.New("Update-server nu a furnizat versiunea pachetului")
 	}
 	if appupdates.CompareVersions(response.LatestVersion, appmeta.CurrentVersion()) <= 0 {
+		logUpdateEvent(appID, updateNoNewVersion, "Versiune curenta %s; versiune oferita %s; nu este mai noua.", appmeta.CurrentVersion(), response.LatestVersion)
 		u.phase("up_to_date", "Versiunea oferită nu este mai nouă decât cea instalată.")
 		return nil
 	}
@@ -246,7 +251,7 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 	if action == "check" {
 		return nil
 	}
-	if action == "automatic" && !autoDownload {
+	if automatic && !autoDownload {
 		logUpdateEvent(appID, updateDownloadSkipped, "Auto download dezactivat pentru versiunea %s.", response.LatestVersion)
 		u.phase("update_available", "Actualizare disponibilă; instalarea automată este dezactivată. Folosiți Actualizează acum.")
 		return nil
@@ -280,7 +285,7 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 		return ctx.Err()
 	}
 	// An automatic download can finish after the maintenance window has closed.
-	if action == "automatic" && !inUpdateWindow(u.now()) {
+	if automatic && !inUpdateWindow(u.now()) {
 		logUpdateEvent(appID, updateInstallDeferred, "Versiunea %s: instalare amanata dupa inchiderea intervalului nocturn.", response.LatestVersion)
 		u.phase("deferred", "Pachet verificat. Instalarea este amânată până la următorul interval 19:00–07:00.")
 		return nil

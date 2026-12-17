@@ -80,6 +80,10 @@ func TestScheduledAndManualUpdatePolicy(t *testing.T) {
 		wantState         string
 		applied           bool
 	}{
+		{"startup downloads during day", "startup", true, true, 12, "valid", "deferred", false},
+		{"startup respects disabled updates", "startup", false, true, 12, "valid", "disabled", false},
+		{"startup respects disabled download", "startup", true, false, 12, "valid", "update_available", false},
+		{"startup installs at night", "startup", true, true, 20, "valid", "installing", true},
 		{"night installs optional latest", "automatic", true, true, 20, "valid", "installing", true},
 		{"manual installs during day", "install", true, true, 12, "valid", "installing", true},
 		{"manual overrides auto disabled", "install", false, false, 12, "valid", "installing", true},
@@ -129,7 +133,7 @@ func TestScheduledAndManualUpdatePolicy(t *testing.T) {
 			if state := u.UpdateStatus()["state"]; state != tc.wantState {
 				t.Fatalf("state=%v error=%v", state, err)
 			}
-			if (tc.action == "check" || !tc.enabled && tc.action == "automatic" || !tc.download && tc.action == "automatic") && downloads != 0 {
+			if (tc.action == "check" || !tc.enabled && (tc.action == "automatic" || tc.action == "startup") || !tc.download && (tc.action == "automatic" || tc.action == "startup")) && downloads != 0 {
 				t.Fatal("unexpected download")
 			}
 		})
@@ -207,5 +211,37 @@ func TestMonitorCannotUseAnImplicitWiseMEDKey(t *testing.T) {
 	delete(cfg.ModuleSettings("app-updates"), "api_key")
 	if err := u.perform(context.Background(), "check"); err == nil || called {
 		t.Fatalf("missing dedicated monitor key: %v request=%v", err, called)
+	}
+}
+
+func TestStartupChecksDuringDayAndLogsResult(t *testing.T) {
+	u, _ := testScheduledUpdater(t, func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(appupdates.CheckResponse{Status: "up_to_date"})
+	})
+	u.now = func() time.Time { return time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local) }
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var events []int
+	emitUpdateEvent = func(id int, _ string) {
+		events = append(events, id)
+		if id == updateNoNewVersion {
+			cancel()
+		}
+	}
+	done := make(chan error, 1)
+	go func() { done <- u.Start(ctx) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("startup skipped daytime check")
+	}
+	if len(events) != 2 || events[0] != updateCheckStarted || events[1] != updateNoNewVersion {
+		t.Fatalf("events=%v", events)
+	}
+	if u.UpdateStatus()["trigger"] != "startup" {
+		t.Fatal("startup not identified")
 	}
 }

@@ -14,6 +14,9 @@ const (
 	updateInstalled
 	updateFailed
 	updateInstallDeferred
+	updateCheckStarted
+	updateNoNewVersion
+	updateCheckSkipped
 )
 
 // The platform sink is best-effort: journal access must never prevent an update.
