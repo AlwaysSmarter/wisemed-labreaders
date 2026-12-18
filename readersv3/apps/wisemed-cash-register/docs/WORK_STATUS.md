@@ -82,3 +82,26 @@ sunt active și serverul oferă o versiune mai nouă cu pachet verificabil.
 Verificările periodice păstrează intervalul nocturn; celelalte aplicații nu
 își schimbă politica de instalare la pornire. Teste pentru instalarea diurnă,
 opțiunile dezactivate și amânarea verificării periodice trecute.
+
+## 1.0.7 — catalog Daisy / invalid PLU name
+
+Parserul răspunsului 107 normalizează CRLF înainte de separarea denumirii și
+elimină terminatorul final al răspunsului. Numele cu virgule rămân intacte.
+Testul prin emulator verifică atât LF cât și CRLF până la parserul comun PLU.
+Denumirile invalide rămân respinse, dar eroarea include codul PLU, lungimea,
+textul escapate și hex (limitate la 512 octeți). Eroarea catalogului ajunge
+și în logul runtime. Cauza pe hardware rămâne neconfirmată fără răspuns brut.
+
+## 1.0.8 — formulare bonuri Debug pentru toate driverele suportate
+
+Debug oferă bon liber (text implicit TEST, preț unitar, cantitate) și bon PLU
+(cod și cantitate, fără preț inventat). Folosesc casa selectată, plata numerar,
+endpointurile comune receipts/receipts-plu și validările existente ale driverelor.
+Modul salvat al casei trebuie să corespundă formularului; modelele fără emitere
+implementată sunt respinse explicit. Confirmarea este debifată la trimitere și
+la schimbarea casei. ID-ul operației este păstrat pentru deduplicare; un buton
+separat generează ID pentru un bon nou. Nicio comandă fiscală nu se execută
+la simpla deschidere a paginii.
+Testul Chromium verifică ambele formulare pentru Datecs DP25 și Daisy, corpul
+cererilor, confirmarea și ID-urile; comenzile fiscale sunt interceptate în test.
+Publicarea rămâne blocată de limita Nginx HTTP 413 pe us.wisemed.eu.

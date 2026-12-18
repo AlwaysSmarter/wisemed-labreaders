@@ -13,6 +13,7 @@ func productFields(p PLUProduct) response {
 }
 func (c *client) daisyProduct(ctx context.Context, s string) (PLUProduct, error) {
 	var p PLUProduct
+	s = strings.TrimRight(strings.ReplaceAll(s, "\r\n", "\n"), "\r\n")
 	sides := strings.SplitN(s, "\n", 2)
 	if len(sides) != 2 {
 		return p, fmt.Errorf("invalid Daisy PLU response")

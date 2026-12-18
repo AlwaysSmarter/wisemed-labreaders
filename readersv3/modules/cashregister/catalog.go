@@ -79,7 +79,11 @@ func parseProduct(r response) (PLUProduct, error) {
 		return p, fmt.Errorf("invalid PLU price: %w", err)
 	}
 	if !validText(f[14], 512) || f[14] == "" {
-		return p, fmt.Errorf("invalid PLU name")
+		name := f[14]
+		if len(name) > 512 {
+			name = name[:512]
+		}
+		return p, fmt.Errorf("invalid PLU name: code=%s bytes=%d name=%q hex=% X", p.Code, len(f[14]), name, []byte(name))
 	}
 	p.Price = amount(cents)
 	p.Name = f[14]

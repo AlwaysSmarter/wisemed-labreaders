@@ -290,3 +290,29 @@ func TestDaisyCancellationAndLostClose(t *testing.T) {
 		e.Close()
 	}
 }
+
+func TestDaisyPLUReadLineEndings(t *testing.T) {
+	for _, separator := range []string{"\n", "\r\n"} {
+		t.Run(fmt.Sprintf("%q", separator), func(t *testing.T) {
+			sim := newDaisyEmulator()
+			c, err := sim.connect(daisyDevice())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.port.Close()
+			c.daisy = true
+			raw := "P,1,0101181200, ,20.00,0.000,0.00,Servicii, medicale" + separator + ",1,1,1.000" + separator
+			product, err := c.daisyProduct(context.Background(), raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			parsed, err := parseProduct(productFields(product))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if parsed.Name != "Servicii, medicale" {
+				t.Fatalf("name altered: %q", parsed.Name)
+			}
+		})
+	}
+}

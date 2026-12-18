@@ -315,6 +315,9 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			}
 			out, err := m.engine.Catalog(r.Context(), parts[1], request.Start, request.Limit)
 			if err != nil {
+				m.rt.Logf("cash-register device=%q action=catalog start=%d limit=%d error=%v", parts[1], request.Start, request.Limit, err)
+			}
+			if err != nil {
 				fail(409, err)
 				return
 			}

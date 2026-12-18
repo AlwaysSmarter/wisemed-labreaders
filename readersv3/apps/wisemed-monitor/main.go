@@ -229,7 +229,7 @@ func (a *application) tray() {
 				m := menus[key]
 				if m == nil {
 					root := appsMenu.AddSubMenuItem(app.Title(), app.Executable)
-					m = &appMenu{root: root, details: root.AddSubMenuItem("Detalii", ""), start: root.AddSubMenuItem("Start", ""), stop: root.AddSubMenuItem("Stop", ""), restart: root.AddSubMenuItem("Restart", ""), cancel: make(chan struct{})}
+					m = &appMenu{root: root, details: root.AddSubMenuItem("Info", "Locație, configurație și stare"), start: root.AddSubMenuItem("Start", ""), stop: root.AddSubMenuItem("Stop", ""), restart: root.AddSubMenuItem("Restart", ""), cancel: make(chan struct{})}
 					menus[key] = m
 					go a.watchMenu(m, key)
 				}

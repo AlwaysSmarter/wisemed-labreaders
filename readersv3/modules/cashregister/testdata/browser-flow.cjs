@@ -35,6 +35,22 @@ const assert=require('node:assert/strict');
  await page.waitForTimeout(100);assert.equal(statusPath,'/api/cash-register/devices/casa-COM4/status');assert.equal(await page.inputValue('[data-role="active"]'),'casa-COM4');
  await page.click('[data-action="settings-tab"]');await page.selectOption('[data-role="active"]','casa-COM4');
  await page.waitForFunction(()=>document.querySelector('[name="name"]').value==='Recepție');
+ const printed=[];
+ await page.route('**/api/cash-register/receipts*',route=>{const body=route.request().postDataJSON();printed.push({path:new URL(route.request().url()).pathname,body});return route.fulfill({json:{operation_id:body.operation_id,state:'queued'}})});
+ for(const model of ['dp25-ro-2018','daisy-compact-m-ro']){
+  await page.selectOption('[name="model"]',model);await page.selectOption('[name="mode"]','fiscal-printer');await page.click('button[type="submit"]');await page.waitForFunction(()=>document.querySelector('[data-role="message"]').textContent==='Setările casei au fost salvate.');
+  await page.click('[data-action="debug-tab"]');await page.fill('[data-role="free-price"]','2.50');
+  const before=printed.length;await page.click('[data-action="free-print"]');await page.waitForFunction(()=>document.querySelector('[data-role="message"]').textContent.includes('Confirmă emiterea'));
+  assert.equal(printed.length,before);
+  await page.check('[data-role="free-confirm"]');await page.click('[data-action="free-print"]');await page.waitForFunction(()=>document.querySelector('[data-role="message"]').textContent.startsWith('Bon trimis'));
+  assert.equal(printed.at(-1).path,'/api/cash-register/receipts');assert.equal(printed.at(-1).body.items[0].name,'TEST');assert.equal(printed.at(-1).body.items[0].unit_price,'2.50');assert.equal(printed.at(-1).body.device_id,'casa-COM4');
+  const sameID=printed.at(-1).body.operation_id;assert.equal(await page.inputValue('[data-role="free-id"]'),sameID);assert.equal(await page.isChecked('[data-role="free-confirm"]'),false);
+  await page.click('[data-action="free-new-id"]');assert.notEqual(await page.inputValue('[data-role="free-id"]'),sameID);
+  await page.click('[data-action="settings-tab"]');await page.selectOption('[name="mode"]','cash-register');await page.click('button[type="submit"]');await page.waitForFunction(()=>document.querySelector('[data-role="message"]').textContent==='Setările casei au fost salvate.');
+  await page.click('[data-action="debug-tab"]');await page.fill('[data-role="plu-code"]','1');await page.fill('[data-role="plu-quantity"]','2');await page.check('[data-role="plu-confirm"]');await page.click('[data-action="plu-print"]');await page.waitForFunction(()=>document.querySelector('[data-role="message"]').textContent.startsWith('Bon trimis'));
+  assert.equal(printed.at(-1).path,'/api/cash-register/receipts-plu');assert.deepEqual(printed.at(-1).body.items,[{plu:'1',quantity:'2'}]);
+  await page.click('[data-action="plu-new-id"]');await page.click('[data-action="settings-tab"]');
+ }
  await page.evaluate(()=>window.scrollTo(0,0));
  if(process.env.CASH_UI_SCREENSHOT)await page.screenshot({path:process.env.CASH_UI_SCREENSHOT,fullPage:true});
  await page.setViewportSize({width:390,height:844});

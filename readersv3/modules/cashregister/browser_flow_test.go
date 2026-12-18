@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -66,6 +67,7 @@ func TestBrowserConfigurationPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	ds := saved.Modules.Cash.Devices
+	sort.Slice(ds, func(i, j int) bool { return ds[i].ID < ds[j].ID })
 	if len(ds) != 2 || ds[0].Name != "Recepție" || ds[0].Password != "1234" || !ds[0].Enabled || ds[1].Port != "COM5" {
 		b, _ := json.Marshal(ds)
 		t.Fatalf("persisted profiles incorrect: %s", b)
