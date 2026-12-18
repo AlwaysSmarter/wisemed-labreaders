@@ -31,6 +31,7 @@ func reply(seq byte, cmd int, data string, status byte) []byte {
 }
 
 type emulator struct {
+	pluPrice       string
 	mu             sync.Mutex
 	state          FiscalState
 	data           []byte
@@ -75,6 +76,26 @@ func (e *emulator) Write(b []byte) (int, error) {
 			data = fmt.Sprintf("0\t%d\t%d\t%d\t%d\t%d\t%s\t%s\t", open, s.Number, s.Z, s.FiscalNumber, s.Items, s.Amount, s.Paid)
 		case 48:
 			e.state = FiscalState{Open: true, Number: e.state.Number + 1, Z: 1, FiscalNumber: e.state.FiscalNumber + 1, Amount: "0.00", Paid: "0.00"}
+		case 107:
+			price := e.pluPrice
+			if price == "" {
+				price = "12.34"
+			}
+			data = "0\t1\t5\t1\t1\t0\t" + price + "\t0.00\t0.000\t1.000\t\t\t\t\tServiciu\t0\t"
+		case 58:
+			parts := strings.Split(payload, "\t")
+			if parts[2] != "" {
+				panic("PLU sale must use price from register")
+			}
+			value := e.pluPrice
+			if value == "" {
+				value = "12.34"
+			}
+			price, _ := scaled(value, 2, 999999999)
+			quantity, _ := scaled(parts[1], 3, 99999999)
+			previous, _ := money(e.state.Amount)
+			e.state.Amount = amount(previous + (price*quantity+500)/1000)
+			e.state.Items++
 		case 49:
 			p := strings.Split(payload, "\t")
 			price, _ := scaled(p[2], 2, 999999999)

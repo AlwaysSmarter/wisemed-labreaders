@@ -46,7 +46,7 @@ func (e *Engine) Reserve(owner string, r Receipt) (Operation, bool, error) {
 	if d == nil || !d.config.Enabled {
 		return o, false, errors.New("cash register unavailable")
 	}
-	if _, err = receiptCommands(d.config, r); err != nil {
+	if err = validateReceiptInput(d.config, r); err != nil {
 		return o, false, err
 	}
 	var count int

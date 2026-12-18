@@ -11,3 +11,9 @@ Utilizatorul a cerut livrare exclusiv surse prin Git; fără executabile/pachete
 Validare finală: `go test ./...` trecut direct în repository; `go test -race ./modules/cashregister` trecut; verificare Chrome headless a configurării, testului serial simulat, salvării, recuperării/anulării operațiilor WSM și layoutului mobil trecută. Testul comun WSS exclude acum și WiseMED Monitor, care este intenționat un utilitar local fără WSM.
 
 API-ul nou nu este compatibil direct cu rutele legacy /printtags, /printctags și /printmulttags. Acestea nu au fost implementate ca adaptor; integrarea nouă folosește API-ul documentat și WSM.
+
+## Extensia PLU și profiluri
+
+Implementate: selector de model fără limite tehnice afișate, Fiscal Printer implicit, trunchiere implicită sau eroare; catalog PLU paginat, comparație servicii/prețuri cash furnizate în cerere, publicare cu snapshot și recitire, emitere prin comanda 58 cu prețul din casă. API și Debug folosesc aceleași acțiuni. Recuperarea PLU păstrează snapshotul și nu repetă articolul confirmat de contoare; oprește reluarea dacă produsul s-a schimbat.
+
+Validare: suita completă `go test ./...`, teste cashregister cu race detector, WSM PLU și verificări Debug desktop/mobil trecute. Fără emitere pe hardware real. DP50 vechi are doar profilul de text, protocolul lui rămâne neimplementat. Descărcarea automată a serviciilor WiseMed nu este implementată; serviciile se furnizează în cerere. Publicarea stocului zero rămâne refuzată conform limitei din protocolul consultat.

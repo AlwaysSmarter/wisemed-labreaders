@@ -43,3 +43,10 @@ nu mai raportează suficiente informații, rezultatul trebuie verificat pe dispo
 Limită: alte programe/operatori nu trebuie să modifice bonul în timp ce este gestionat
 prin utilitar. Verificările de identitate și contoare detectează multe asemenea
 schimbări, dar nu pot demonstra identitatea conținutului dintr-un total numeric.
+
+## Profiluri de model
+
+- DP25 RO generația 2018: 72 caractere în denumire, 42 caractere pe rând — https://www.datecs.ro/casa-de-marcat-datecs-dp25.html
+- DP50 RO generația veche: 22 caractere în denumire — https://www.datecs.ro/casa-de-marcat-dp50.html
+
+Profilurile nu se extind automat la variante MX sau firmware internațional. Limita în octeți este conservatoare, aplicată după codare. Profilul DP50 este disponibil pentru configurare, dar emiterea este refuzată înaintea oricărei comenzi fiscale; suportul protocolului vechi rămâne separat. Validarea pe hardware rămâne necesară inclusiv pentru DP25.

@@ -97,6 +97,15 @@ func (e *Engine) execute(ctx context.Context, owner string, d *deviceState, cp c
 		if cp.Next > 1 && (before.Number != cp.Before.Number || before.Z != cp.Before.Z || before.FiscalNumber != cp.Before.FiscalNumber) {
 			return e.uncertain(owner, d, result, errors.New("receipt identity changed"))
 		}
+		if cmd.code == 58 {
+			index := cp.Next - 1 - len(cp.Receipt.Comments)
+			if index < 0 || index >= len(cp.Receipt.Items) {
+				return e.uncertain(owner, d, result, errors.New("invalid PLU checkpoint"))
+			}
+			if err := verifyPLUItem(ctx, cp.Device, d.client.command, cp.Receipt.Items[index]); err != nil {
+				return e.uncertain(owner, d, result, err)
+			}
+		}
 		if cmd.code == 53 {
 			parts := strings.Split(cmd.data, "\t")
 			expected, _ := money(parts[1])
@@ -168,7 +177,7 @@ func recoveryStep(cp checkpoint, now FiscalState) (bool, error) {
 		if unchanged && !now.Open {
 			return false, nil
 		}
-	case 49:
+	case 49, 58:
 		if same && now.Open && before.Open {
 			if unchanged {
 				return false, nil
@@ -257,6 +266,10 @@ func (e *Engine) Recover(ctx context.Context, owner, id string) (Operation, erro
 		}
 		if identity.Status[2]&0x28 != 0 {
 			return o, errors.New("device has an open receipt")
+		}
+		cp.Receipt, err = resolvePLUReceipt(ctx, cp.Device, d.client.command, cp.Receipt)
+		if err != nil {
+			return o, err
 		}
 		for _, item := range cp.Receipt.Items {
 			group := item.VATGroup

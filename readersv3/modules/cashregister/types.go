@@ -8,6 +8,9 @@ import (
 )
 
 type Device struct {
+	Model     string `json:"model,omitempty" yaml:"model"`
+	Mode      string `json:"mode,omitempty" yaml:"mode"`
+	LongNames string `json:"long_names,omitempty" yaml:"long_names"`
 	ID        string `json:"id" yaml:"id"`
 	Name      string `json:"name" yaml:"name"`
 	Type      string `json:"type" yaml:"type"`
@@ -52,6 +55,15 @@ func validateDevices(ds []Device) error {
 		}
 		ids[d.ID] = true
 		names[strings.ToLower(d.Name)] = true
+		if _, err := modelProfile(d.Model); err != nil {
+			return err
+		}
+		if d.Mode != "" && d.Mode != "fiscal-printer" && d.Mode != "cash-register" {
+			return fmt.Errorf("invalid operating mode")
+		}
+		if d.LongNames != "" && d.LongNames != "truncate" && d.LongNames != "error" {
+			return fmt.Errorf("invalid long_names policy")
+		}
 		if d.Type != "datecs-ro" {
 			return fmt.Errorf("supported type: datecs-ro (Daisy is not implemented)")
 		}
@@ -91,6 +103,7 @@ func validateDevices(ds []Device) error {
 }
 
 type Item struct {
+	PLU       string `json:"plu,omitempty"`
 	Name      string `json:"name"`
 	UnitPrice string `json:"unit_price"`
 	Quantity  string `json:"quantity"`
@@ -133,6 +146,13 @@ func scaled(s string, places int, max int64) (int64, error) {
 }
 func amount(v int64) string { return fmt.Sprintf("%d.%02d", v/100, v%100) }
 func receiptCommands(d Device, r Receipt) ([]command, error) {
+	profile, err := modelProfile(d.Model)
+	if err != nil {
+		return nil, err
+	}
+	if !profile.ReceiptSupported {
+		return nil, fmt.Errorf("model %s: receipt protocol not implemented", profile.Label)
+	}
 	if !identifier.MatchString(r.OperationID) || len(r.Items) == 0 || len(r.Items) > 500 || len(r.Comments) > 20 || !validText(r.FiscalCode, 32) {
 		return nil, fmt.Errorf("invalid receipt ID, items, comments or fiscal code")
 	}
@@ -152,8 +172,13 @@ func receiptCommands(d Device, r Receipt) ([]command, error) {
 		commands = append(commands, command{54, s + "\t0\t0\t0\t0\t0\t"})
 	}
 	total := int64(0)
-	for _, i := range r.Items {
-		if strings.TrimSpace(i.Name) == "" || !validText(i.Name, 72) || !validText(i.Unit, 8) {
+	for index, i := range r.Items {
+		name, err := itemName(d, i.Name)
+		if err != nil {
+			return nil, fmt.Errorf("item %d: %w", index+1, err)
+		}
+		i.Name = name
+		if strings.TrimSpace(i.Name) == "" || !validText(i.Name, 4096) || !validText(i.Unit, 8) {
 			return nil, fmt.Errorf("invalid item name/unit")
 		}
 		p, e := scaled(i.UnitPrice, 2, 999999999)
@@ -179,7 +204,14 @@ func receiptCommands(d Device, r Receipt) ([]command, error) {
 		if group < 1 || group > 7 {
 			return nil, fmt.Errorf("invalid item VAT group")
 		}
-		commands = append(commands, command{49, fmt.Sprintf("%s\t%d\t%s\t%d.%03d\t0\t\t1\t%s\t", i.Name, group, amount(p), q/1000, q%1000, i.Unit)})
+		if i.PLU != "" {
+			if _, err := pluCode(i.PLU); err != nil {
+				return nil, err
+			}
+			commands = append(commands, command{58, fmt.Sprintf("%s\t%d.%03d\t\t0\t\t", i.PLU, q/1000, q%1000)})
+		} else {
+			commands = append(commands, command{49, fmt.Sprintf("%s\t%d\t%s\t%d.%03d\t0\t\t1\t%s\t", i.Name, group, amount(p), q/1000, q%1000, i.Unit)})
+		}
 	}
 	commands = append(commands, command{53, fmt.Sprintf("%d\t%s\t", payment, amount(total))}, command{56, ""})
 	c := client{encoding: d.Encoding}
@@ -197,4 +229,40 @@ func receiptCommands(d Device, r Receipt) ([]command, error) {
 
 func samePort(a, b string) bool {
 	return strings.EqualFold(strings.TrimPrefix(a, `\\.\`), strings.TrimPrefix(b, `\\.\`))
+}
+
+// itemName applies model limits after encoding, without splitting characters.
+func itemName(d Device, name string) (string, error) {
+	profile, err := modelProfile(d.Model)
+	if err != nil {
+		return "", err
+	}
+	if !validText(name, 4096) {
+		return "", fmt.Errorf("invalid item name")
+	}
+	c := client{encoding: d.Encoding}
+	encoded, err := c.encode(name)
+	if err != nil {
+		return "", err
+	}
+	if len(encoded) <= profile.NameBytes && len([]rune(name)) <= profile.NameCharacters {
+		return name, nil
+	}
+	if d.LongNames == "error" {
+		return "", fmt.Errorf("model %s: item name exceeds %d characters / %d encoded bytes", profile.Label, profile.NameCharacters, profile.NameBytes)
+	}
+	end, count := 0, 0
+	for _, r := range name {
+		next := end + len(string(r))
+		b, err := c.encode(name[:next])
+		if err != nil {
+			return "", err
+		}
+		if len(b) > profile.NameBytes || count >= profile.NameCharacters {
+			return name[:end], nil
+		}
+		end = next
+		count++
+	}
+	return name, nil
 }

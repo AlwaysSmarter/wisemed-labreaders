@@ -55,6 +55,10 @@ func TestWSMHTTPParityAndIsolation(t *testing.T) {
 		}
 		return out
 	}
+	denied := call("operator", "POST", "devices/front/publish-product", map[string]any{"confirm": true}, false)
+	if denied.Status != 403 {
+		t.Fatal("nonadmin publication", denied)
+	}
 	out := call("operator", "PUT", "devices", []Device{testDevice()}, false)
 	if out.Status != 403 {
 		t.Fatal("nonadmin changed config", out)
@@ -128,4 +132,45 @@ func TestOtherDeviceCanReserveWhilePrinting(t *testing.T) {
 	}
 	close(gate)
 	<-done
+}
+
+func TestPLUWSMEndpoint(t *testing.T) {
+	rt := &testRuntime{dir: t.TempDir(), mux: http.NewServeMux(), services: map[string]any{}}
+	os.WriteFile(rt.ConfigPath(), []byte("analyzer:\n  protocol: cash-register\nmodules: {}\n"), 0600)
+	m := &Module{}
+	if err := m.Init(rt); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.cancel(); m.tasks.Wait(); m.engine.Close() })
+	if err := m.engine.Configure([]Device{pluDevice()}, func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	sim := newEmulator()
+	m.engine.open = sim.open
+	raw, _ := json.Marshal(pluReceipt())
+	call := func(path string) apibridge.Response {
+		out, err := apibridge.Invoke(context.Background(), rt.mux, apibridge.Principal{TenantID: "tenant", Subject: "operator"}, apibridge.Request{Method: "POST", Path: "/api/cash-register/" + path, Body: raw})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if out := call("receipts"); out.Status != 400 {
+		t.Fatal("wrong endpoint accepted", out)
+	}
+	if out := call("receipts-plu"); out.Status != 202 {
+		t.Fatal(out)
+	}
+	m.tasks.Wait()
+	op, err := m.engine.Get("wsm:tenant:operator", pluReceipt().OperationID)
+	if err != nil || op.State != "completed" || sim.calls[58] != 1 || sim.calls[49] != 0 {
+		t.Fatal(op, err, sim.calls)
+	}
+	if out := call("receipts-plu"); out.Status != 202 {
+		t.Fatal(out)
+	}
+	m.tasks.Wait()
+	if sim.calls[58] != 1 {
+		t.Fatal("duplicate sale")
+	}
 }

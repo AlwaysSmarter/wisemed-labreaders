@@ -323,7 +323,7 @@ func (e *Engine) Print(ctx context.Context, owner string, r Receipt) (Operation,
 			return old, nil
 		}
 	}
-	_, err = receiptCommands(d.config, r)
+	err = validateReceiptInput(d.config, r)
 	if err != nil {
 		return empty, err
 	}
@@ -345,6 +345,10 @@ func (e *Engine) Print(ctx context.Context, owner string, r Receipt) (Operation,
 	d.identity = identity
 	if identity.Status[2]&0x28 != 0 {
 		return empty, errors.New("device already has an open receipt; resolve it on the cash register")
+	}
+	r, err = resolvePLUReceipt(ctx, d.config, d.client.command, r)
+	if err != nil {
+		return empty, err
 	}
 	for _, item := range r.Items {
 		group := item.VATGroup

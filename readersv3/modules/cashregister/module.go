@@ -157,6 +157,8 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		owner = requested
 	}
 	switch {
+	case path == "models" && r.Method == "GET":
+		writeJSON(w, 200, modelProfiles())
 	case path == "devices" && r.Method == "GET":
 		writeJSON(w, 200, m.engine.Status())
 	case path == "devices" && r.Method == "PUT":
@@ -223,6 +225,64 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch parts[2] {
+		case "publish-product":
+			if !admin {
+				fail(403, errors.New("administrator required"))
+				return
+			}
+			var request PublishRequest
+			if err := decode(w, r, &request); err != nil {
+				fail(400, err)
+				return
+			}
+			out, err := m.engine.PublishProduct(r.Context(), parts[1], request)
+			if err != nil {
+				if out.Error == "" {
+					out.Error = err.Error()
+				}
+				writeJSON(w, 409, out)
+				return
+			}
+			writeJSON(w, 200, out)
+		case "catalog":
+			var request struct {
+				Start int `json:"start"`
+				Limit int `json:"limit"`
+			}
+			if err := decode(w, r, &request); err != nil {
+				fail(400, err)
+				return
+			}
+			if request.Start == 0 {
+				request.Start = 1
+			}
+			if request.Limit == 0 {
+				request.Limit = 100
+			}
+			out, err := m.engine.Catalog(r.Context(), parts[1], request.Start, request.Limit)
+			if err != nil {
+				fail(409, err)
+				return
+			}
+			writeJSON(w, 200, out)
+		case "match-services":
+			if !admin {
+				fail(403, errors.New("administrator required"))
+				return
+			}
+			var request struct {
+				Services []CashService `json:"services"`
+			}
+			if err := decode(w, r, &request); err != nil {
+				fail(400, err)
+				return
+			}
+			out, err := m.engine.MatchServices(r.Context(), parts[1], request.Services)
+			if err != nil {
+				fail(409, err)
+				return
+			}
+			writeJSON(w, 200, out)
 		case "test":
 			out, err := m.engine.Probe(r.Context(), parts[1])
 			if err != nil {
@@ -247,11 +307,17 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, out)
-	case path == "receipts" && r.Method == "POST":
+	case (path == "receipts" || path == "receipts-plu") && r.Method == "POST":
 		var receipt Receipt
 		if err := decode(w, r, &receipt); err != nil {
 			fail(400, err)
 			return
+		}
+		for _, item := range receipt.Items {
+			if (path == "receipts-plu") != (item.PLU != "") {
+				fail(400, errors.New("use receipts-plu for PLU items and receipts for free-text items"))
+				return
+			}
 		}
 		out, err := m.submit(owner, receipt)
 		if err != nil {

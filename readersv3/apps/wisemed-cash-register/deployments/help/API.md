@@ -71,3 +71,36 @@ Configurare Device:
 
 ID-ul stabil rutează operațiile; numele configurabil apare în lista de case,
 interfață și WSM. Pentru o casă diferită se trimite alt device_id, în aceeași instanță.
+
+## Mod și denumiri lungi
+
+Pe fiecare dispozitiv, `mode` implicit este `fiscal-printer`. Valoarea `cash-register` activează emiterea PLU pentru modelul DP25 RO suportat. `long_names` implicit este `truncate`; valoarea `error` respinge denumirile prea lungi înainte de emitere. Câmpul `model` selectează profilul returnat de `GET /api/cash-register/models`. `dp25-ro-2018` limitează denumirile la 72 caractere / 72 octeți și indică 42 caractere pe rând. `dp50-ro-legacy` are profil de text de 22 caractere / 22 octeți, dar emiterea este blocată deoarece protocolul acestei generații nu este implementat. Valoarea absentă păstrează profilul RO existent (72 octeți); nu detectează automat modelul. Limitele de octeți sunt limite conservatoare ale utilitarului. Lățimea rândului nu trunchiază denumirile. Trunchierea nu taie caractere multioctet și nu elimină spații.
+
+## Citire catalog PLU și asociere servicii
+
+Necesită `model: dp25-ro-2018`. Aceeași autentificare locală/WSM ca celelalte operații.
+
+- `POST devices/{id}/catalog` cu `{"start":1,"limit":100}`: `products`, `total`, `next` (absent la final). Repetă cu `start: next`. Paginile sunt citiri live, nu un snapshot atomic între cereri.
+- `POST devices/{id}/match-services` (administrator) cu `{"services":[{"code":"1","name":"VSH","cash_price":"20.00"}]}`: asociază codul numeric cu PLU din casă și întoarce `matched` sau `price_differs`, serviciul și produsul. Maximum 100 servicii/cerere. Zerourile inițiale sunt normalizate; coliziunile sunt respinse. Erorile de citire nu sunt interpretate ca produse inexistente.
+
+Serviciile și prețurile cash se furnizează în cerere; nu este încă legat un endpoint WiseMed de descărcare automată. Comparația nu persistă și nu publică modificări. Catalogul are acces serial exclusiv per casă și buget de 60 secunde/cerere. Emiterea prin PLU folosește endpointul `receipts-plu`. Acțiunile de citire/comparație sunt disponibile în Debug.
+
+## Publicare produs PLU
+
+`POST devices/{id}/publish-product`, administrator, model `dp25-ro-2018`. Corp: `confirm:true`, `product` complet și fie `create:true`, fie `expected` (produsul complet primit la citire). `product` include `code`, `name`, `price`, `vat_group`, `department`, `group`, `price_type`, `unit`, `stock` și `barcodes` (patru șiruri). Pentru actualizarea prețului, copiază produsul citit în `product` și schimbă doar `price`; păstrează originalul în `expected`.
+
+Se verifică existența și snapshotul, se scrie o singură dată și se recitește. Rezultate: `confirmed`, `unchanged`, `not_sent`, `unknown`. Erorile întorc HTTP 409 și corpul rezultatului; `unknown` cere recitirea catalogului înaintea unei noi încercări. Nu există reluare automată. Un produs deja identic nu este rescris. Trunchierea aplicată este indicată prin `original_name`. Nu se modifică produse cât există bonuri deschise/pending. Publicarea este per produs, nu tranzacție pentru un catalog întreg. Stock este absolut, fără flag de adunare; intervalul transmis acceptat de implementare este 0.001–99999.999 conform protocolului consultat. Dacă stocul citit este zero, publicarea este refuzată; nu se inventează stoc pentru o actualizare de preț.
+
+Compararea și scrierea nu pot fi atomice față de programe externe sau modificări manuale la casă; utilitarul trebuie să fie singurul gestionar al catalogului în timpul publicării. Acțiunea este disponibilă și în Debug. Nu a fost verificată pe hardware fizic.
+
+## Bonuri prin PLU
+
+`POST /api/cash-register/receipts-plu`, prin HTTP sau WSM, necesită pe dispozitiv `mode: cash-register`, `model: dp25-ro-2018`. Exemplu:
+
+```json
+{"operation_id":"plu-bon-1","device_id":"receptie","items":[{"plu":"1"},{"plu":"2","quantity":"1.000"}],"payment":"cash"}
+```
+
+Cantitatea omisă devine 1.000. Denumirea, prețul, TVA-ul și unitatea nu sunt acceptate din cerere; sunt citite din casă. Endpointul întoarce 202 cu operația, iar urmărirea, recuperarea și anularea folosesc aceleași endpointuri ca bonurile Fiscal Printer. Sunt păstrate CIF-ul și comentariile opționale. Nu sunt acceptate bonuri mixte cu articole libere și PLU.
+
+Comanda 58 trimite codul și cantitatea, fără suprascrierea prețului. Snapshotul citit se salvează în checkpoint înaintea emiterii. Înaintea fiecărei vânzări PLU se recitesc numele, TVA-ul și prețul; o diferență oprește emiterea/recuperarea. O vânzare deja confirmată prin contoarele bonului nu este repetată. Accesul extern simultan la catalog nu poate fi serializat de utilitar; totalul este verificat înaintea plății. Testele folosesc o casă simulată; acceptanța hardware rămâne necesară.
