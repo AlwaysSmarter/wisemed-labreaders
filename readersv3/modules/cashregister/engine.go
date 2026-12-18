@@ -18,6 +18,7 @@ import (
 )
 
 type deviceState struct {
+	finding   bool
 	mu        sync.Mutex
 	config    Device
 	client    *client
@@ -41,6 +42,7 @@ type Operation struct {
 	Fiscal   *FiscalState `json:"fiscal,omitempty"`
 }
 type Engine struct {
+	findPorts     map[string]bool
 	reservationMu sync.Mutex
 	mu            sync.RWMutex
 	devices       map[string]*deviceState
@@ -119,6 +121,9 @@ func (e *Engine) Configure(ds []Device, save func() error) error {
 	if e.closed {
 		return errors.New("service stopped")
 	}
+	if len(e.findPorts) > 0 {
+		return errors.New("stop serial discovery before changing configuration")
+	}
 	for id, old := range e.devices {
 		unchanged := false
 		for _, d := range ds {
@@ -156,6 +161,9 @@ func (e *Engine) Configure(ds []Device, save func() error) error {
 	return nil
 }
 func (d *deviceState) connect(open func(Device) (*client, error)) error {
+	if d.finding {
+		return errors.New("serial port discovery in progress")
+	}
 	if !d.config.Enabled {
 		return errors.New("device disabled")
 	}
@@ -165,6 +173,7 @@ func (d *deviceState) connect(open func(Device) (*client, error)) error {
 			d.lastError = err.Error()
 			return err
 		}
+		c.daisy = d.config.Type == "daisy-ro"
 		d.client = c
 	}
 	return nil
@@ -343,8 +352,14 @@ func (e *Engine) Print(ctx context.Context, owner string, r Receipt) (Operation,
 		return empty, err
 	}
 	d.identity = identity
+	if d.config.Type == "daisy-ro" && identity.Status[2]&0x40 == 0 {
+		return empty, errors.New("Daisy must be in PC mode before printing")
+	}
 	if identity.Status[2]&0x28 != 0 {
 		return empty, errors.New("device already has an open receipt; resolve it on the cash register")
+	}
+	if err = daisyPreflight(ctx, d.config, d.client, r); err != nil {
+		return empty, err
 	}
 	r, err = resolvePLUReceipt(ctx, d.config, d.client.command, r)
 	if err != nil {
@@ -355,7 +370,7 @@ func (e *Engine) Print(ctx context.Context, owner string, r Receipt) (Operation,
 		if group == 0 {
 			group = d.config.VATGroup
 		}
-		if !identity.VAT[group-1].Enabled {
+		if group < 1 || group > len(identity.VAT) || !identity.VAT[group-1].Enabled {
 			return empty, fmt.Errorf("VAT group %d disabled on device", group)
 		}
 	}

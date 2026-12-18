@@ -43,7 +43,7 @@ func (e *Engine) Reserve(owner string, r Receipt) (Operation, bool, error) {
 		return o, false, err
 	}
 	d := e.devices[r.DeviceID]
-	if d == nil || !d.config.Enabled {
+	if d == nil || !d.config.Enabled || d.finding {
 		return o, false, errors.New("cash register unavailable")
 	}
 	if err = validateReceiptInput(d.config, r); err != nil {
@@ -145,6 +145,11 @@ func (e *Engine) Test(ctx context.Context, cfg Device) (Identity, error) {
 	if e.closed {
 		return Identity{}, errors.New("service stopped")
 	}
+	for port := range e.findPorts {
+		if samePort(port, cfg.Port) {
+			return Identity{}, errors.New("serial discovery in progress")
+		}
+	}
 	// The exclusive engine lock also keeps live receipts from sharing this port.
 	for _, d := range e.devices {
 		if samePort(d.config.Port, cfg.Port) && d.client != nil {
@@ -156,6 +161,7 @@ func (e *Engine) Test(ctx context.Context, cfg Device) (Identity, error) {
 	if err != nil {
 		return Identity{}, err
 	}
+	c.daisy = cfg.Type == "daisy-ro"
 	defer c.port.Close()
 	return c.probe(ctx)
 }
@@ -215,7 +221,11 @@ func (e *Engine) Cancel(ctx context.Context, owner, id string) (Operation, error
 	if err = e.saveCheckpoint(owner, id, cp); err != nil {
 		return o, err
 	}
-	if _, err = d.client.command(ctx, 60, ""); err != nil {
+	cancelCommand := 60
+	if d.config.Type == "daisy-ro" {
+		cancelCommand = 130
+	}
+	if _, err = d.client.command(ctx, cancelCommand, ""); err != nil {
 		return e.uncertain(owner, d, o, err)
 	}
 	now, err = d.client.fiscalState(ctx)

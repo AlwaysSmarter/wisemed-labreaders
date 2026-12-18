@@ -16,6 +16,7 @@ type ModelProfile struct {
 
 func modelProfiles() []ModelProfile {
 	return []ModelProfile{
+		{"daisy-compact-m-ro", "Daisy Compact M · România", 30, 30, 32, true, "https://daisy-tech.ro/case-de-marcat/daisy-compact-m/"},
 		{"", "Profil RO existent · model nespecificat", 72, 72, 0, true, ""},
 		{"dp25-ro-2018", "Datecs DP25 · România, generația 2018", 72, 72, 42, true, "https://www.datecs.ro/casa-de-marcat-datecs-dp25.html"},
 		{"dp50-ro-legacy", "Datecs DP50 · România, generația veche (protocol neimplementat)", 22, 22, 0, false, "https://www.datecs.ro/casa-de-marcat-dp50.html"},

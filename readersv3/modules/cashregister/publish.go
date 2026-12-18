@@ -45,7 +45,7 @@ func normalizeProduct(d Device, p PLUProduct) (PLUProduct, error) {
 		return p, fmt.Errorf("stock must be 0.001..99999.999")
 	}
 	p.Stock = fmt.Sprintf("%d.%03d", stock/1000, stock%1000)
-	if p.VATGroup < 1 || p.VATGroup > 7 || p.Department < 0 || p.Department > 99 || p.Group < 1 || p.Group > 99 || p.PriceType < 0 || p.PriceType > 2 || p.Unit < 0 || p.Unit > 19 {
+	if p.VATGroup < 1 || p.VATGroup > 7 || p.Department < 0 || p.Department > departmentLimit(d) || p.Group < 1 || p.Group > 99 || p.PriceType < 0 || p.PriceType > 2 || p.Unit < 0 || p.Unit > 19 {
 		return p, fmt.Errorf("invalid PLU metadata")
 	}
 	for _, b := range p.Barcodes {
@@ -179,8 +179,8 @@ func (e *Engine) PublishProduct(ctx context.Context, id string, req PublishReque
 	if e.closed || d == nil || !d.config.Enabled {
 		return out, fmt.Errorf("device unavailable")
 	}
-	if d.config.Model != "dp25-ro-2018" {
-		return out, fmt.Errorf("PLU publication requires the supported DP25 RO model")
+	if d.config.Model != "dp25-ro-2018" && d.config.Model != "daisy-compact-m-ro" {
+		return out, fmt.Errorf("PLU publication requires a supported model")
 	}
 	if !d.mu.TryLock() {
 		return out, fmt.Errorf("cash register busy")
@@ -217,4 +217,11 @@ func (e *Engine) PublishProduct(ctx context.Context, id string, req PublishReque
 		d.fail(err)
 	}
 	return out, err
+}
+
+func departmentLimit(d Device) int {
+	if d.Type == "daisy-ro" {
+		return 200
+	}
+	return 99
 }

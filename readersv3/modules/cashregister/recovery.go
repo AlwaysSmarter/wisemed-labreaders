@@ -22,6 +22,9 @@ type FiscalState struct {
 }
 
 func (c *client) fiscalState(ctx context.Context) (FiscalState, error) {
+	if c.daisy {
+		return c.daisyFiscalState(ctx)
+	}
 	var s FiscalState
 	r, err := c.command(ctx, 76, "")
 	if err != nil {
@@ -60,6 +63,7 @@ func money(s string) (int64, error) {
 }
 
 type checkpoint struct {
+	DaisyFiscal   int         `json:"daisy_fiscal,omitempty"`
 	CancelPending bool        `json:"cancel_pending"`
 	Receipt       Receipt     `json:"receipt"`
 	Device        Device      `json:"device"`
@@ -97,8 +101,24 @@ func (e *Engine) execute(ctx context.Context, owner string, d *deviceState, cp c
 		if cp.Next > 1 && (before.Number != cp.Before.Number || before.Z != cp.Before.Z || before.FiscalNumber != cp.Before.FiscalNumber) {
 			return e.uncertain(owner, d, result, errors.New("receipt identity changed"))
 		}
+		if cmd.code == 138 && cp.Device.Type == "daisy-ro" {
+			_, group, unit, err := d.client.daisyDepartmentInfo(ctx, daisyDepartment(cp.Device))
+			if err != nil {
+				return e.uncertain(owner, d, result, err)
+			}
+			if group != cp.Device.VATGroup {
+				return e.uncertain(owner, d, result, errors.New("Daisy department VAT changed; sale stopped"))
+			}
+			index := receiptItemIndex(cmds, cp.Next)
+			if index < 0 || index >= len(cp.Receipt.Items) {
+				return e.uncertain(owner, d, result, errors.New("invalid Daisy sale checkpoint"))
+			}
+			if _, err = validateDaisyUnit(ctx, d.client.command, unit, cp.Receipt.Items[index]); err != nil {
+				return e.uncertain(owner, d, result, err)
+			}
+		}
 		if cmd.code == 58 {
-			index := cp.Next - 1 - len(cp.Receipt.Comments)
+			index := receiptItemIndex(cmds, cp.Next)
 			if index < 0 || index >= len(cp.Receipt.Items) {
 				return e.uncertain(owner, d, result, errors.New("invalid PLU checkpoint"))
 			}
@@ -107,8 +127,7 @@ func (e *Engine) execute(ctx context.Context, owner string, d *deviceState, cp c
 			}
 		}
 		if cmd.code == 53 {
-			parts := strings.Split(cmd.data, "\t")
-			expected, _ := money(parts[1])
+			expected := receiptTotal(cp.Receipt)
 			actual, _ := money(before.Amount)
 			paid, _ := money(before.Paid)
 			if expected != actual || paid != 0 {
@@ -120,8 +139,14 @@ func (e *Engine) execute(ctx context.Context, owner string, d *deviceState, cp c
 		if err = e.saveCheckpoint(owner, result.ID, cp); err != nil {
 			return e.uncertain(owner, d, result, err)
 		}
-		if _, err = d.client.command(ctx, cmd.code, cmd.data); err != nil {
+		reply, commandErr := d.client.command(ctx, cmd.code, cmd.data)
+		if commandErr != nil {
+			err = commandErr
 			return e.uncertain(owner, d, result, err)
+		}
+		if cp.Device.Type == "daisy-ro" && cmd.code == 56 {
+			parts := strings.Split(reply.fields[0], ",")
+			cp.DaisyFiscal, _ = strconv.Atoi(parts[1])
 		}
 		cp.Next++
 		cp.Pending = false
@@ -138,6 +163,9 @@ func (e *Engine) execute(ctx context.Context, owner string, d *deviceState, cp c
 	}
 	result.State = "completed"
 	result.Error = ""
+	if cp.Device.Type == "daisy-ro" {
+		state.FiscalNumber = cp.DaisyFiscal
+	}
 	result.Fiscal = &state
 	return e.finish(owner, result)
 }
@@ -177,12 +205,12 @@ func recoveryStep(cp checkpoint, now FiscalState) (bool, error) {
 		if unchanged && !now.Open {
 			return false, nil
 		}
-	case 49, 58:
+	case 49, 58, 138:
 		if same && now.Open && before.Open {
 			if unchanged {
 				return false, nil
 			}
-			index := cp.Next - 1 - len(cp.Receipt.Comments)
+			index := receiptItemIndex(cmds, cp.Next)
 			if index >= 0 && index < len(cp.Receipt.Items) {
 				i := cp.Receipt.Items[index]
 				price, _ := scaled(i.UnitPrice, 2, 999999999)
@@ -202,6 +230,9 @@ func recoveryStep(cp checkpoint, now FiscalState) (bool, error) {
 			}
 		}
 	case 56:
+		if cp.Device.Type == "daisy-ro" && !now.Open {
+			return false, errors.New("Daisy close confirmation lost; verify final receipt on device, no reprint sent")
+		}
 		if same && now.Items == before.Items && a == b && p == q {
 			if !now.Open && before.Open {
 				return true, nil
@@ -267,6 +298,9 @@ func (e *Engine) Recover(ctx context.Context, owner, id string) (Operation, erro
 		if identity.Status[2]&0x28 != 0 {
 			return o, errors.New("device has an open receipt")
 		}
+		if err = daisyPreflight(ctx, cp.Device, d.client, cp.Receipt); err != nil {
+			return o, err
+		}
 		cp.Receipt, err = resolvePLUReceipt(ctx, cp.Device, d.client.command, cp.Receipt)
 		if err != nil {
 			return o, err
@@ -276,7 +310,7 @@ func (e *Engine) Recover(ctx context.Context, owner, id string) (Operation, erro
 			if group == 0 {
 				group = cp.Device.VATGroup
 			}
-			if !identity.VAT[group-1].Enabled {
+			if group < 1 || group > len(identity.VAT) || !identity.VAT[group-1].Enabled {
 				return o, fmt.Errorf("VAT group %d disabled", group)
 			}
 		}

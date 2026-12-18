@@ -104,3 +104,23 @@ Compararea și scrierea nu pot fi atomice față de programe externe sau modific
 Cantitatea omisă devine 1.000. Denumirea, prețul, TVA-ul și unitatea nu sunt acceptate din cerere; sunt citite din casă. Endpointul întoarce 202 cu operația, iar urmărirea, recuperarea și anularea folosesc aceleași endpointuri ca bonurile Fiscal Printer. Sunt păstrate CIF-ul și comentariile opționale. Nu sunt acceptate bonuri mixte cu articole libere și PLU.
 
 Comanda 58 trimite codul și cantitatea, fără suprascrierea prețului. Snapshotul citit se salvează în checkpoint înaintea emiterii. Înaintea fiecărei vânzări PLU se recitesc numele, TVA-ul și prețul; o diferență oprește emiterea/recuperarea. O vânzare deja confirmată prin contoarele bonului nu este repetată. Accesul extern simultan la catalog nu poate fi serializat de utilitar; totalul este verificat înaintea plății. Testele folosesc o casă simulată; acceptanța hardware rămâne necesară.
+
+## Daisy Compact M România
+
+`type: daisy-ro`, `model: daisy-compact-m-ro`; implicit `mode: fiscal-printer`. `department` selectează departamentul pentru vânzările libere (implicit 1). `POST devices/{id}/departments` citește numărul de departamente prin comanda 128 și lista prin 131 R. Întoarce `{id,name,vat_group,unit}`; codul F exclude doar departamentul inexistent, iar erorile de comunicație opresc cererea. În configurare, salvează casa și apasă „Citește departamentele din casă”; alegerea numelui selectează și TVA-ul citit. Lista nu reconfigurează casa.
+
+Daisy folosește o implementare serială separată. Identificare: 90; cote TVA: 97 (fără raport tipărit); stare: 76 T; anulare: 130. Fiscal Printer tipărește denumirea ca text fiscal, apoi înregistrează vânzarea în departamentul ales, cu preț liber. Departamentul trebuie să aibă TVA-ul configurat; utilitarul nu îl modifică implicit. Pentru CIF, cumpărătorul trebuie să existe deja în baza Daisy (57 cere un cumpărător programat). Casa trebuie pusă în modul PC.
+
+Catalogul, asocierea, publicarea și bonurile PLU folosesc aceleași endpointuri. Maximum 30.000 PLU; o singură valoare barcode; TVA și unitatea provin din departament. Grupul intern este 1 și price_type 0; opțiunile nesuportate sunt respinse. Citirea catalogului enumeră lista în bugetul de 60 secunde înainte de paginare; timeoutul nu returnează catalog incomplet drept succes.
+
+Recuperarea articolelor verifică seria, ultimul document, raportul fiscal și contoarele. Confirmarea pierdută a închiderii nu este dedusă automat: se cere verificare pe dispozitiv, fără emiterea altui bon. `fiscal.number` este numărul documentului citit cu 113; `fiscal.z` este ultimul raport din memorie (64), iar `fiscal.fiscal_number` este citit din confirmarea închiderii (56), când aceasta există. Nu se inventează numere fiscale.
+
+Pentru sume nenule în răspunsurile Daisy se cere separator zecimal explicit; formatele fără separator sunt respinse, fără presupuneri lei/bani. Firmware-ul și codarea trebuie verificate pe casa reală.
+
+### Find cash register (Datecs and Daisy)
+
+Admin-only `POST /api/cash-register/find` with `{"port":"COM3","exhaustive":false}` starts an asynchronous identification scan. Read progress using `GET /api/cash-register/find/{id}`; stop with `POST /api/cash-register/find/{id}/cancel`. Jobs are isolated by owner. Optional `timeout_ms` is 250–2000 (default 600).
+
+Both supported Datecs RO extended and Daisy RO protocols are tried: 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 baud; 5–8 data bits; none/even/odd parity; 1, 1.5, 2 stop bits. Unsupported OS/adapter combinations are skipped. Only identification command 90 is sent; two checksum-validated replies are required. Default stops on the first match; exhaustive mode records all working combinations. These are working communication settings, not necessarily a unique measurement of the hardware configuration. Exact model identification depends on firmware; choose the model separately. Legacy Datecs protocols outside the implemented extended protocol are not detected.
+
+States: running, found, not_found, cancelled. Results contain type, baud_rate, data_bits, parity, stop_bits and available identity. A scan reserves its port and refuses pending receipts. Configuration is not saved automatically. The configuration screen provides progress, cancellation and Apply controls. Real hardware verification is still required.

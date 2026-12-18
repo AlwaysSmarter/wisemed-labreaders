@@ -66,3 +66,7 @@ modelul și firmware-ul Datecs al clientului, hârtie scoasă/reintrodusă, înt
 legăturii și validarea feedbackului real. Implementarea folosește profilul RO extins
 al proiectului vechi; nu pretinde compatibilitate cu orice firmware Datecs.
 Nu se resetează memoria fiscală, nu se fiscalizează casa și nu se emit rapoarte Z.
+
+## Daisy Compact M
+
+Modelul Daisy Compact M RO este integrat cu protocol serial separat, în aceleași moduri Fiscal Printer și Cash Register. Se pot citi departamentele în configurare; selecția după nume preia TVA-ul citit. Catalogul, publicarea și emiterea PLU sunt expuse prin aceleași API-uri și Debug. Pentru vânzările libere, denumirea este tipărită ca text fiscal și vânzarea se face în departamentul ales. Vezi [API](docs/API.md) pentru limitările și pașii de pregătire a casei. Integrarea este testată cu emulator, nu validată pe hardware.

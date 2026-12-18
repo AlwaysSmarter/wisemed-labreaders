@@ -67,7 +67,7 @@ func parseProduct(r response) (PLUProduct, error) {
 		s        string
 		v        *int
 		min, max int
-	}{{f[2], &p.VATGroup, 1, 7}, {f[3], &p.Department, 0, 99}, {f[4], &p.Group, 1, 99}, {f[5], &p.PriceType, 0, 2}, {f[15], &p.Unit, 0, 19}} {
+	}{{f[2], &p.VATGroup, 1, 7}, {f[3], &p.Department, 0, 200}, {f[4], &p.Group, 1, 99}, {f[5], &p.PriceType, 0, 2}, {f[15], &p.Unit, 0, 19}} {
 		n, err := strconv.Atoi(field.s)
 		if err != nil || n < field.min || n > field.max {
 			return p, fmt.Errorf("invalid PLU metadata")
@@ -204,8 +204,8 @@ func (e *Engine) withCatalog(ctx context.Context, id string, fn func(context.Con
 	if e.closed || d == nil || !d.config.Enabled {
 		return fmt.Errorf("device unavailable")
 	}
-	if d.config.Model != "dp25-ro-2018" {
-		return fmt.Errorf("select the supported DP25 RO model before accessing PLU catalogues")
+	if d.config.Model != "dp25-ro-2018" && d.config.Model != "daisy-compact-m-ro" {
+		return fmt.Errorf("select a supported model before accessing PLU catalogues")
 	}
 	if !d.mu.TryLock() {
 		return fmt.Errorf("cash register busy")

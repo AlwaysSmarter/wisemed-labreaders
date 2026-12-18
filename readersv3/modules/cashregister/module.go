@@ -24,6 +24,8 @@ var dashboard []byte
 var uiJS []byte
 
 type Module struct {
+	findMu   sync.Mutex
+	findJobs map[string]*findJob
 	rt       module.Runtime
 	engine   *Engine
 	mu       sync.Mutex
@@ -157,6 +159,39 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		owner = requested
 	}
 	switch {
+	case path == "find" && r.Method == "POST":
+		if !admin {
+			fail(403, errors.New("administrator required"))
+			return
+		}
+		var req FindRequest
+		if err := decode(w, r, &req); err != nil {
+			fail(400, err)
+			return
+		}
+		out, err := m.startFind(owner, req)
+		if err != nil {
+			fail(409, err)
+			return
+		}
+		writeJSON(w, 202, out)
+	case strings.HasPrefix(path, "find/"):
+		if !admin {
+			fail(403, errors.New("administrator required"))
+			return
+		}
+		parts := strings.Split(path, "/")
+		stop := len(parts) == 3 && parts[2] == "cancel" && r.Method == "POST"
+		if !stop && !(len(parts) == 2 && r.Method == "GET") {
+			http.NotFound(w, r)
+			return
+		}
+		out, ok := m.findStatus(owner, parts[1], stop)
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		writeJSON(w, 200, out)
 	case path == "models" && r.Method == "GET":
 		writeJSON(w, 200, modelProfiles())
 	case path == "devices" && r.Method == "GET":
@@ -241,6 +276,13 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 					out.Error = err.Error()
 				}
 				writeJSON(w, 409, out)
+				return
+			}
+			writeJSON(w, 200, out)
+		case "departments":
+			out, err := m.engine.Departments(r.Context(), parts[1])
+			if err != nil {
+				fail(409, err)
 				return
 			}
 			writeJSON(w, 200, out)

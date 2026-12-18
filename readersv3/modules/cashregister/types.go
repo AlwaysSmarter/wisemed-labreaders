@@ -8,24 +8,25 @@ import (
 )
 
 type Device struct {
-	Model     string `json:"model,omitempty" yaml:"model"`
-	Mode      string `json:"mode,omitempty" yaml:"mode"`
-	LongNames string `json:"long_names,omitempty" yaml:"long_names"`
-	ID        string `json:"id" yaml:"id"`
-	Name      string `json:"name" yaml:"name"`
-	Type      string `json:"type" yaml:"type"`
-	Port      string `json:"port" yaml:"port"`
-	BaudRate  int    `json:"baud_rate" yaml:"baud_rate"`
-	DataBits  int    `json:"data_bits" yaml:"data_bits"`
-	Parity    string `json:"parity" yaml:"parity"`
-	StopBits  string `json:"stop_bits" yaml:"stop_bits"`
-	Encoding  string `json:"encoding" yaml:"encoding"`
-	TimeoutMS int    `json:"timeout_ms" yaml:"timeout_ms"`
-	VATGroup  int    `json:"vat_group" yaml:"vat_group"`
-	Operator  int    `json:"operator" yaml:"operator"`
-	Password  string `json:"password,omitempty" yaml:"password"`
-	POS       int    `json:"pos" yaml:"pos"`
-	Enabled   bool   `json:"enabled" yaml:"enabled"`
+	Department int    `json:"department,omitempty" yaml:"department"`
+	Model      string `json:"model,omitempty" yaml:"model"`
+	Mode       string `json:"mode,omitempty" yaml:"mode"`
+	LongNames  string `json:"long_names,omitempty" yaml:"long_names"`
+	ID         string `json:"id" yaml:"id"`
+	Name       string `json:"name" yaml:"name"`
+	Type       string `json:"type" yaml:"type"`
+	Port       string `json:"port" yaml:"port"`
+	BaudRate   int    `json:"baud_rate" yaml:"baud_rate"`
+	DataBits   int    `json:"data_bits" yaml:"data_bits"`
+	Parity     string `json:"parity" yaml:"parity"`
+	StopBits   string `json:"stop_bits" yaml:"stop_bits"`
+	Encoding   string `json:"encoding" yaml:"encoding"`
+	TimeoutMS  int    `json:"timeout_ms" yaml:"timeout_ms"`
+	VATGroup   int    `json:"vat_group" yaml:"vat_group"`
+	Operator   int    `json:"operator" yaml:"operator"`
+	Password   string `json:"password,omitempty" yaml:"password"`
+	POS        int    `json:"pos" yaml:"pos"`
+	Enabled    bool   `json:"enabled" yaml:"enabled"`
 }
 
 var identifier = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
@@ -64,8 +65,21 @@ func validateDevices(ds []Device) error {
 		if d.LongNames != "" && d.LongNames != "truncate" && d.LongNames != "error" {
 			return fmt.Errorf("invalid long_names policy")
 		}
-		if d.Type != "datecs-ro" {
-			return fmt.Errorf("supported type: datecs-ro (Daisy is not implemented)")
+		if d.Type != "datecs-ro" && d.Type != "daisy-ro" {
+			return fmt.Errorf("supported types: datecs-ro, daisy-ro")
+		}
+		if (d.Type == "daisy-ro") != (d.Model == "daisy-compact-m-ro") {
+			return fmt.Errorf("model and protocol mismatch")
+		}
+		if d.Type == "daisy-ro" {
+			if d.VATGroup > 5 || d.Operator > 20 || len(d.Password) > 6 || d.Department < 0 || d.Department > 200 {
+				return fmt.Errorf("invalid Daisy operator, VAT group or department")
+			}
+			for _, ch := range d.Password {
+				if ch < '0' || ch > '9' {
+					return fmt.Errorf("Daisy password must contain digits")
+				}
+			}
 		}
 		if strings.TrimSpace(d.Port) == "" || !validText(d.Port, 256) {
 			return fmt.Errorf("serial port is required")
@@ -146,6 +160,9 @@ func scaled(s string, places int, max int64) (int64, error) {
 }
 func amount(v int64) string { return fmt.Sprintf("%d.%02d", v/100, v%100) }
 func receiptCommands(d Device, r Receipt) ([]command, error) {
+	if d.Type == "daisy-ro" {
+		return daisyReceiptCommands(d, r)
+	}
 	profile, err := modelProfile(d.Model)
 	if err != nil {
 		return nil, err

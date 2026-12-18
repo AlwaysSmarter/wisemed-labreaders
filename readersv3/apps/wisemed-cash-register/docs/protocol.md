@@ -50,3 +50,13 @@ schimbări, dar nu pot demonstra identitatea conținutului dintr-un total numeri
 - DP50 RO generația veche: 22 caractere în denumire — https://www.datecs.ro/casa-de-marcat-dp50.html
 
 Profilurile nu se extind automat la variante MX sau firmware internațional. Limita în octeți este conservatoare, aplicată după codare. Profilul DP50 este disponibil pentru configurare, dar emiterea este refuzată înaintea oricărei comenzi fiscale; suportul protocolului vechi rămâne separat. Validarea pe hardware rămâne necesară inclusiv pentru DP25.
+
+## Daisy Compact M RO
+
+Sursă de protocol: PCBFDPC-v.01-ro, May 2018, document publicat de distribuitor: https://drive.google.com/file/d/1gGoql_kyGm-EgQGGDD2mho1h-osYL4vR/view
+Pagina de integrare: https://www.case-de-marcat.ro/download/tutoriale-case-de-marcat/instalare-dprint-romania
+Model: https://daisy-tech.ro/case-de-marcat/daisy-compact-m/
+
+Cadrul Daisy are LEN/CMD de un octet și șase octeți de status; nu este protocolul Datecs extins. Datele comenzilor sunt separate prin virgulă sau delimitatori specifici. Driverul Go comunică direct, fără dependență de DPrint. Portul trebuie deținut exclusiv de utilitar. Modelul din identificare este cel configurat; comanda 90 nu confirmă explicit denumirea modelului. Țara RO se validează prin codul 9.
+
+Teste automate: cadre și checksum, răspuns gol valid, citirea departamentelor și catalogului, publicare cu recitire, emitere liberă/PLU, recuperare după repornire înainte/după articol, anulare 130, închidere cu confirmare pierdută. Acceptanța fizică nu a fost efectuată.

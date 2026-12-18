@@ -13,8 +13,8 @@ func validateReceiptInput(d Device, r Receipt) error {
 	copyR.Items = append([]Item(nil), r.Items...)
 	for i, item := range r.Items {
 		if d.Mode == "cash-register" {
-			if d.Model != "dp25-ro-2018" {
-				return fmt.Errorf("PLU receipts require the supported DP25 RO model")
+			if d.Model != "dp25-ro-2018" && d.Model != "daisy-compact-m-ro" {
+				return fmt.Errorf("PLU receipts require a supported model")
 			}
 			if _, err := pluCode(item.PLU); err != nil {
 				return err
@@ -59,6 +59,12 @@ func resolvePLUReceipt(ctx context.Context, d Device, call pluCommand, r Receipt
 		if p.Code != strconv.Itoa(code) {
 			return r, fmt.Errorf("PLU response mismatch")
 		}
+		if d.Type == "daisy-ro" {
+			item.Unit, err = validateDaisyUnit(ctx, call, p.Unit, item)
+			if err != nil {
+				return r, err
+			}
+		}
 		item.PLU = p.Code
 		item.Name = p.Name
 		item.UnitPrice = p.Price
@@ -79,6 +85,11 @@ func verifyPLUItem(ctx context.Context, d Device, call pluCommand, item Item) er
 	p, err := parseProduct(result)
 	if err != nil {
 		return err
+	}
+	if d.Type == "daisy-ro" {
+		if _, err = validateDaisyUnit(ctx, call, p.Unit, item); err != nil {
+			return err
+		}
 	}
 	c := client{encoding: d.Encoding}
 	a, ae := c.encode(item.Name)

@@ -19,6 +19,9 @@ type wirePort interface {
 	SetReadTimeout(time.Duration) error
 }
 type client struct {
+	daisy    bool
+	catalog  []PLUProduct
+	cursor   int
 	port     wirePort
 	seq      byte
 	timeout  time.Duration
@@ -118,6 +121,12 @@ func (c *client) encode(s string) ([]byte, error) {
 	return charmap.Windows1250.NewEncoder().Bytes([]byte(s))
 }
 func (c *client) command(ctx context.Context, cmd int, data string) (response, error) {
+	if c.daisy && cmd == 107 {
+		return c.daisyPLU(ctx, data)
+	}
+	return c.wireCommand(ctx, cmd, data)
+}
+func (c *client) wireCommand(ctx context.Context, cmd int, data string) (response, error) {
 	var empty response
 	payload, e := c.encode(data)
 	if e != nil {
@@ -127,7 +136,11 @@ func (c *client) command(ctx context.Context, cmd int, data string) (response, e
 	if c.seq < 32 {
 		c.seq = 32
 	}
-	b, e := frame(c.seq, cmd, payload)
+	makeFrame := frame
+	if c.daisy {
+		makeFrame = daisyFrame
+	}
+	b, e := makeFrame(c.seq, cmd, payload)
 	if e != nil {
 		return empty, e
 	}
@@ -168,7 +181,11 @@ func (c *client) command(ctx context.Context, cmd int, data string) (response, e
 			return empty, errors.New("oversized response")
 		}
 		if v == 3 {
-			r, e := parseFrame(buf, c.seq, cmd)
+			parse := parseFrame
+			if c.daisy {
+				parse = parseDaisyFrame
+			}
+			r, e := parse(buf, c.seq, cmd)
 			if e != nil {
 				return r, e
 			}
@@ -178,10 +195,34 @@ func (c *client) command(ctx context.Context, cmd int, data string) (response, e
 					r.fields[i] = string(v)
 				}
 			}
+			if c.daisy {
+				raw, _ := daisyRaw(r)
+				switch cmd {
+				case 48, 56, 130:
+					parts := strings.Split(raw, ",")
+					if len(parts) != 2 {
+						return r, fmt.Errorf("invalid Daisy receipt confirmation")
+					}
+					for _, part := range parts {
+						n, err := strconv.Atoi(part)
+						if err != nil || n < 0 {
+							return r, fmt.Errorf("invalid Daisy receipt counter")
+						}
+					}
+				case 53:
+					if len(raw) < 2 || (raw[0] != 'D' && raw[0] != 'R') {
+						return r, fmt.Errorf("Daisy payment refused: %s", raw)
+					}
+				case 54, 57, 58, 138:
+					if raw != "" {
+						return r, fmt.Errorf("unexpected Daisy acknowledgement: %s", raw)
+					}
+				}
+			}
 			return r, nil
 		}
 	}
-	return empty, errors.New("Datecs response timeout; outcome may be unknown")
+	return empty, errors.New("Fiscal device response timeout; outcome may be unknown")
 }
 func openClient(d Device) (*client, error) {
 	parity := map[string]serial.Parity{"none": serial.NoParity, "even": serial.EvenParity, "odd": serial.OddParity}
@@ -196,7 +237,7 @@ func openClient(d Device) (*client, error) {
 	}
 	p.ResetInputBuffer()
 	// Random startup sequence avoids always reusing the device's last sequence.
-	return &client{port: p, seq: byte(32 + time.Now().UnixNano()%223), timeout: time.Duration(d.TimeoutMS) * time.Millisecond, encoding: d.Encoding}, nil
+	return &client{daisy: d.Type == "daisy-ro", port: p, seq: byte(32 + time.Now().UnixNano()%223), timeout: time.Duration(d.TimeoutMS) * time.Millisecond, encoding: d.Encoding}, nil
 }
 
 type VAT struct {
@@ -213,6 +254,9 @@ type Identity struct {
 }
 
 func (c *client) probe(ctx context.Context) (Identity, error) {
+	if c.daisy {
+		return c.daisyProbe(ctx)
+	}
 	var out Identity
 	r, e := c.command(ctx, 90, "\t")
 	if e != nil {
