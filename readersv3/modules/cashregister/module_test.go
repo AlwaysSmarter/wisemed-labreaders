@@ -174,3 +174,31 @@ func TestPLUWSMEndpoint(t *testing.T) {
 		t.Fatal("duplicate sale")
 	}
 }
+
+type dashboardSession struct{ valid bool }
+
+func (s *dashboardSession) SessionIdentity(*http.Request) (string, bool, bool) {
+	return "operator", true, s.valid
+}
+
+func TestDashboardRequiresLogin(t *testing.T) {
+	guard := &dashboardSession{}
+	rt := &testRuntime{dir: t.TempDir(), mux: http.NewServeMux(), services: map[string]any{"local-http-control": guard}}
+	m := &Module{}
+	if err := m.Init(rt); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.cancel(); m.engine.Close() })
+	for _, valid := range []bool{false, true, false} {
+		guard.valid = valid
+		w := httptest.NewRecorder()
+		rt.mux.ServeHTTP(w, httptest.NewRequest("GET", "/cash-register/", nil))
+		if valid {
+			if w.Code != http.StatusOK {
+				t.Fatalf("authenticated dashboard: %d", w.Code)
+			}
+		} else if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/settings/reader?cash_register_login=1" {
+			t.Fatalf("login redirect: %d %s", w.Code, w.Header().Get("Location"))
+		}
+	}
+}

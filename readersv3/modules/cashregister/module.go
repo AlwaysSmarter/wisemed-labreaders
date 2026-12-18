@@ -64,8 +64,12 @@ func (m *Module) Init(rt module.Runtime) error {
 		w.Write(uiJS)
 	}))
 	rt.Handle("/cash-register/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
+		if owner, _ := m.identity(r); owner == "" {
+			http.Redirect(w, r, "/settings/reader?cash_register_login=1", http.StatusSeeOther)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(dashboard)
 	}))
 	rt.Handle("/api/cash-register/", http.HandlerFunc(m.handle))
