@@ -36,3 +36,12 @@ Validare: suita completă `go test ./...`, teste cashregister cu race detector, 
 - Rulare: CASH_UI_NODE_PATH=<node_modules cu playwright> go test
   ./modules/cashregister -run TestBrowserConfigurationPersistence -v
   (CHROME_PATH poate indica executabilul Chromium local).
+
+## 2026-12-18 — login blocat și versiune implicită v0.0.0
+
+Corectată declarația trunchiată `installCashControls` din app.js comun. Eroarea
+împiedica încărcarea întregului modul JavaScript, lăsând versiunea HTML implicită
+și formularul fără handlerul de autentificare. Test nou pentru limita sincronizării
+assetului și test Chromium al paginii complete cu API WiseMED simulat: afișează
+v1.0.3, trimite credențialele și redirecționează către case după autentificare.
+Testul nu validează contul sau serverul real al utilizatorului.

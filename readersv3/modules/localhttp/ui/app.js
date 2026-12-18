@@ -8539,4 +8539,6 @@ window.mountCashRegister = function(root,api){
  window.addEventListener('hashchange',()=>{if(root.isConnected)showTab(window.location.hash==='#debug'?'debug':'settings')});
  showTab('settings');
  Promise.all([loadModels(),refresh(),ports()]).then(()=>{edit(devices[0]||defaults);showTab(window.location.hash==='#debug'?'debug':'settings');controls()}).catch(e=>notice(e.message,true));
-};nction installCashControls(){const parent=document.getElementById("settings-panel-reader");if(parent)window.mountCashRegister(parent,api);}
+};
+
+function installCashControls(){const parent=document.getElementById("settings-panel-reader");if(parent)window.mountCashRegister(parent,api);}
