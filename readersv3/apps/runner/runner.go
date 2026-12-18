@@ -81,14 +81,14 @@ func Run(configPath string, defaultModules []string, opts RunOptions) (runErr er
 		changed, err = ensureBootstrap(cfg, opts.Reconfigure)
 	}
 	if err != nil {
-		if cfg.Analyzer.Protocol == "siui-data" {
+		if cfg.Analyzer.Protocol == "siui-data" || cfg.Analyzer.Protocol == "cash-register" {
 			// Preserve an identity already registered before a later WSM setup error.
 			if changed {
 				if saveErr := cfg.Save(); saveErr != nil {
-					return fmt.Errorf("SIUI Data setup incomplete: %v; save progress: %w", err, saveErr)
+					return fmt.Errorf("%s setup incomplete: %v; save progress: %w", cfg.Analyzer.Protocol, err, saveErr)
 				}
 			}
-			return fmt.Errorf("SIUI Data setup incomplete: %w", err)
+			return fmt.Errorf("%s setup incomplete: %w", cfg.Analyzer.Protocol, err)
 		}
 		log.Printf("bootstrap: non-blocking startup warning: %v", err)
 		startupConsolef("warning bootstrap: %v", err)
@@ -137,9 +137,6 @@ func Run(configPath string, defaultModules []string, opts RunOptions) (runErr er
 	registerRunnerModules(reg, opts)
 	logger := log.New(log.Writer(), "", log.LstdFlags|log.Lmicroseconds)
 	app := runtime.New(cfg, logger, reg)
-	if err := app.InitModules(cfg.EnabledModules); err != nil {
-		return err
-	}
 	if handled, err := runServiceManager(cfg, app); handled || err != nil {
 		return err
 	}

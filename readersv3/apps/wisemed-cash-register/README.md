@@ -70,3 +70,9 @@ Nu se resetează memoria fiscală, nu se fiscalizează casa și nu se emit rapoa
 ## Daisy Compact M
 
 Modelul Daisy Compact M RO este integrat cu protocol serial separat, în aceleași moduri Fiscal Printer și Cash Register. Se pot citi departamentele în configurare; selecția după nume preia TVA-ul citit. Catalogul, publicarea și emiterea PLU sunt expuse prin aceleași API-uri și Debug. Pentru vânzările libere, denumirea este tipărită ca text fiscal și vânzarea se face în departamentul ales. Vezi [API](docs/API.md) pentru limitările și pașii de pregătire a casei. Integrarea este testată cu emulator, nu validată pe hardware.
+
+### Configurare inițială și blocarea bazei
+
+La prima pornire și cu `-reconfigure`, utilitarul solicită setările API WiseMED, citește lista unităților medicale și tipurilor de echipament și înregistrează identitatea acestei instalări. Configurarea nu solicită importuri de laborator sau sincronizarea rezultatelor. Dacă înregistrarea eșuează, eroarea este afișată și configurarea trebuie finalizată înainte de pornire.
+
+Baza fiscală permite o singură instanță. Mesajul „already in use” indică o instanță care deține blocarea; nu șterge baza sau jurnalul fiscal. Versiunea inițială avea o inițializare dublă la pornirea din consolă, cu eroarea „already in use: <nil>”; remedierea necesită un build nou prin Update Server. După actualizare, rulează `wisemed-cash-register.exe -reconfigure` pentru selectarea unității și înregistrare.

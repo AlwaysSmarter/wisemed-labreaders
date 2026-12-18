@@ -33,7 +33,7 @@ func (r *formatterAuthRuntime) Handle(path string, h http.Handler) { r.mux.Handl
 func (r *formatterAuthRuntime) Logf(string, ...interface{})        {}
 
 func TestUtilityLoginWithoutMedicalUnitOrEquipment(t *testing.T) {
-	for _, protocol := range []string{"html-print-formatter", "ecard", "cash-register"} {
+	for _, protocol := range []string{"html-print-formatter", "ecard"} {
 		t.Run(protocol, func(t *testing.T) {
 			calls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

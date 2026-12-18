@@ -346,3 +346,26 @@ func FuzzParseFrame(f *testing.F) {
 	f.Add(reply(32, 90, "0\t", 0))
 	f.Fuzz(func(t *testing.T, b []byte) { _, _ = parseFrame(b, 32, 90) })
 }
+
+func TestDatabaseLockReportsCompetingInstanceAndReleases(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cash.db")
+	first, err := Open(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := Open(path, nil)
+	if err == nil {
+		second.Close()
+		first.Close()
+		t.Fatal("second instance acquired database")
+	}
+	if strings.Contains(err.Error(), "<nil>") || !strings.Contains(err.Error(), path) {
+		t.Fatal(err)
+	}
+	first.Close()
+	second, err = Open(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.Close()
+}

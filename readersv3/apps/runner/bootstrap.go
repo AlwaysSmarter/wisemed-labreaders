@@ -22,7 +22,7 @@ func ensureBootstrap(cfg *config.Config, reconfigure bool) (bool, error) {
 	}
 
 	reader := bufio.NewReader(os.Stdin)
-	changed := reconfigure
+	changed := reconfigure || (cfg.Analyzer.Protocol == "cash-register" && intSetting(cfg.ModuleSettings("wisemed-api"), "echipament_id", 0) <= 0)
 
 	settings := cfg.ModuleSettings("wisemed-api")
 	if cfg.Modules == nil {
@@ -54,7 +54,12 @@ func ensureBootstrap(cfg *config.Config, reconfigure bool) (bool, error) {
 	}
 	apiClient := wisemedapi.NewBootstrapClient(stringSettings(settings), callerTypeForProtocol(cfg.Analyzer.Protocol))
 	apiClient.Tracef = startupConsolef
-	skipSetupCompletion := cfg.Analyzer.Protocol == "html-print-formatter" || cfg.Analyzer.Protocol == "cash-register" || strings.EqualFold(strSetting(settings, "skip_setup_completion"), "true")
+	if cfg.Analyzer.Protocol == "cash-register" {
+		delete(settings, "skip_setup_completion")
+		settings["nr_rackuri"] = "0"
+		settings["pozitii_pe_rack"] = "0"
+	}
+	skipSetupCompletion := cfg.Analyzer.Protocol == "html-print-formatter" || strings.EqualFold(strSetting(settings, "skip_setup_completion"), "true")
 
 	if reconfigure || cfg.Reader.ID == "" {
 		promptTopLevelString(reader, "Tip aplicație (Reader ID, comun instalărilor)", &cfg.Reader.ID, defaultReaderID(cfg))
@@ -105,11 +110,11 @@ func ensureBootstrap(cfg *config.Config, reconfigure bool) (bool, error) {
 		promptString(reader, "Final report equipment name", settings, "nume_pe_raport_final", cfg.Reader.AnalyzerName)
 		changed = true
 	}
-	if !skipSetupCompletion && (reconfigure || strSetting(settings, "nr_rackuri") == "") {
+	if cfg.Analyzer.Protocol != "cash-register" && !skipSetupCompletion && (reconfigure || strSetting(settings, "nr_rackuri") == "") {
 		promptString(reader, "Number of racks", settings, "nr_rackuri", "0")
 		changed = true
 	}
-	if !skipSetupCompletion && (reconfigure || strSetting(settings, "pozitii_pe_rack") == "") {
+	if cfg.Analyzer.Protocol != "cash-register" && !skipSetupCompletion && (reconfigure || strSetting(settings, "pozitii_pe_rack") == "") {
 		promptString(reader, "Positions per rack", settings, "pozitii_pe_rack", "0")
 		changed = true
 	}
@@ -194,7 +199,7 @@ func bootstrapModuleSettings(reader *bufio.Reader, cfg *config.Config, reconfigu
 	if reconfigure || strSetting(cfg.Modules["app-updates"], "download_dir") == "" {
 		promptString(reader, "Update download directory", cfg.Modules["app-updates"], "download_dir", "./updates")
 	}
-	if cfg.Analyzer.Protocol == "siui-history" || cfg.Analyzer.Protocol == "siui-data" {
+	if cfg.Analyzer.Protocol == "siui-history" || cfg.Analyzer.Protocol == "siui-data" || cfg.Analyzer.Protocol == "cash-register" {
 		return
 	}
 	if reconfigure || cfg.ModuleSettings("storage-sqlite")["path"] == nil {
@@ -287,6 +292,9 @@ func bootstrapModuleSettings(reader *bufio.Reader, cfg *config.Config, reconfigu
 }
 
 func needsBootstrap(cfg *config.Config) bool {
+	if cfg.Analyzer.Protocol == "cash-register" && intSetting(cfg.ModuleSettings("wisemed-api"), "echipament_id", 0) <= 0 {
+		return true
+	}
 	ws := cfg.ModuleSettings("wisemed-api")
 	requiredSettings := []string{
 		"cfg_wisemed_protocol",
@@ -295,7 +303,7 @@ func needsBootstrap(cfg *config.Config) bool {
 		"cfg_wisemed_path",
 		"cfg_wisemed_key",
 	}
-	if cfg.Analyzer.Protocol != "html-print-formatter" && cfg.Analyzer.Protocol != "cash-register" && !strings.EqualFold(strSetting(ws, "skip_setup_completion"), "true") {
+	if cfg.Analyzer.Protocol != "html-print-formatter" && !strings.EqualFold(strSetting(ws, "skip_setup_completion"), "true") {
 		requiredSettings = append(requiredSettings,
 			"unitate_medicala_id",
 			"tip_de_echipament_id",

@@ -29,7 +29,7 @@ func main() {
 		InstallService: *installService,
 		Reconfigure:    *reconfigure,
 		ShowLog:        *showLog,
-		SkipBootstrap:  true,
+		SkipBootstrap:  false,
 	}); err != nil {
 		log.Fatal(err)
 	}

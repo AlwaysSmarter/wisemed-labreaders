@@ -8,7 +8,7 @@ import (
 )
 
 func TestUtilityKeepsProvisionedWSSIdentityWithoutMedicalRegistration(t *testing.T) {
-	for _, protocol := range []string{"html-print-formatter", "ecard", "cash-register"} {
+	for _, protocol := range []string{"html-print-formatter", "ecard"} {
 		t.Run(protocol, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				t.Errorf("unexpected registration/bootstrap HTTP request: %s", r.URL.Path)
@@ -43,5 +43,14 @@ func TestUtilityKeepsProvisionedWSSIdentityWithoutMedicalRegistration(t *testing
 			}
 
 		})
+	}
+}
+
+func TestCashRegisterRequiresEquipmentRegistration(t *testing.T) {
+	m, rt := newEquipmentTestModule(t, "http://127.0.0.1:1")
+	rt.services["analyzer-config"] = map[string]interface{}{"protocol": "cash-register"}
+	delete(m.settings, "unitate_medicala_id")
+	if m.LoginOnly() || m.SetupComplete() {
+		t.Fatal("cash register bypassed medical equipment registration")
 	}
 }

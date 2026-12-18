@@ -66,3 +66,9 @@ modelul și firmware-ul Datecs al clientului, hârtie scoasă/reintrodusă, înt
 legăturii și validarea feedbackului real. Implementarea folosește profilul RO extins
 al proiectului vechi; nu pretinde compatibilitate cu orice firmware Datecs.
 Nu se resetează memoria fiscală, nu se fiscalizează casa și nu se emit rapoarte Z.
+
+### Configurare inițială și blocarea bazei
+
+La prima pornire și cu `-reconfigure`, utilitarul solicită setările API WiseMED, citește lista unităților medicale și tipurilor de echipament și înregistrează identitatea acestei instalări. Configurarea nu solicită importuri de laborator sau sincronizarea rezultatelor. Dacă înregistrarea eșuează, eroarea este afișată și configurarea trebuie finalizată înainte de pornire.
+
+Baza fiscală permite o singură instanță. Mesajul „already in use” indică o instanță care deține blocarea; nu șterge baza sau jurnalul fiscal. Versiunea inițială avea o inițializare dublă la pornirea din consolă, cu eroarea „already in use: <nil>”; remedierea necesită un build nou prin Update Server. După actualizare, rulează `wisemed-cash-register.exe -reconfigure` pentru selectarea unității și înregistrare.

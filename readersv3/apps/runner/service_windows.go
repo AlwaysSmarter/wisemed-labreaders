@@ -76,6 +76,9 @@ func runServiceManager(cfg *config.Config, app *runtime.App) (bool, error) {
 	if err != nil {
 		return true, err
 	}
+	if err := app.InitModules(cfg.EnabledModules); err != nil {
+		return true, err
+	}
 	return true, svc.Run(info.ServiceName, &windowsService{app: app})
 }
 

@@ -61,8 +61,11 @@ func Open(path string, ds []Device) (*Engine, error) {
 	}
 	lock := flock.New(path + ".lock")
 	ok, e := lock.TryLock()
-	if e != nil || !ok {
-		return nil, fmt.Errorf("cash register database is already in use: %v", e)
+	if e != nil {
+		return nil, fmt.Errorf("cannot lock cash register database %q: %w", path, e)
+	}
+	if !ok {
+		return nil, fmt.Errorf("cash register database %q is already in use by another application instance; stop the existing service or process before starting another instance", path)
 	}
 	file, e := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
 	if e != nil {
