@@ -60,6 +60,9 @@ func (u *scheduledUpdates) initialize(path, appID string) {
 		"timezone": u.now().Location().String(), "next_check_at": nextNightUpdate(u.now()).Format(time.RFC3339),
 		"run_mode": "standalone", "automatic_install": os.Getenv("WISEMED_CONTAINER") != "1",
 	}
+	if appID == "wisemed-cash-register" {
+		u.status["message"] = "Actualizare automată la pornire, indiferent de oră. Verificări periodice la fiecare 15 minute între 19:00 și 07:00."
+	}
 	if currentRunsAsService() {
 		u.status["run_mode"] = "service"
 	}
@@ -285,7 +288,8 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 		return ctx.Err()
 	}
 	// An automatic download can finish after the maintenance window has closed.
-	if automatic && !inUpdateWindow(u.now()) {
+	startupCashRegister := action == "startup" && appID == "wisemed-cash-register"
+	if automatic && !startupCashRegister && !inUpdateWindow(u.now()) {
 		logUpdateEvent(appID, updateInstallDeferred, "Versiunea %s: instalare amanata dupa inchiderea intervalului nocturn.", response.LatestVersion)
 		u.phase("deferred", "Pachet verificat. Instalarea este amânată până la următorul interval 19:00–07:00.")
 		return nil

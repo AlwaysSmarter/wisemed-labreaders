@@ -81,3 +81,9 @@ serializarea cererilor, anularea HTTP la oprire, integritatea pachetului,
 autorizarea API și progresul UI. Instalați un pachet de test pe o mașină Windows
 cu SCM/WinSW și pe platformele Unix utilizate pentru a verifica în mediul real
 oprirea, copierea, permisiunile, repornirea și păstrarea configurației.
+
+### Cash Register: actualizare la pornire
+
+`wisemed-cash-register` poate instala actualizarea la pornire indiferent de oră,
+cu `enabled` și `auto_download` active. Verificările periodice păstrează intervalul
+19:00–07:00. Evenimentele update sunt scrise și în logul runtime al aplicației.

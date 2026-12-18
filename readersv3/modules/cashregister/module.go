@@ -205,14 +205,24 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			fail(403, errors.New("administrator required"))
 			return
 		}
-		var ds []Device
-		if err := decode(w, r, &ds); err != nil {
+		var settings []struct {
+			Device
+			ClearPassword bool `json:"clear_password"`
+		}
+		if err := decode(w, r, &settings); err != nil {
 			fail(400, err)
 			return
 		}
+		ds := make([]Device, len(settings))
+		for i, setting := range settings {
+			ds[i] = setting.Device
+			if setting.ClearPassword {
+				ds[i].Password = ""
+			}
+		}
 		old := m.engine.Configs()
 		for i := range ds {
-			if ds[i].Password == "" {
+			if ds[i].Password == "" && !settings[i].ClearPassword {
 				for _, d := range old {
 					if d.ID == ds[i].ID {
 						ds[i].Password = d.Password
@@ -248,9 +258,6 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			fail(400, err)
 			return
 		}
-		if d.Password == "" {
-			d.Password = "0001"
-		}
 		out, err := m.engine.Test(r.Context(), d)
 		if err != nil {
 			writeJSON(w, 409, map[string]any{"error": err.Error(), "identity": out})
@@ -284,8 +291,9 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 			}
 			writeJSON(w, 200, out)
 		case "departments":
-			out, err := m.engine.Departments(r.Context(), parts[1])
+			out, err := m.engine.Departments(r.Context(), parts[1], m.rt.Logf)
 			if err != nil {
+				m.rt.Logf("cash-register device=%s action=departments error=%v", parts[1], err)
 				fail(409, err)
 				return
 			}

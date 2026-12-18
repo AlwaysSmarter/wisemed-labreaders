@@ -234,7 +234,13 @@ func TestDaisyDepartmentsAndCatalogue(t *testing.T) {
 	defer e.Close()
 	sim := newDaisyEmulator()
 	e.open = sim.connect
-	depts, err := e.Departments(context.Background(), d.ID)
+	var diagnostics strings.Builder
+	depts, err := e.Departments(context.Background(), d.ID, func(format string, args ...interface{}) { fmt.Fprintf(&diagnostics, format+"\n", args...) })
+	for _, marker := range []string{"stage=start", "stage=connected", "command=128", "command=131", "payload=\"R1\"", "hex=", "stage=parsed", "stage=unit", "stage=finish departments=1"} {
+		if !strings.Contains(diagnostics.String(), marker) {
+			t.Fatalf("missing diagnostic %s: %s", marker, diagnostics.String())
+		}
+	}
 	if err != nil || len(depts) != 1 || depts[0].VATGroup != 5 || depts[0].Name != "Servicii medicale" {
 		t.Fatal(depts, err)
 	}

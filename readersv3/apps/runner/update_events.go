@@ -1,6 +1,9 @@
 package runner
 
-import "fmt"
+import (
+	"fmt"
+	"log"
+)
 
 const updateEventSource = "WiseMED-Updates"
 
@@ -24,7 +27,9 @@ const (
 var emitUpdateEvent = writePlatformUpdateEvent
 
 func logUpdateEvent(appID string, id int, format string, args ...any) {
-	emitUpdateEvent(id, updateEventMessage(appID, fmt.Sprintf(format, args...)))
+	message := updateEventMessage(appID, fmt.Sprintf(format, args...))
+	log.Printf("app-updates event=%d %s", id, message)
+	emitUpdateEvent(id, message)
 }
 
 func updateEventMessage(appID, message string) string {

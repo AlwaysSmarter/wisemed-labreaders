@@ -77,7 +77,7 @@ func validateDevices(ds []Device) error {
 			}
 			for _, ch := range d.Password {
 				if ch < '0' || ch > '9' {
-					return fmt.Errorf("Daisy password must contain digits")
+					return fmt.Errorf("Parola operatorului Daisy trebuie să conțină numai cifre; lasă câmpul gol dacă nu dorești să o modifici")
 				}
 			}
 		}
@@ -108,9 +108,6 @@ func validateDevices(ds []Device) error {
 		}
 		if d.TimeoutMS < 500 || d.TimeoutMS > 30000 {
 			return fmt.Errorf("timeout must be 500–30000 ms")
-		}
-		if d.Enabled && d.Password == "" {
-			return fmt.Errorf("completează parola operatorului înainte de activarea casei %s", d.Name)
 		}
 		if d.VATGroup < 1 || d.VATGroup > 7 || d.Operator < 1 || d.Operator > 30 || d.POS < 1 || d.POS > 9999 || !validText(d.Password, 16) {
 			return fmt.Errorf("invalid VAT group, operator, password or POS")

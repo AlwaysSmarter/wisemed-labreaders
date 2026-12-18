@@ -45,3 +45,40 @@ Corectată declarația trunchiată `installCashControls` din app.js comun. Eroar
 assetului și test Chromium al paginii complete cu API WiseMED simulat: afișează
 v1.0.3, trimite credențialele și redirecționează către case după autentificare.
 Testul nu validează contul sau serverul real al utilizatorului.
+
+## 2026-12-18 — parolă opțională și diagnostic departamente Daisy
+
+Parola nu mai este obligatorie pentru salvarea unei case active. Câmpul gol
+păstrează parola existentă (dacă există); un profil nou poate rămâne fără parolă.
+Nu se inventează parola 0001 la testarea conexiunii. Restricția Daisy la cifre
+se aplică numai unei parole ne-goale. Casa poate respinge ulterior o operație
+fiscală dacă parola necesară nu corespunde configurării fizice.
+
+Documentul PCBFDPC-v.01-ro, comanda 131, confirmă citirea R{DeptNum}; lista
+este enumerată automat folosind numărul de departamente din comanda 128.
+Parserul acceptă ID-uri numerice cu zerouri inițiale și CRLF/final de linie,
+păstrând validarea strictă a celor opt câmpuri și a ID-ului cerut. Pentru un
+format necunoscut, eroarea include comanda, departamentul și răspunsul limitat
+la 512 octeți. Formatul răspunsului casei utilizatorului nu a fost încă primit;
+nu este declarată confirmarea fizică a cauzei ori a rezolvării pe acea casă.
+Validare: teste cashregister, localhttp și runner, inclusiv Chromium, trecute.
+
+Logul operatorului din 18 decembrie conține porniri până la 1.0.4, dar nu
+conține răspunsul serial 131. Erorile de citire departamente sunt acum scrise
+și în log. Salvarea oferă explicit „Șterge parola salvată” (`clear_password` în
+cererea PUT, nepersistat); câmpul gol fără această opțiune păstrează parola
+existentă. Teste HTTP verifică păstrare, ștergere și resalvare fără parolă.
+
+## 1.0.6 — diagnostic departamente și update la pornire
+
+Citirea departamentelor loghează trace, casă, port/model/parametri seriali,
+comenzile 128/131 și citirea unității, statusul, duratele, payloadul text/hex
+(limitat la 2048 octeți/câmp), câmpurile interpretate și rezultatul final.
+Nu sunt logate parolele. Evenimentele de update ajung și în fișierul runtime,
+nu doar în jurnalul sistemului. Meniul caselor are link direct Update.
+
+Cash Register instalează la pornire și ziua dacă enabled și auto_download
+sunt active și serverul oferă o versiune mai nouă cu pachet verificabil.
+Verificările periodice păstrează intervalul nocturn; celelalte aplicații nu
+își schimbă politica de instalare la pornire. Teste pentru instalarea diurnă,
+opțiunile dezactivate și amânarea verificării periodice trecute.

@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -80,6 +81,10 @@ func TestScheduledAndManualUpdatePolicy(t *testing.T) {
 		wantState         string
 		applied           bool
 	}{
+		{"cash startup installs during day", "startup", true, true, 12, "valid", "installing", true},
+		{"cash startup respects disabled updates", "startup", false, true, 12, "valid", "disabled", false},
+		{"cash startup respects disabled download", "startup", true, false, 12, "valid", "update_available", false},
+		{"cash scheduled download after window", "automatic", true, true, 7, "valid", "deferred", false},
 		{"startup downloads during day", "startup", true, true, 12, "valid", "deferred", false},
 		{"startup respects disabled updates", "startup", false, true, 12, "valid", "disabled", false},
 		{"startup respects disabled download", "startup", true, false, 12, "valid", "update_available", false},
@@ -113,6 +118,9 @@ func TestScheduledAndManualUpdatePolicy(t *testing.T) {
 				downloads++
 				w.Write(payload)
 			})
+			if strings.HasPrefix(tc.name, "cash ") {
+				cfg.ModuleSettings("app-updates")["app_id"] = "wisemed-cash-register"
+			}
 			cfg.ModuleSettings("app-updates")["enabled"] = tc.enabled
 			cfg.ModuleSettings("app-updates")["auto_download"] = tc.download
 			u.now = func() time.Time { return time.Date(2026, 12, 17, tc.hour, 0, 0, 0, time.Local) }
