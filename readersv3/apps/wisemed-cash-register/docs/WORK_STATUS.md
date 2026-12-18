@@ -17,3 +17,22 @@ API-ul nou nu este compatibil direct cu rutele legacy /printtags, /printctags ș
 Implementate: selector de model fără limite tehnice afișate, Fiscal Printer implicit, trunchiere implicită sau eroare; catalog PLU paginat, comparație servicii/prețuri cash furnizate în cerere, publicare cu snapshot și recitire, emitere prin comanda 58 cu prețul din casă. API și Debug folosesc aceleași acțiuni. Recuperarea PLU păstrează snapshotul și nu repetă articolul confirmat de contoare; oprește reluarea dacă produsul s-a schimbat.
 
 Validare: suita completă `go test ./...`, teste cashregister cu race detector, WSM PLU și verificări Debug desktop/mobil trecute. Fără emitere pe hardware real. DP50 vechi are doar profilul de text, protocolul lui rămâne neimplementat. Descărcarea automată a serviciilor WiseMed nu este implementată; serviciile se furnizează în cerere. Publicarea stocului zero rămâne refuzată conform limitei din protocolul consultat.
+
+## 2026-12-18 — configurare pe port, după modelul SIUI Bridge
+
+- Selector de case salvate NUME / PORT COM, urmat de Refresh COM, porturile
+  descoperite și Adaugă casa. Adăugarea persistă imediat un profil inactiv;
+  parola operatorului este obligatorie la activare, nu la rezervarea portului.
+- Setări, Debug și Istoric sunt panouri separate. Selecția din Debug și cea
+  din antet indică aceeași casă. Porturile deja atribuite nu pot fi reutilizate.
+- Erorile apar în antet și lângă acțiunea executată. Cauza salvării respinse
+  anterior: parola goală era permisă de formular, dar respinsă de backend;
+  testul UI anterior simula salvarea fără validarea backendului.
+- Testul browser-flow.cjs folosește Chromium și API-ul Go real prin
+  TestBrowserConfigurationPersistence; verifică adăugare, eroare de activare,
+  salvare, reload, două porturi și persistența YAML/reîncărcarea configurației.
+  Porturile sunt simulate; cererea Debug status este interceptată în test.
+  Nu se emit bonuri și nu se declară verificare pe hardware fizic.
+- Rulare: CASH_UI_NODE_PATH=<node_modules cu playwright> go test
+  ./modules/cashregister -run TestBrowserConfigurationPersistence -v
+  (CHROME_PATH poate indica executabilul Chromium local).
