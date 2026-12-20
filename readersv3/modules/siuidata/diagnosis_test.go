@@ -203,6 +203,10 @@ func TestDiagnosisKeyRedaction(t *testing.T) {
 	cfg := testPostgresSettings(t)
 	cfg.AIAPIKey = "private-test-key-never-echo"
 	m, s := newTestModule(t, cfg)
+	// Settings intentionally reject writes while startup migrations are running.
+	if _, err := m.database(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	status, data := apiCall(t, s, "GET", prefix+"settings", "", nil)
 	if status != 200 || bytes.Contains(data, []byte(cfg.AIAPIKey)) || !bytes.Contains(data, []byte(`"ai_api_key_configured":true`)) {
 		t.Fatalf("key exposure: %s", data)

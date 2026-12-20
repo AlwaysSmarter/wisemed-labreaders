@@ -533,3 +533,21 @@ Căutarea contextuală funcționează identic pentru `diagnoses/cim10` cu `icd10
 Prefixul este eliminat din text după eliminarea spațiilor inițiale. `q=%2B` și `q=*` selectează același mod fără filtru textual. În URL, `+` trebuie transmis ca `%2B` (sau prin `URLSearchParams`), altfel este decodat ca spațiu. La mai multe valori `q`, `*` are prioritate pentru întreaga cerere, apoi `+`; textele rămân alternative OR. Fără context, prefixele sunt eliminate și se caută în toate diagnosticele care respectă filtrele.
 
 „Nealocat” înseamnă fără nicio legătură înregistrată, indiferent de categorie, stare sau relație. Propunerile, respingerile, legăturile învechite și cele către alte coduri nu sunt tratate ca absență a mapării. Fără mapări importate, căutarea contextuală normală este goală; `+` și `*` permit căutarea în diagnosticele nealocate.
+
+
+## Protocoale terapeutice: PDF original și descărcare 24 ore
+
+Pagina `/siui-data-protocols` permite upload PDF și verificare/import de la CNAS.
+Se extrag paginile originale și textul separat; se păstrează numai documentul
+actual per cod, fără istoric. Necesită Poppler (inclus în imaginea Docker SIUI Data).
+
+`GET /api/siui-data/protocols/download-url?code=A001E` (sau `?id=...`) returnează
+`data.url`, `expiresAt` și `expiresIn=86400`. Linkul poate fi deschis fără sesiune;
+la actualizarea protocolului returnează forma curentă. `id` acceptă UUID-ul
+protocolului importat sau ID-ul numeric al entității din nomenclator.
+
+Import administrator: `POST /api/siui-data/protocols/import?sourceDate=2026-10-01`,
+multipart `file`; scanare: `POST /api/siui-data/protocols/scan`. Ambele returnează
+202; progresul și rezultatul se citesc prin `GET /api/siui-data/protocols/job`.
+Lista este la `GET /api/siui-data/protocols`, iar textul la
+`GET /api/siui-data/protocols/document?code=A001E`.

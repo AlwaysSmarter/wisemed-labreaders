@@ -188,3 +188,23 @@ Nume suplimentare monitorizate: `NomenclatoareSpitale_YYYYMMDD.xml`, `Nomenclato
 Se importă numai înregistrările valabile la data importului. Cele expirate, viitoare sau cu intervale inversate sunt excluse. Nomenclatoarele nu păstrează istoric de rânduri sau coloane de valabilitate. Singura excepție pentru atribute este `PhysicianSpeciality`: păstrează `validFrom`/`validTo` efective ale contractelor active, pentru identificarea reînnoirilor în WiseMed. Contractele expirate și viitoare rămân excluse. La înlocuirea categoriei se șterg datele și proiecțiile versiunii precedente; istoricul versiunilor păstrează numai metadate. API-urile servesc direct snapshot-ul curent, fără atDate/includeInactive. Datele private de contracte ale clienților rămân un subsistem separat.
 
 Modulul **Mapare ICD10 ↔ CIM10** oferă propuneri locale/OpenAI, scoruri necalibrate, revizuire umană și audit. Căutările bidirecționale și filtrele de medicamente sunt documentate în [DIAGNOSIS-MAPPING.md](docs/DIAGNOSIS-MAPPING.md). Medicamentele fără asocieri de diagnostic rămân la finalul rezultatelor, cu celelalte filtre respectate.
+
+
+## Protocoale terapeutice: PDF original și descărcare 24 ore
+
+Pagina `/siui-data-protocols` permite upload PDF și verificare/import de la CNAS.
+Se extrag paginile originale și textul separat; se păstrează numai documentul
+actual per cod, fără istoric. Necesită Poppler (inclus în imaginea Docker SIUI Data).
+
+`GET /api/siui-data/protocols/download-url?code=A001E` (sau `?id=...`) returnează
+`data.url`, `expiresAt` și `expiresIn=86400`. Linkul poate fi deschis fără sesiune;
+la actualizarea protocolului returnează forma curentă. `id` acceptă UUID-ul
+protocolului importat sau ID-ul numeric al entității din nomenclator.
+
+Import administrator: `POST /api/siui-data/protocols/import?sourceDate=2026-10-01`,
+multipart `file`; scanare: `POST /api/siui-data/protocols/scan`. Ambele returnează
+202; progresul și rezultatul se citesc prin `GET /api/siui-data/protocols/job`.
+Lista este la `GET /api/siui-data/protocols`, iar textul la
+`GET /api/siui-data/protocols/document?code=A001E`.
+
+Detalii de operare și limite: [THERAPEUTIC-PROTOCOLS.md](docs/THERAPEUTIC-PROTOCOLS.md).

@@ -167,3 +167,21 @@ Build, export în `~/dockers`, setup și update cu rollback: [ghid Docker comun]
 Scriptul `update-wisemed-siui-data.sh` este livrat și în `output/wisemed-siui-data/`.
 
 CIM10 este importat ca arbore, cu numele curățat și indicatorii păstrați separat. `/api/siui-data/cim10` caută și filtrează diagnostice; `/api/siui-data/cim10/tree` include și părinții potrivirilor. `parentCode` selectează copiii direcți, `roots=true` rădăcinile; `nameAll` cere toate fragmentele, iar `isDagger`, `isAsterisk`, `isNormal`, `isInjury`, `isExternalCause`, `isSequela` filtrează indicatorii. Datele active existente sunt proiectate automat prin migrarea v5, fără reimport.
+
+
+## Protocoale terapeutice: PDF original și descărcare 24 ore
+
+Pagina `/siui-data-protocols` permite upload PDF și verificare/import de la CNAS.
+Se extrag paginile originale și textul separat; se păstrează numai documentul
+actual per cod, fără istoric. Necesită Poppler (inclus în imaginea Docker SIUI Data).
+
+`GET /api/siui-data/protocols/download-url?code=A001E` (sau `?id=...`) returnează
+`data.url`, `expiresAt` și `expiresIn=86400`. Linkul poate fi deschis fără sesiune;
+la actualizarea protocolului returnează forma curentă. `id` acceptă UUID-ul
+protocolului importat sau ID-ul numeric al entității din nomenclator.
+
+Import administrator: `POST /api/siui-data/protocols/import?sourceDate=2026-10-01`,
+multipart `file`; scanare: `POST /api/siui-data/protocols/scan`. Ambele returnează
+202; progresul și rezultatul se citesc prin `GET /api/siui-data/protocols/job`.
+Lista este la `GET /api/siui-data/protocols`, iar textul la
+`GET /api/siui-data/protocols/document?code=A001E`.

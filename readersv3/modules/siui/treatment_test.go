@@ -148,8 +148,24 @@ func TestTreatmentLifecycle(t *testing.T) {
 			t.Fatal(w.Code, w.Body.String())
 		}
 		data, e := os.ReadFile(existingDownloadPath(m.cfg.Database, c.ID))
-		if e != nil || !strings.HasPrefix(string(data), "%PDF-") {
-			t.Fatal("PDF not saved", e)
+		if e != nil || string(data) != "%PDF-1.4\nsynthetic test\n%%EOF" {
+			t.Fatal("original CNAS PDF bytes were not preserved", e)
+		}
+		var chunk struct {
+			Data string `json:"data_base64"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &chunk); err != nil {
+			t.Fatal(err)
+		}
+		downloaded, err := base64.StdEncoding.DecodeString(chunk.Data)
+		if err != nil || string(downloaded) != string(data) {
+			t.Fatal("download changed original PDF", err)
+		}
+		if !strings.Contains(string(c.Result), `"document_source":"cnas"`) {
+			t.Fatal("missing PDF provenance")
+		}
+		if op.Name == "confirmTreatmentForm" && !strings.Contains(string(c.Result), `"state":"confirmed"`) {
+			t.Fatal("missing confirmation state")
 		}
 	}
 	invalid := strings.Replace(string(payload), `"pid":"1000000000000"`, `"pid":"12"`, 1)

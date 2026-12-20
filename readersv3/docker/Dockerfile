@@ -29,6 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && chown -R 65532:65532 /data
 RUN mkdir -p /data/data && chown 65532:65532 /data/data
 ARG APP
+RUN if [ "$APP" = "wisemed-siui-data" ]; then apt-get update && apt-get install -y --no-install-recommends poppler-utils && rm -rf /var/lib/apt/lists/*; fi
 ARG APP_VERSION
 ENV WISEMED_CONTAINER=1 WISEMED_DOCKER_APP=${APP} HOME=/data
 LABEL eu.wisemed.app=${APP} org.opencontainers.image.version=${APP_VERSION}

@@ -139,7 +139,7 @@ func connectPostgres(ctx context.Context, c settings) (*pgxpool.Pool, error) {
 	return p, nil
 }
 
-const latestSchemaVersion = 12
+const latestSchemaVersion = 13
 
 func readSchemaVersion(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -217,6 +217,11 @@ func ensurePostgresSchema(ctx context.Context, p *pgxpool.Pool) error {
 	}
 	if version < 12 {
 		if _, e = tx.Exec(ctx, explorerSearchSchema+`INSERT INTO siui_data_schema_version VALUES(12) ON CONFLICT DO NOTHING;`); e != nil {
+			return e
+		}
+	}
+	if version < 13 {
+		if _, e = tx.Exec(ctx, protocolSchema); e != nil {
 			return e
 		}
 	}

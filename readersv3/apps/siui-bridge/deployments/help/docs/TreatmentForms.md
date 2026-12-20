@@ -104,3 +104,23 @@ Toate cele cinci metode sunt prezente în catalog și OpenAPI.
 Verificări locale: XSD real, transport SOAP simulat, acces, deduplicare, erori ambigue,
 persistență/descărcare PDF și teste DOM transmitere → confirmare. Nu s-au trimis
 formulare reale în CNAS pentru verificarea implementării.
+
+## Cardul pacientului și PDF-ul original
+
+Contractul `SiuiTreatmentFormWS` (§5.29 din specificația PIAS 3.7.34) cere CID,
+nu o semnătură cu cardul pacientului. Se păstrează autentificarea furnizorului
+(certificat / sesiune SIUI). Semnarea declarației pacientului este separată.
+
+`confirmTreatmentForm` întoarce documentul oficial PDF; bridge-ul îl decodifică
+și păstrează exact octeții primiți de la CNAS. Nu îl reconstruiește dintr-un șablon.
+`result.treatment` conține `refID`, `state` (`confirmed`, `interrupted` sau
+`justification`) și `document_source: "cnas"`. Metadatele nu înlocuiesc PDF-ul.
+Orice instanță configurată oferă aceste metode API; recuperarea unui `call.id`
+folosește instanța care l-a executat. `getJustificationTreatmentForm` poate cere
+originalul direct de la CNAS, cu identitatea furnizorului corespunzător.
+
+WiseMED salvează referința, starea, identificatorii apelului și originalul PDF.
+Butonul „Tipărește” deschide copia originală salvată într-un tab nou, numai pentru
+starea `confirmed` și cu dovada confirmării în registru. Tipărirea nu necesită
+un nou apel CNAS, card sau bridge conectat. Documentele de întrerupere rămân
+accesibile separat ca documente CNAS arhivate.

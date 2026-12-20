@@ -111,6 +111,7 @@ func (m *Module) Init(rt module.Runtime) error {
 	if !ok || m.guard == nil {
 		return errors.New("siui-data requires authenticated local-http")
 	}
+	m.registerProtocols()
 	m.metrics = map[string]any{"cpuPercent": nil, "rssBytes": nil}
 	rt.Handle("/siui-data-diagnoses", http.HandlerFunc(m.diagnosisAdminHTTP))
 	rt.Handle("/siui-data-diagnoses/", http.HandlerFunc(m.diagnosisAdminHTTP))
@@ -296,6 +297,8 @@ func (m *Module) serve(w http.ResponseWriter, r *http.Request) {
 	route := strings.TrimPrefix(r.URL.Path, prefix)
 	subject, admin := m.identity(r)
 	switch {
+	case route == "protocols" || strings.HasPrefix(route, "protocols/"):
+		m.protocolsHTTP(w, r, route)
 	case route == "diagnosis-mappings" || route == "diagnoses/icd10" || route == "diagnoses/cim10":
 		m.diagnosisQueryHTTP(w, r, route)
 	case route == "auth/token" && r.Method == "POST":

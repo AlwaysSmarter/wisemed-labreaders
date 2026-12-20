@@ -113,7 +113,14 @@ func (m *Module) storeTreatmentResult(job serviceWork, values []string, result m
 		return errors.New("cannot persist treatment PDF")
 	}
 	result["values"] = []string{}
-	result["treatment"] = map[string]any{"refID": job.Parameters["refID"]}
+	state := "justification"
+	if job.Operation.Name == "confirmTreatmentForm" {
+		state = "confirmed"
+	} else if strings.HasPrefix(job.Operation.Name, "interruptTreatmentForm") {
+		state = "interrupted"
+	}
+	// Keep the exact CNAS bytes; consumers must never rebuild the confirmation.
+	result["treatment"] = map[string]any{"refID": job.Parameters["refID"], "state": state, "document_source": "cnas"}
 	result["file"] = map[string]any{"filename": job.Operation.Name + ".pdf", "size": len(data), "content_type": "application/pdf", "chunk_size": downloadChunk, "path": "/api/siui/calls/" + job.ID + "/file"}
 	return nil
 }
