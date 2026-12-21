@@ -33,27 +33,29 @@ type claims struct {
 	CUI   string `json:"cui,omitempty"`
 }
 type Module struct {
-	diagnosisAI diagnosisAIProvider
-	rt          module.Runtime
-	guard       guard
-	cfg         settings
-	settingsMu  sync.Mutex
-	cfgMu       sync.RWMutex
-	dbMu        sync.Mutex
-	db          *pgxpool.Pool
-	dbInit      *databaseInitialization
-	workMu      sync.Mutex
-	workWG      sync.WaitGroup
-	running     int
-	closing     bool
-	workCtx     context.Context
-	workCancel  context.CancelFunc
-	loc         *time.Location
-	key         []byte
-	requests    atomic.Uint64
-	started     time.Time
-	metricsMu   sync.RWMutex
-	metrics     map[string]any
+	priceMatches *priceMatchStore
+	priceAI      priceAIProvider
+	diagnosisAI  diagnosisAIProvider
+	rt           module.Runtime
+	guard        guard
+	cfg          settings
+	settingsMu   sync.Mutex
+	cfgMu        sync.RWMutex
+	dbMu         sync.Mutex
+	db           *pgxpool.Pool
+	dbInit       *databaseInitialization
+	workMu       sync.Mutex
+	workWG       sync.WaitGroup
+	running      int
+	closing      bool
+	workCtx      context.Context
+	workCancel   context.CancelFunc
+	loc          *time.Location
+	key          []byte
+	requests     atomic.Uint64
+	started      time.Time
+	metricsMu    sync.RWMutex
+	metrics      map[string]any
 }
 
 func New() module.Module     { return &Module{} }
@@ -112,6 +114,8 @@ func (m *Module) Init(rt module.Runtime) error {
 		return errors.New("siui-data requires authenticated local-http")
 	}
 	m.registerProtocols()
+	m.registerPriceMatch()
+	m.registerLegislation()
 	m.metrics = map[string]any{"cpuPercent": nil, "rssBytes": nil}
 	rt.Handle("/siui-data-diagnoses", http.HandlerFunc(m.diagnosisAdminHTTP))
 	rt.Handle("/siui-data-diagnoses/", http.HandlerFunc(m.diagnosisAdminHTTP))
@@ -297,6 +301,8 @@ func (m *Module) serve(w http.ResponseWriter, r *http.Request) {
 	route := strings.TrimPrefix(r.URL.Path, prefix)
 	subject, admin := m.identity(r)
 	switch {
+	case route == lawRoute || strings.HasPrefix(route, lawRoute+"/"):
+		m.legislationHTTP(w, r, route)
 	case route == "protocols" || strings.HasPrefix(route, "protocols/"):
 		m.protocolsHTTP(w, r, route)
 	case route == "diagnosis-mappings" || route == "diagnoses/icd10" || route == "diagnoses/cim10":

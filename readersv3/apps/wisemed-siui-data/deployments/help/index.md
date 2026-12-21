@@ -30,6 +30,7 @@ Adresă implicită: `https://127.0.0.1:19114/`. După login WiseMED, Overview af
 - `/siui-data-dashboard`: categorii, căutare și upload.
 - `/siui-data-versions`: istoric tabelar, statistici și sincronizare WSM.
 - `/siui-data-debug`: explorator pentru toate endpointurile, filtre simple/array, URL final și răspuns JSON formatat.
+- `/siui-data-legislation`: HG 720/2008, import PDF și relații DCI/ATC; [documentație](docs/Legislation.md).
 - `/siui-data-settings`: setup PostgreSQL, director local și limite (administrator).
 
 Prima pornire cu o configurație incompletă și `--reconfigure` folosesc același setup dedicat: PostgreSQL, limite, director monitorizat, WiseMED API, alegerea unității și a tipului de echipament, înregistrarea prin API și salvarea `echipament_id`, conexiunea WSM și actualizările. WSM poate fi activat/dezactivat explicit; la activare se cer URL-ul și autentificarea (`device_key`, `token_file` sau `token_endpoint`). Enter păstrează valorile existente, inclusiv parolele. O înregistrare fără un ID valid oprește setup-ul. Identitatea și conexiunea pot fi administrate și din paginile comune Reader / WSS, accesibile din Setup. Nu se solicită SQLite.
@@ -185,3 +186,7 @@ multipart `file`; scanare: `POST /api/siui-data/protocols/scan`. Ambele returnea
 202; progresul și rezultatul se citesc prin `GET /api/siui-data/protocols/job`.
 Lista este la `GET /api/siui-data/protocols`, iar textul la
 `GET /api/siui-data/protocols/document?code=A001E`.
+
+## Potrivire servicii și prețuri CLIN
+
+[Match services prices](docs/MATCH-SERVICES-PRICES.md): upload Excel WiseMED, prag de certitudine, revizuire cu combobox și export separat pentru prețurile potrivite și serviciile CNAS lipsă. Pagina: `/siui-data-match-prices`.

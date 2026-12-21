@@ -1482,3 +1482,7 @@ certificatele, scoateți/reintroduceți tokenul și repetați; verificați OCSP 
 semnarea unui pachet de factură fără transmitere. Repetați după logoff/logon și
 verificați eroarea explicită când există două sesiuni active. Aceste verificări
 necesită tokenul și driverul real, nu sunt acoperite de compilarea încrucișată.
+
+### PDF rețetă pe șablonul SABLON_PE
+
+`POST /api/siui/prescription/pdf` produce PDF A4 landscape, două exemplare, fiecare cu DataMatrix din XML-ul rețetei. Maximum 7 medicamente. Contractul, câmpurile suplimentare, validările și exemplele de apel sunt în [PrescriptionPDF.md](PrescriptionPDF.md). Endpointul este documentat și în `/api/siui/openapi.json`.

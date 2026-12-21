@@ -139,7 +139,7 @@ func connectPostgres(ctx context.Context, c settings) (*pgxpool.Pool, error) {
 	return p, nil
 }
 
-const latestSchemaVersion = 13
+const latestSchemaVersion = 15
 
 func readSchemaVersion(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -222,6 +222,16 @@ func ensurePostgresSchema(ctx context.Context, p *pgxpool.Pool) error {
 	}
 	if version < 13 {
 		if _, e = tx.Exec(ctx, protocolSchema); e != nil {
+			return e
+		}
+	}
+	if version < 14 {
+		if _, e = tx.Exec(ctx, legislationSchema); e != nil {
+			return e
+		}
+	}
+	if version < 15 {
+		if _, e = tx.Exec(ctx, priceMatchSchema); e != nil {
 			return e
 		}
 	}

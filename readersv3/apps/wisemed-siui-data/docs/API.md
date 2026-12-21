@@ -657,3 +657,7 @@ multipart `file`; scanare: `POST /api/siui-data/protocols/scan`. Ambele returnea
 202; progresul și rezultatul se citesc prin `GET /api/siui-data/protocols/job`.
 Lista este la `GET /api/siui-data/protocols`, iar textul la
 `GET /api/siui-data/protocols/document?code=A001E`.
+
+## Date legislative HG 720/2008
+
+Ruta separată `/api/siui-data/legislation/hg-720-2008` expune subliste, grupe de boli, programe și relații DCI/ATC, cu clauzele legale și sursa. Importul PDF înlocuiește atomic numai acest set legislativ. Vezi [contractul și instrucțiunile de import](Legislation.md).

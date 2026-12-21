@@ -1631,7 +1631,7 @@ function applyBarcodeModeUI() {
  applySIUIIdentityLabels();
  if(state.ecardMode) {applyECardUI();return;}
  if(state.aiMode) {applyWiseMEDAIUI();return;}
- for(const id of ["siui-data-versions-nav","siui-data-explorer-nav","siui-data-diagnoses-nav","siui-data-protocols-nav","siui-data-setup-nav"]){const link=document.getElementById(id);if(link)link.hidden=!isSIUIDataMode()||!!window.WSM_REMOTE;}
+ for(const id of ["siui-data-versions-nav","siui-data-explorer-nav","siui-data-diagnoses-nav","siui-data-protocols-nav","siui-data-match-prices-nav","siui-data-setup-nav"]){const link=document.getElementById(id);if(link)link.hidden=!isSIUIDataMode()||!!window.WSM_REMOTE;}
  if(isSIUIDataMode()) {
   state.utilityMode=true;state.barcodeMode=false;
   for(const name of ["orders","qc","daily-details"]) {const link=barcodeNavButton(name);if(link)link.hidden=true;}

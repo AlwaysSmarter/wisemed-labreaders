@@ -330,6 +330,8 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, openAPIDocument(m.rt.ReaderID()))
 	case route == "reports" || strings.HasPrefix(route, "reports/"):
 		m.cnasReportsHTTP(w, r, route)
+	case route == "prescription/pdf":
+		m.prescriptionPDFHTTP(w, r)
 	case strings.HasPrefix(route, "prescription/"):
 		m.prescriptionPrintHTTP(w, r, route)
 	case strings.HasPrefix(route, "invoice/"):

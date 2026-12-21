@@ -381,6 +381,9 @@ func (m *Module) runServiceWork(parent context.Context, job serviceWork) {
 	c := client{cfg: job.Config, backend: m.factory(job.Config), logf: m.rt.Logf, session: &m.ocspSession, operation: job.Operation.Name, callID: job.ID}
 	values, submitted, err := c.invokeOperation(ctx, job.Operation, job.Parameters, job.NullParameters...)
 	result := map[string]any{"values": values, "ocsp": map[string]any{"reused": c.sessionReused, "age_seconds": c.sessionAge, "token_id": c.sessionID}}
+	if c.prescriptionSubmission != nil {
+		result["submission"] = c.prescriptionSubmission
+	}
 	if job.Operation.Group == "docmed" && len(values) == 1 {
 		summary, file, storeErr := m.storeDocMedResult(ctx, job, []byte(values[0]), docMedResponseValidated(err))
 		if storeErr != nil {
@@ -430,7 +433,7 @@ func (m *Module) runServiceWork(parent context.Context, job serviceWork) {
 		}
 	}
 	b := []byte("")
-	if err == nil || result["docmed"] != nil {
+	if err == nil || result["docmed"] != nil || result["submission"] != nil {
 		b, _ = json.Marshal(result)
 	}
 	var callbackBody []byte

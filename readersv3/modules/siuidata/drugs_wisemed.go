@@ -84,7 +84,7 @@ func (m *Module) wiseMedDrugsHTTP(ctx context.Context, w http.ResponseWriter, r 
 	where := []string{"d.import_id=ANY($1::uuid[])"}
 	columns := wiseMedDrugColumns()
 	columns["_filter_nume_categorie_boala"] = columns["cld_diseaseName"]
-	ignored := map[string]bool{"type": true, "partnerCategory": true, "limit": true, "start": true, "fid": true, "sfid": true, "cmd": true, "fisaid": true, "retetaid": true, "_dc": true, "siui_data": true, "icd10Code": true, "cim10Code": true, "listCodes": true, "listOptions": true}
+	ignored := map[string]bool{"type": true, "partnerCategory": true, "limit": true, "start": true, "fid": true, "sfid": true, "cmd": true, "fisaid": true, "retetaid": true, "_dc": true, "siui_data": true, "icd10Code": true, "cim10Code": true, "listCodes": true, "listOptions": true, "allowedDiseaseCodes": true}
 	for key, values := range f {
 		if ignored[key] {
 			continue
@@ -145,6 +145,26 @@ func (m *Module) wiseMedDrugsHTTP(ctx context.Context, w http.ResponseWriter, r 
 		args = append(args, codes)
 		where = append(where, fmt.Sprintf("COALESCE(t.copayment_list,'')=ANY($%d::text[])", len(args)))
 	}
+	// WiseMed supplies the patient's server-validated categories. An explicit
+	// empty list (";") means uncategorized rows only; omission preserves the
+	// generic catalogue API. Exact equality prevents G1 from admitting G10.
+	// Apply before COUNT, list options and LIMIT so only one page crosses the wire.
+	if _, present := f["allowedDiseaseCodes"]; present {
+		raw, err := f.one("allowedDiseaseCodes")
+		if err != nil {
+			failure(w, 400, err.Error())
+			return
+		}
+		codes := []string{}
+		for _, code := range strings.Split(raw, ";") {
+			if code = strings.TrimSpace(code); code != "" {
+				codes = append(codes, code)
+			}
+		}
+		args = append(args, codes)
+		where = append(where, fmt.Sprintf("(t.disease_code IS NULL OR t.disease_code='' OR t.disease_code=ANY($%d::text[]))", len(args)))
+		meta["patientCategoryFilter"] = true
+	}
 	from := "siui_data_drugs d LEFT JOIN siui_data_drug_terms t ON t.import_id=d.import_id AND t.drug_code=d.code AND t.source_kind='CopaymentListDrug'"
 	condition := strings.Join(where, " AND ")
 	options, err := f.one("listOptions")
@@ -181,7 +201,15 @@ func (m *Module) wiseMedDrugsHTTP(ctx context.Context, w http.ResponseWriter, r 
 		return
 	}
 	args = append(args, limit, start)
-	rows, e := tx.Query(ctx, fmt.Sprintf("SELECT %s FROM %s WHERE %s ORDER BY d.name,d.code,d.import_id,t.ordinal NULLS FIRST LIMIT $%d OFFSET $%d", wiseMedDrugPayload(), from, condition, len(args)-1, len(args)), args...)
+	// Page lightweight identities first. JSON projection (including person-state
+	// rules) must run for the returned page only, not for thousands of OFFSET rows.
+	rows, e := tx.Query(ctx, fmt.Sprintf(`WITH page AS MATERIALIZED (
+ SELECT d.import_id,d.code,t.ordinal FROM %s WHERE %s
+ ORDER BY d.name,d.code,d.import_id,t.ordinal NULLS FIRST LIMIT $%d OFFSET $%d
+) SELECT %s FROM page p
+ JOIN siui_data_drugs d ON d.import_id=p.import_id AND d.code=p.code
+ LEFT JOIN siui_data_drug_terms t ON t.import_id=p.import_id AND t.drug_code=p.code AND t.ordinal=p.ordinal
+ ORDER BY d.name,d.code,d.import_id,t.ordinal NULLS FIRST`, from, condition, len(args)-1, len(args), wiseMedDrugPayload()), args...)
 	if e != nil {
 		failure(w, 503, "cannot query WiseMed medicines")
 		return

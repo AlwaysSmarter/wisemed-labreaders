@@ -39,7 +39,7 @@ type settings struct {
 }
 
 func defaultSettings() settings {
-	return settings{AIWorkers: 4, AIReasoningEffort: "low", AIModel: "gpt-5-mini", JWTSecretEnv: "WISEMED_SIUI_DATA_JWT_SECRET", PGHost: "127.0.0.1", PGPort: 5432, PGSSLMode: "prefer", PGMaxConns: 20, UploadDir: "./catalogue-uploads", MaxUploadMiB: 4096, MaxXMLMiB: 16384, ImportMinutes: 120, LocalPollSeconds: 30}
+	return settings{AIWorkers: 4, AIReasoningEffort: "low", AIModel: "gpt-6.1-terra", JWTSecretEnv: "WISEMED_SIUI_DATA_JWT_SECRET", PGHost: "127.0.0.1", PGPort: 5432, PGSSLMode: "prefer", PGMaxConns: 20, UploadDir: "./catalogue-uploads", MaxUploadMiB: 4096, MaxXMLMiB: 16384, ImportMinutes: 120, LocalPollSeconds: 30}
 }
 func (c settings) validate() error {
 	for _, proxy := range c.TrustedProxies {
@@ -125,7 +125,7 @@ func (m *Module) settingsHTTP(w http.ResponseWriter, r *http.Request) {
 		c.AIAPIKey = oldAIKey
 	}
 	if c.AIModel == "" {
-		c.AIModel = "gpt-5-mini"
+		c.AIModel = "gpt-6.1-terra"
 	}
 	if c.PGPassword == "" {
 		c.PGPassword = oldPassword

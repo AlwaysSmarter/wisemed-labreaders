@@ -31,15 +31,16 @@ type settings struct {
 	Profiles                                                []certificateProfile
 }
 type client struct {
-	session       *ocspSession
-	sessionReused bool
-	sessionAge    int
-	sessionID     string
-	cfg           settings
-	backend       backend
-	logf          func(string, ...interface{})
-	operation     string
-	callID        string
+	prescriptionSubmission *prescriptionSubmission
+	session                *ocspSession
+	sessionReused          bool
+	sessionAge             int
+	sessionID              string
+	cfg                    settings
+	backend                backend
+	logf                   func(string, ...interface{})
+	operation              string
+	callID                 string
 }
 
 func validateBase(s string) error {

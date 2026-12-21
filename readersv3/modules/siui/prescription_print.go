@@ -73,8 +73,8 @@ func preparePrescriptionPrint(ctx context.Context, in prescriptionPrintInput) (m
 			rows = append(rows, prescriptionPrintRow{d.attr("CN"), d.attr("CD"), d.attr("DC") + " " + d.attr("CM"), d.attr("LT"), name, d.attr("D"), d.attr("Q"), d.attr("TD")})
 		}
 	}
-	if len(rows) == 0 || len(rows) > 20 {
-		return nil, errors.New("prescription must contain 1..20 drug rows")
+	if len(rows) == 0 || len(rows) > 7 {
+		return nil, errors.New("prescription must contain 1..7 drug rows")
 	}
 	if len(in.DrugNames) != 0 && len(in.DrugNames) != len(rows) {
 		return nil, errors.New("drug_names must match drug rows")

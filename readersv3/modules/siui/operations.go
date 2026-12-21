@@ -302,6 +302,11 @@ func (c *client) invokeOperation(ctx context.Context, op Operation, args map[str
 			return
 		}
 	}
+	if op.Name == "processPrescribedPrescription" {
+		if err = c.preparePrescriptionSubmission(ctx); err != nil {
+			return
+		}
+	}
 	h, e := c.sessionHeaders(ctx)
 	if e != nil {
 		return nil, false, e
@@ -322,7 +327,11 @@ func (c *client) invokeOperation(ctx context.Context, op Operation, args map[str
 		return nil, false, e
 	}
 	address = strings.TrimRight(base, "/") + "/svapntws/services/" + op.Service
-	status, _, data, e := c.backend.Do(ctx, "POST", address, h, operationEnvelope(op, args, nullParameters...))
+	if c.prescriptionSubmission != nil {
+		c.prescriptionSubmission.SubmittedAt = time.Now().UTC().Format(time.RFC3339Nano)
+	}
+	status, responseHeaders, data, e := c.backend.Do(ctx, "POST", address, h, operationEnvelope(op, args, nullParameters...))
+	c.recordPrescriptionResponse(status, responseHeaders.Get("Content-Type"), data)
 	submitted = op.Mutating
 	if e != nil {
 		if connectionFailedBeforeSend(e) {

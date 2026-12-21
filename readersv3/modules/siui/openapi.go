@@ -111,6 +111,7 @@ func openAPIDocument(readerIDs ...string) map[string]any {
 		"post": map[string]any{"summary": "Delete confirmed archived local downloads (administrator)", "description": "Requires confirm=true. Checks final state, archive manifest, SHA-256 and callbacks; preserves calls and sent request data.", "requestBody": map[string]any{"content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object", "properties": map[string]any{"confirm": map[string]any{"type": "boolean"}}}}}}, "responses": map[string]any{"200": map[string]string{"description": "Removed bytes/files and errors"}}},
 	}
 	addInvoiceOpenAPI(paths)
+	addPrescriptionPDFOpenAPI(paths)
 	paths["/api/siui/report/package"] = map[string]any{"post": map[string]any{
 		"summary":     "Sign report XML with the configured token (CMS attached), ZIP and Base64; administrator only",
 		"description": "Same sequence as the legacy bridge: CMS-sign exact XML bytes, store signed bytes under the original .xml filename in ZIP, encode ZIP as Base64. Does not submit to CNAS. XML maximum 10 MiB.",

@@ -23,7 +23,21 @@ func main() {
 	showVersion := flag.Bool("version", false, "Print application version and exit")
 	importFile := flag.String("import-file", "", "Import one XML/ZIP atomically and exit")
 	importType := flag.String("import-type", "", "Category of --import-file: CLIN, PARA, SPT, SICK, MED, PHYS, PHM")
+	lawPDF := flag.String("import-law-pdf", "", "Replace HG 720/2008 legislation from a complete consolidated PDF and exit")
+	lawDryRun := flag.Bool("law-dry-run", false, "Validate/extract legislation without connecting to the database")
+	lawExport := flag.String("law-export-json", "", "Write complete extracted legislative data to this JSON file")
 	flag.Parse()
+	if *lawPDF != "" {
+		if *importFile != "" {
+			log.Fatal("choose either --import-law-pdf or --import-file")
+		}
+		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer cancel()
+		if err := siuidata.ImportLawFile(ctx, *cfgPath, *lawPDF, *lawExport, *lawDryRun, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *importFile != "" {
 		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer cancel()

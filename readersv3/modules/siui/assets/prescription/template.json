@@ -1,0 +1,14 @@
+{
+  "source": "SABLON_PE.pdf",
+  "source_sha256": "dcc0314c96c2e46154fbc2b36906b01961604d2cc5251e5b619b4520f84cd573",
+  "page_points": [
+    842,
+    595
+  ],
+  "copies": 2,
+  "copy_offset_points": 401,
+  "maximum_medications": 7,
+  "background": "background.svg",
+  "generator": "readersv3/scripts/prepare-prescription-template.py",
+  "pymupdf_version": "1.28.2"
+}
