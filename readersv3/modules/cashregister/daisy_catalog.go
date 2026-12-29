@@ -165,3 +165,31 @@ func (c *client) daisyPLU(ctx context.Context, data string) (response, error) {
 	}
 	return empty, fmt.Errorf("unsupported Daisy catalogue operation")
 }
+
+// Filter only the display snapshot. Publication must still see occupied codes
+// and direct reads for receipts and matching must retain strict validation.
+func (c *client) listCatalog(ctx context.Context, start, limit int) (CatalogPage, error) {
+	if !c.daisy {
+		return readCatalog(ctx, c.command, start, limit)
+	}
+	var skipped []string
+	call := func(ctx context.Context, cmd int, data string) (response, error) {
+		r, err := c.command(ctx, cmd, data)
+		if err == nil && data == "I\t" {
+			visible := c.catalog[:0]
+			for _, p := range c.catalog {
+				if p.Name == "" && p.Price == "0.00" {
+					skipped = append(skipped, p.Code)
+					continue
+				}
+				visible = append(visible, p)
+			}
+			c.catalog = visible
+			r.fields[2] = strconv.Itoa(len(visible))
+		}
+		return r, err
+	}
+	page, err := readCatalog(ctx, call, start, limit)
+	page.SkippedUnnamed = skipped
+	return page, err
+}

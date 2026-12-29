@@ -224,7 +224,7 @@ func TestMySQLHistoryBrowseAndDownload(t *testing.T) {
 	zipBytes := []byte{'P', 'K', 3, 4}
 	var gzBody bytes.Buffer
 	gz := gzip.NewWriter(&gzBody)
-	_ = json.NewEncoder(gz).Encode(map[string]any{"result": map[string]any{"values": []string{"/svapntws/download?fileName=7pf6aug8hu06t1k5ff9gnc", "4"}}})
+	_ = json.NewEncoder(gz).Encode(map[string]any{"parameters": map[string]string{"reportXML": "<report/>"}, "result": map[string]any{"values": []string{"/svapntws/download?fileName=7pf6aug8hu06t1k5ff9gnc", "4"}}})
 	gz.Close()
 	named.Artifacts = []history.Artifact{{Name: "download", Size: 4}, {Name: "record-gzip", Size: int64(gzBody.Len())}}
 	insert(named)
@@ -237,6 +237,18 @@ func TestMySQLHistoryBrowseAndDownload(t *testing.T) {
 	m.cfg.BasePath = "./history"
 	if err = m.saveLocation(context.Background(), db, "tenant", "bridge-01", named.CallID); err != nil {
 		t.Fatal(err)
+	}
+	// The same archived object backs both views. A corrupt response ZIP
+	// must not prevent inspection of the original request.
+	const preview = "/api/history/calls/legacy-filename/preview?bridge=bridge-01&side="
+	for side, code := range map[string]int{"request": 200, "response": 422, "invalid": 400} {
+		w = request(m, "GET", preview+side, "", nil)
+		if w.Code != code || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("preview %s: %d", side, w.Code)
+		}
+		if side == "request" && (!strings.Contains(w.Body.String(), "reportXML") || strings.Contains(w.Body.String(), "svapntws")) {
+			t.Fatal("mixed request and response")
+		}
 	}
 	w = request(m, "GET", "/api/history/calls/legacy-filename?bridge=bridge-01", "", nil)
 	var detail struct{ Record history.Record }

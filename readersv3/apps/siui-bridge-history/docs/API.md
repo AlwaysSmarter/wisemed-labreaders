@@ -248,3 +248,7 @@ History limitează citirea pentru previzualizare la 64 MiB decomprimați; peste 
 limită se descarcă arhiva integrală. Pentru arhivele mai vechi cererea rămâne în
 `record.json.gz`; fișierele separate nu sunt generate retroactiv. Dacă vechiul Bridge
 a golit copia locală, folosește „Vezi cererea arhivată” din detaliile History.
+
+### Vizualizare în clar
+
+Administratorul poate cere separat `GET /api/history/calls/{id}/preview?bridge={bridge}&side=request` sau `side=response` pentru un apel arhivat. Lista `parts` conține eticheta, textul, formatul și straturile despachetate în memorie. Cererea reproduce parametrii arhivați, iar răspunsul conține valorile, eroarea sau fișierul asociat apelului. Nu se reconstruiește plicul SOAP. Extragerea CMS nu validează semnătura. Nu se scriu copii. Pentru conținut prea mare sau binar rămâne disponibilă descărcarea originală.

@@ -101,6 +101,43 @@ func (c *client) daisyProbe(ctx context.Context) (Identity, error) {
 	out.VAT = append(out.VAT, VAT{5, "0.00", true})
 	return out, nil
 }
+
+// Command 76 on Compact M RO can return zero-padded 12-digit amounts.
+// Interpret this format as bani only for receipt status, never PLU prices.
+func daisyStatusAmount(s string) (int64, error) {
+	s = strings.TrimSpace(s)
+	if len(s) == 12 && !strings.Contains(s, ".") && decimal.MatchString(s) {
+		cents, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || cents > 999999999 {
+			return 0, fmt.Errorf("Daisy receipt amount out of range: %q", s)
+		}
+		return cents, nil
+	}
+	return daisyAmount(s)
+}
+
+// Command 113 documents FSNo alone. Some RO devices append a second
+// counter (e.g. "000002,000000"). Keep the leading document number for
+// checkpoint comparisons. Validate both fields before allowing a sale,
+// without assigning undocumented fiscal meaning to the second counter.
+func daisyDocumentNumber(raw string) (int, error) {
+	fields := strings.Split(strings.TrimSpace(raw), ",")
+	if len(fields) > 2 {
+		return 0, fmt.Errorf("invalid Daisy document number")
+	}
+	var document int
+	for i, field := range fields {
+		n, err := strconv.Atoi(field)
+		if err != nil || strings.Trim(field, "0123456789") != "" {
+			return 0, fmt.Errorf("invalid Daisy document number")
+		}
+		if i == 0 {
+			document = n
+		}
+	}
+	return document, nil
+}
+
 func (c *client) daisyFiscalState(ctx context.Context) (FiscalState, error) {
 	var out FiscalState
 	s, _, err := c.daisyRead(ctx, 76, "T")
@@ -108,7 +145,8 @@ func (c *client) daisyFiscalState(ctx context.Context) (FiscalState, error) {
 		return out, err
 	}
 	f := strings.Split(s, ",")
-	if len(f) != 5 || (f[0] != "0" && f[0] != "1") {
+	// Compact M omits the final field while a sale is open.
+	if !(len(f) == 5 || len(f) == 4 && f[0] == "1") || (f[0] != "0" && f[0] != "1") {
 		return out, fmt.Errorf("unsupported Daisy receipt status")
 	}
 	out.Open = f[0] == "1"
@@ -116,11 +154,11 @@ func (c *client) daisyFiscalState(ctx context.Context) (FiscalState, error) {
 	if err != nil || out.Items < 0 {
 		return out, fmt.Errorf("invalid Daisy item count")
 	}
-	total, err := daisyAmount(f[2])
+	total, err := daisyStatusAmount(f[2])
 	if err != nil {
 		return out, err
 	}
-	paid, err := daisyAmount(f[3])
+	paid, err := daisyStatusAmount(f[3])
 	if err != nil {
 		return out, err
 	}
@@ -130,9 +168,26 @@ func (c *client) daisyFiscalState(ctx context.Context) (FiscalState, error) {
 	if err != nil {
 		return out, err
 	}
-	out.Number, err = strconv.Atoi(strings.TrimSpace(s))
-	if err != nil || out.Number < 0 {
-		return out, fmt.Errorf("invalid Daisy document number")
+	out.Number, err = daisyDocumentNumber(s)
+	if err != nil {
+		return out, err
+	}
+	// Command 64 is forbidden during a sale. Command 110 reports
+	// the same last Z counter three fields from the end of the daily totals.
+	if out.Open {
+		daily, _, readErr := c.daisyRead(ctx, 110, "")
+		if readErr != nil {
+			return out, readErr
+		}
+		fields := strings.Split(daily, ",")
+		if len(fields) != 7 {
+			return out, fmt.Errorf("invalid Daisy daily counters")
+		}
+		out.Z, err = strconv.Atoi(fields[4])
+		if err != nil || out.Z < 0 {
+			return out, fmt.Errorf("invalid Daisy daily Z number")
+		}
+		return out, nil
 	}
 	s, _, err = c.daisyRead(ctx, 64, "")
 	if err != nil {
@@ -209,7 +264,13 @@ func daisyReceiptCommands(d Device, r Receipt) ([]command, error) {
 	if len(r.Items) > 60 {
 		return nil, fmt.Errorf("Daisy supports maximum 60 sales")
 	}
-	for _, v := range r.FiscalCode {
+	// Buyer lookup (152) and printing (57) use the exact same key.
+	// Validate the numeric portion only, preserving RO on both commands.
+	digits := strings.TrimPrefix(r.FiscalCode, "RO")
+	if r.FiscalCode != "" && digits == "" {
+		return nil, fmt.Errorf("missing Daisy buyer CIF digits")
+	}
+	for _, v := range digits {
 		if v < '0' || v > '9' {
 			return nil, fmt.Errorf("Daisy buyer CIF must contain digits")
 		}
@@ -240,7 +301,11 @@ func daisyReceiptCommands(d Device, r Receipt) ([]command, error) {
 			if err != nil || code > 30000 {
 				return nil, fmt.Errorf("Daisy PLU must be 1..30000")
 			}
-			cmds = append(cmds, command{58, fmt.Sprintf("%d*%s", code, qty)})
+			sale := fmt.Sprintf("%d*%s", code, qty)
+			if item.CatalogPrice != "" {
+				sale += "@" + item.UnitPrice
+			}
+			cmds = append(cmds, command{58, sale})
 		} else {
 			group := item.VATGroup
 			if group == 0 {
@@ -256,11 +321,13 @@ func daisyReceiptCommands(d Device, r Receipt) ([]command, error) {
 			cmds = append(cmds, command{54, name}, command{138, fmt.Sprintf("%d*%s@%s", daisyDepartment(d), qty, item.UnitPrice)})
 		}
 	}
-	payment := "3"
+	// Command 53 with only TAB settles the exact outstanding amount
+	// in cash. Numbered payment slots are not portable across registers.
+	payment := "\t"
 	if r.Payment == "card" {
-		payment = "1"
+		payment += "1," + amount(receiptTotal(r))
 	}
-	cmds = append(cmds, command{53, "\t" + payment + "," + amount(receiptTotal(r))}, command{56, ""})
+	cmds = append(cmds, command{53, payment}, command{56, ""})
 	c := client{encoding: d.Encoding}
 	for _, cmd := range cmds {
 		b, err := c.encode(cmd.data)
@@ -276,6 +343,11 @@ func daisyReceiptCommands(d Device, r Receipt) ([]command, error) {
 func daisyPreflight(ctx context.Context, d Device, c *client, r Receipt) error {
 	if d.Type != "daisy-ro" {
 		return nil
+	}
+	// A passwordless profile is useful for catalogue reads, but command
+	// 48 requires operator credentials. Fail before any fiscal write.
+	if d.Password == "" {
+		return fmt.Errorf("Configurează parola operatorului Daisy %d înainte de emiterea bonului", d.Operator)
 	}
 	state, err := c.fiscalState(ctx)
 	if err != nil {
@@ -298,20 +370,40 @@ func daisyPreflight(ctx context.Context, d Device, c *client, r Receipt) error {
 			return fmt.Errorf("Daisy department VAT differs from selected VAT group; configure the department on the register")
 		}
 	}
-	if r.FiscalCode != "" {
-		s, _, err := c.daisyRead(ctx, 152, "R"+r.FiscalCode)
+	return nil
+}
+
+// ensureDaisyBuyer runs under the device lock before opening the receipt.
+// Command 152 P also replaces an existing buyer's name and address. Only
+// an explicit F from the lookup permits a write. Never replay a failed
+// write here: a later retry starts by reading the register again.
+func (c *client) ensureDaisyBuyer(ctx context.Context, cui string) error {
+	data, _, err := c.daisyRead(ctx, 152, "R"+cui)
+	if err != nil {
+		return fmt.Errorf("Citire cumpărător Daisy: %w", err)
+	}
+	if data == "F" {
+		ack, _, err := c.daisyRead(ctx, 152, "P"+cui)
 		if err != nil {
-			return err
+			return fmt.Errorf("Înregistrare CUI Daisy: %w", err)
 		}
-		if s == "F" {
-			return fmt.Errorf("buyer CIF is not programmed on Daisy; program buyer before printing")
+		if ack != "P" {
+			return fmt.Errorf("Casa Daisy nu a confirmat înregistrarea CUI-ului")
 		}
-		if strings.Split(s, "\t")[0] != r.FiscalCode {
-			return fmt.Errorf("Daisy buyer mismatch")
+		data, _, err = c.daisyRead(ctx, 152, "R"+cui)
+		if err != nil {
+			return fmt.Errorf("Verificare CUI Daisy: %w", err)
 		}
+	}
+	// A CIF-only entry has two empty tab-separated fields. The key must
+	// exactly match the value that command 57 will print, including RO.
+	fields := strings.Split(data, "\t")
+	if len(fields) != 3 || fields[0] != cui {
+		return fmt.Errorf("Casa Daisy nu a confirmat CUI-ul solicitat")
 	}
 	return nil
 }
+
 func (c *client) daisyDepartmentInfo(ctx context.Context, id int) (string, int, int, error) {
 	s, _, err := c.daisyRead(ctx, 131, "R"+strconv.Itoa(id))
 	if err != nil {
@@ -338,7 +430,18 @@ func validateDaisyUnit(ctx context.Context, call pluCommand, unit int, item Item
 	if err != nil || digits < 0 || digits > 3 {
 		return "", fmt.Errorf("unsupported Daisy unit precision")
 	}
-	if item.Unit != "" && !strings.EqualFold(strings.TrimSpace(item.Unit), strings.TrimSpace(f[0])) {
+	// Compact M returns P,01,buc while older devices return just buc.
+	// Compare the label after checking that the echoed unit is the requested one.
+	label := f[0]
+	if strings.HasPrefix(label, "P,") {
+		parts := strings.SplitN(label, ",", 3)
+		id, parseErr := strconv.Atoi(parts[1])
+		if len(parts) != 3 || parseErr != nil || id != unit || strings.TrimSpace(parts[2]) == "" {
+			return "", fmt.Errorf("invalid Daisy unit identity")
+		}
+		label = parts[2]
+	}
+	if item.Unit != "" && !strings.EqualFold(strings.TrimSpace(item.Unit), strings.TrimSpace(label)) {
 		return "", fmt.Errorf("item unit does not match the Daisy department unit")
 	}
 	quantity := item.Quantity
@@ -356,5 +459,5 @@ func validateDaisyUnit(ctx context.Context, call pluCommand, unit int, item Item
 	if q%factor != 0 {
 		return "", fmt.Errorf("quantity exceeds precision configured for Daisy unit")
 	}
-	return f[0], nil
+	return label, nil
 }

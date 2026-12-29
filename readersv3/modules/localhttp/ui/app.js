@@ -7947,6 +7947,56 @@ function centralHistoryPeriod(form) {
  for (const key of ["bridge", "operation", "operation_id", "call_id", "status", "operation_status", "time_field"]) if (String(fields.get(key) || "").trim()) query.set(key, String(fields.get(key)).trim());
  return query;
 }
+// Keep only the selected side in the DOM. Closing, changing calls or
+// navigating away invalidates any late responses, including failed requests.
+function mountHistoryPreview(container,path,bridge,archived,alive) {
+ let revision=0;
+ container.innerHTML='<button type="button" data-side="request">Vezi cererea</button> <button type="button" data-side="response">Vezi răspunsul</button> <button type="button" hidden>Închide</button><div aria-live="polite"></div>';
+ const [request,response,close]=container.querySelectorAll("button"), output=container.lastElementChild;
+ const reset=()=>{
+  revision++;
+  output.replaceChildren();
+  close.hidden=true;
+  for(const button of [request,response]) button.setAttribute("aria-pressed","false");
+ };
+ close.onclick=reset;
+ for(const button of [request,response]){
+  button.disabled=!archived;
+  button.onclick=async()=>{
+   reset();
+   const token=revision, active=()=>alive() && token===revision;
+   close.hidden=false;
+   button.setAttribute("aria-pressed","true");
+   output.textContent="Se despachetează…";
+   try{
+    const {parts}=await api(path+"/preview"+bridge+"&side="+button.dataset.side);
+    if(!active()) return;
+    output.textContent=parts.length?"":"Nu există conținut arhivat pentru această selecție.";
+    for(const part of parts){
+     const label=document.createElement("h4"),pre=document.createElement("pre");
+     label.textContent=[part.label,part.layers].filter(Boolean).join(" · ");
+     pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto";
+     // Archived markup is untrusted. Never parse it into the page.
+     pre.textContent=part.text;
+     output.append(label,pre);
+     if(part.format==="xml" && part.text.includes("><")){
+      const toggle=document.createElement("button");
+      toggle.type="button";
+      toggle.textContent="Separă etichetele pe rânduri";
+      let split=false;
+      toggle.onclick=()=>{
+       split=!split;
+       pre.textContent=split?part.text.replaceAll("><",">\n<"):part.text;
+       toggle.textContent=split?"XML original":"Separă etichetele pe rânduri";
+      };
+      pre.before(toggle);
+     }
+    }
+   }catch(error){if(active()) output.textContent=error.message;}
+  };
+ }
+}
+
 function loadCentralHistory() {
  const generation = ++centralHistoryGeneration;
  const alive = () => generation === centralHistoryGeneration && state.currentView === "history";
@@ -7976,9 +8026,10 @@ function loadCentralHistory() {
    const data = await api(path + bridge); if (!alive() || sequence !== detailSequence) return;
    const rec = data.record;
    details.innerHTML = `<h3>${esc(rec.operation)} · ${esc(rec.operation_id)}</h3><p>Bridge: ${esc(call.bridge)} · apelant: ${esc(rec.owner || "indisponibil")} · sursă: ${esc(rec.source_ip || "indisponibil")}</p>
-   <div class="archive-summary"><span>Call ID: ${esc(rec.call_id)}</span>${siuiTag(rec.status)}${siuiTag(data.delivery.status)}</div><h4>Fișiere</h4><div id="central-history-files"></div>
+   <div class="archive-summary"><span>Call ID: ${esc(rec.call_id)}</span>${siuiTag(rec.status)}${siuiTag(data.delivery.status)}</div><section class="history-preview"></section><h4>Fișiere</h4><div id="central-history-files"></div>
    <details><summary>Manifest și detalii</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(data,null,2))}</pre></details>`;
-   const requestSection=document.createElement("details");requestSection.open=true;requestSection.innerHTML='<summary>Cererea trimisă către SIUI</summary><button type="button">Afișează parametrii cererii</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto"></pre>';details.prepend(requestSection);
+   mountHistoryPreview(details.querySelector(".history-preview"),path,bridge,data.delivery.status==="archived",()=>alive() && sequence===detailSequence);
+   const requestSection=document.createElement("details");requestSection.innerHTML='<summary>Cererea trimisă către SIUI</summary><button type="button">Afișează parametrii cererii</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto"></pre>';details.append(requestSection);
    requestSection.querySelector("button").onclick=async()=>{const pre=requestSection.querySelector("pre");try{const request=await api(path+"/request"+bridge);if(sequence===detailSequence)pre.textContent=JSON.stringify(request.parameters,null,2);}catch(e){pre.textContent=e.message;}};
    const files = details.querySelector("#central-history-files");
    if (!rec.artifacts?.length) files.textContent = "Nu sunt fișiere asociate.";
@@ -8442,7 +8493,7 @@ window.mountCashRegister = function(root,api){
  const panel=document.createElement('div');panel.id='cash-controls';
  panel.innerHTML=`<section class="cash-header"><p class="eyebrow">CASE DE MARCAT</p><h1>Configurare case</h1><label class="cash-active">Casă activă în interfață<select data-role="active"></select></label><div class="cash-discovery"><button type="button" data-action="ports">Refresh porturi COM</button><label>Porturi COM găsite<select data-role="discovered"><option value="">Selectează un port COM</option></select></label><button type="button" data-action="add" disabled>Adaugă casa</button></div><p data-role="ports-status" class="muted"></p><p data-role="message" role="status" aria-live="polite"></p><div data-role="devices"></div><nav class="cash-tabs"><button type="button" data-action="settings-tab">Setări casă</button><button type="button" data-action="debug-tab">Debug</button><button type="button" data-action="history-tab">Istoric</button><button type="button" data-action="refresh">Actualizează starea</button></nav></section>
  <section data-role="configuration"><h2 data-role="configuration-title">Adaugă o casă</h2><p>Configurează casa selectată. Parola operatorului este opțională; completeaz-o numai dacă este necesară pentru casa de marcat.</p><form data-role="form"><label>ID <input name="id" required pattern="[A-Za-z0-9_\\-]{1,64}"></label><label>Nume <input name="name" required maxlength="128"></label><label>Model <select name="model"><option value="">Profil RO existent · model nespecificat</option></select></label><label>Mod de operare <select name="mode"><option value="fiscal-printer">Fiscal Printer</option><option value="cash-register">Cash Register · PLU</option></select></label><label>Denumiri prea lungi <select name="long_names"><option value="truncate">Trunchiere automată</option><option value="error">Respinge cu eroare</option></select></label><label>Tip <select name="type"><option value="datecs-ro">Datecs · protocol România</option><option value="daisy-ro">Daisy · protocol România</option></select></label><label>Departament pentru Daisy <select name="department"><option value="1">Departament 1 · citește lista din casă</option></select></label><button type="button" data-action="departments">Citește departamentele din casă</button><label>Port COM / serial <select name="port" required><option value="">Selectează portul COM</option></select></label><button type="button" data-action="find">Detectează setările pe portul selectat</button><label><input type="checkbox" data-role="find-all">Caută toate combinațiile valide</label><button type="button" data-action="find-stop">Oprește căutarea</button><p data-role="find-progress" aria-live="polite"></p><div data-role="find-results"></div><label>Baud rate <select name="baud_rate">${[1200,2400,4800,9600,19200,38400,57600,115200].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Biți de date <select name="data_bits">${[5,6,7,8].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Paritate <select name="parity"><option value="none">Fără</option><option value="even">Pară</option><option value="odd">Impară</option></select></label><label>Stop bits <select name="stop_bits"><option>1</option><option>1.5</option><option>2</option></select></label><label>Codare <select name="encoding"><option value="windows-1250">Windows-1250</option><option value="utf-8">UTF-8</option></select></label><label>Timeout (ms) <input name="timeout_ms" type="number" min="500" max="30000" required></label><label>Grupa TVA <select name="vat_group">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label><label>Operator <input name="operator" type="number" min="1" max="30" required></label><label>Parolă operator <input name="password" type="password" autocomplete="new-password" placeholder="Neschimbată dacă este goală"></label><label><input type="checkbox" data-role="clear-password">Șterge parola salvată</label><label>Număr POS <input name="pos" type="number" min="1" max="9999" required></label><label>Activă <input name="enabled" type="checkbox"></label><p><button type="submit">Salvează</button><button type="button" data-action="test-form">Test conexiune și TVA</button><button type="button" data-action="delete">Șterge configurarea</button></p></form><pre data-role="test"></pre></section>
- <section id="debug"><h2>Debug · Aceleași acțiuni ca prin WSM</h2><p>Tipărirea emite un bon real. ID-ul operației este pentru urmărire și deduplicare; numărul fiscal vine exclusiv de la casă.</p><label>Casă <select data-role="target"></select></label><label>ID operație <input data-role="operation" maxlength="64"></label><label>Sursa operației (admin) <input data-role="owner" placeholder="Implicit: utilizatorul curent"></label><p><button data-action="test">Identificare / TVA</button><button data-action="status">Stare bon în casă</button><button data-action="get">Stare operație</button><button data-action="recover">Reîncearcă / recuperează</button><button data-action="cancel">Anulează bonul deschis</button></p><div class="cash-grid"><fieldset data-role="free-receipt"><legend>Bon cu text și preț · Fiscal Printer</legend><p>Casa trebuie configurată în modul Fiscal Printer.</p><label>Text articol<input data-role="free-name" value="TEST" maxlength="512" required></label><label>Preț unitar<input data-role="free-price" type="number" min="0.01" step="0.01" required></label><label>Cantitate<input data-role="free-quantity" type="number" min="0.001" step="0.001" value="1" required></label><label>ID operație<input data-role="free-id" maxlength="64" required></label><button type="button" data-action="free-new-id">ID pentru un bon nou</button><label><input data-role="free-confirm" type="checkbox">Confirm emiterea unui bon fiscal real</label><button type="button" data-action="free-print">Emite bon cu text și preț</button></fieldset><fieldset data-role="plu-receipt"><legend>Vânzare produs · PLU</legend><p>Casa trebuie configurată în modul Cash Register · PLU. Denumirea, prețul și TVA-ul sunt citite din casă.</p><label>Cod produs PLU<input data-role="plu-code" inputmode="numeric" required></label><label>Cantitate<input data-role="plu-quantity" type="number" min="0.001" step="0.001" value="1" required></label><label>ID operație<input data-role="plu-id" maxlength="64" required></label><button type="button" data-action="plu-new-id">ID pentru un bon nou</button><label><input data-role="plu-confirm" type="checkbox">Confirm emiterea unui bon fiscal real</label><button type="button" data-action="plu-print">Emite bon PLU</button></fieldset></div><p>Plată pentru bonurile Debug: numerar. La o eroare păstrează ID-ul și verifică starea operației înainte să emiți alt bon.</p><details><summary>Trimite un bon prin API</summary><p>În modul Cash Register, fiecare linie conține doar plu (codul produsului) și, opțional, quantity. Exemplu: {"plu":"1"}. Cantitatea implicită este 1; prețul este citit din casă.</p><label><input data-role="confirm-print" type="checkbox"> Confirm emiterea unui bon fiscal real</label><textarea data-role="receipt" aria-label="Bon în format JSON"></textarea><button data-action="receipt">Trimite bon</button></details><pre data-role="response" aria-live="polite"></pre></section>
+ <section id="debug"><h2>Debug · Aceleași acțiuni ca prin WSM</h2><p>Tipărirea emite un bon real. ID-ul operației este pentru urmărire și deduplicare; numărul fiscal vine exclusiv de la casă.</p><label>Casă <select data-role="target"></select></label><label>ID operație <input data-role="operation" maxlength="64"></label><label>Sursa operației (admin) <input data-role="owner" placeholder="Implicit: utilizatorul curent"></label><p><button data-action="test">Identificare / TVA</button><button data-action="status">Stare bon în casă</button><button data-action="get">Stare operație</button><button data-action="recover">Reîncearcă / recuperează</button><button data-action="cancel">Anulează bonul deschis</button></p><div class="cash-grid"><fieldset data-role="free-receipt"><legend>Bon cu text și preț · Fiscal Printer</legend><p>Casa trebuie configurată în modul Fiscal Printer.</p><label>Text articol<input data-role="free-name" value="TEST" maxlength="512" required></label><label>Preț unitar<input data-role="free-price" type="number" min="0.01" step="0.01" required></label><label>Cantitate<input data-role="free-quantity" type="number" min="0.001" step="0.001" value="1" required></label><label>ID operație<input data-role="free-id" maxlength="64" required></label><button type="button" data-action="free-new-id">ID pentru un bon nou</button><label><input data-role="free-confirm" type="checkbox">Confirm emiterea unui bon fiscal real</label><button type="button" data-action="free-print">Emite bon cu text și preț</button></fieldset><fieldset data-role="plu-receipt"><legend>Vânzare produs · PLU</legend><p>Casa trebuie configurată în modul Cash Register · PLU. Denumirea și TVA-ul sunt citite din casă.</p><label>Cod produs PLU<input data-role="plu-code" inputmode="numeric" required></label><label data-role="plu-price-label" hidden>Preț unitar (lei, opțional)<input data-role="plu-price" type="number" min="0.01" max="9999999.99" step="0.01" placeholder="Prețul din casă"><small>Se aplică doar acestui bon. Completează dacă prețul din casă este zero.</small></label><label>Cantitate<input data-role="plu-quantity" type="number" min="0.001" step="0.001" value="1" required></label><label>ID operație<input data-role="plu-id" maxlength="64" required></label><button type="button" data-action="plu-new-id">ID pentru un bon nou</button><label><input data-role="plu-confirm" type="checkbox">Confirm emiterea unui bon fiscal real</label><button type="button" data-action="plu-print">Emite bon PLU</button></fieldset></div><p>Plată pentru bonurile Debug: numerar. La o eroare păstrează ID-ul și verifică starea operației înainte să emiți alt bon.</p><details><summary>Trimite un bon prin API</summary><p>În modul Cash Register, fiecare linie conține plu și, opțional, quantity. Pe Daisy poți adăuga unit_price pentru bonul curent. Exemplu: {"plu":"1","unit_price":"25.00"}.</p><label><input data-role="confirm-print" type="checkbox"> Confirm emiterea unui bon fiscal real</label><textarea data-role="receipt" aria-label="Bon în format JSON"></textarea><button data-action="receipt">Trimite bon</button></details><pre data-role="response" aria-live="polite"></pre></section>
  <section data-role="catalog-section"><h2>Catalog și asociere servicii</h2><p>Folosește casa selectată în Debug. Datele sunt citite din casă; comparația nu schimbă produsele sau prețurile.</p><button data-action="catalog">Citește catalogul</button><button data-action="catalog-next" disabled>Pagina următoare</button><pre data-role="catalog"></pre><details><summary>Compară serviciile WiseMed după cod</summary><textarea data-role="services" aria-label="Servicii și prețuri cash în format JSON">[{"code":"1","name":"VSH","cash_price":"20.00"}]</textarea><button data-action="match-services">Compară prețurile cash</button><pre data-role="matches"></pre></details><details><summary>Publică un produs în casă</summary><p>Pentru actualizare, copiază produsul citit în expected și în product, apoi modifică product. Pentru un cod nou, folosește create: true în loc de expected.</p><textarea data-role="publish-product" aria-label="Publicare produs PLU în format JSON"></textarea><label><input data-role="confirm-publish" type="checkbox">Confirm modificarea catalogului din casă</label><button data-action="publish-product">Publică produsul</button><pre data-role="publication"></pre></details></section><section data-role="history-section"><h2>Istoric operații</h2><button data-action="history">Actualizează istoricul</button><div data-role="history" style="max-width:100%;overflow-x:auto"></div></section>`;
  root.append(panel);
  const q=s=>panel.querySelector(s),role=n=>q(`[data-role="${n}"]`),form=role('form');let devices=[],editing='',departments=[],availablePorts=[],statusRows=[],currentTab='settings';
@@ -8478,7 +8529,7 @@ window.mountCashRegister = function(root,api){
  async function refresh(){
   const rows=await api('/api/cash-register/devices');statusRows=rows;devices=rows.map(r=>r.device);const selected=editing||role('target').value;
   for(const name of ['active','target']){role(name).replaceChildren(...devices.map(d=>new Option(d.name+' / '+d.port,d.id)));if(!devices.length)role(name).add(new Option('Nicio casă salvată',''));else if(devices.some(d=>d.id===selected))role(name).value=selected;}
-  updateStatus();
+  updateStatus();syncPLUPrice();
   updatePorts();return 'Starea caselor a fost actualizată.';
  }
 
@@ -8500,7 +8551,16 @@ window.mountCashRegister = function(root,api){
  role('active').onchange=()=>run(q('[data-action="refresh"]'),async()=>{const d=devices.find(d=>d.id===role('active').value);if(d)edit(d);showTab('settings');return 'Casa selectată: '+d.name+' / '+d.port});
 
  let catalogNext=0,catalogDevice='';
- role('target').onchange=()=>{role('free-confirm').checked=false;role('plu-confirm').checked=false;role('operation').value='';role('owner').value='';for(const name of ['response','catalog','matches','publication'])role(name).textContent='';catalogNext=0;catalogDevice='';q('[data-action="catalog-next"]').disabled=true;const d=devices.find(d=>d.id===role('target').value);if(d&&editing!==d.id)edit(d);showTab(currentTab)};
+ function syncPLUPrice(){
+  const device=devices.find(d=>d.id===role('target').value);
+  const price=role('plu-price');
+  if(price.dataset.device!==device?.id || device?.type!=='daisy-ro'){price.value='';role('plu-confirm').checked=false;}
+  price.dataset.device=device?.id||'';
+  price.disabled=device?.type!=='daisy-ro';
+  role('plu-price-label').hidden=price.disabled;
+ }
+ role('plu-price').oninput=()=>{role('plu-confirm').checked=false};
+ role('target').onchange=()=>{syncPLUPrice();role('free-confirm').checked=false;role('plu-confirm').checked=false;role('operation').value='';role('owner').value='';for(const name of ['response','catalog','matches','publication'])role(name).textContent='';catalogNext=0;catalogDevice='';q('[data-action="catalog-next"]').disabled=true;const d=devices.find(d=>d.id===role('target').value);if(d&&editing!==d.id)edit(d);showTab(currentTab)};
  async function catalogPage(start){const device=target();const out=await request('devices/'+device+'/catalog',{start,limit:100});catalogDevice=device;catalogNext=out.next||0;show('catalog',out);q('[data-action="catalog-next"]').disabled=!catalogNext}
  let findID='',finding=false;
  async function findRegister(){
@@ -8522,7 +8582,7 @@ window.mountCashRegister = function(root,api){
   }finally{finding=false;controls()}
  }
  const newReceiptID=kind=>'debug-'+kind+'-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
- function resetReceiptID(kind){role(kind+'-id').value=newReceiptID(kind);role(kind+'-confirm').checked=false;}
+ function resetReceiptID(kind){if(kind==='plu')role('plu-price').value='';role(kind+'-id').value=newReceiptID(kind);role(kind+'-confirm').checked=false;}
  async function printDebugReceipt(kind){
   const device=devices.find(d=>d.id===role('target').value);if(!device)throw Error('Selectează casa de marcat');
   if(!device.enabled)throw Error('Casa selectată este inactivă. Activeaz-o în Setări.');
@@ -8533,7 +8593,13 @@ window.mountCashRegister = function(root,api){
   if(!role(kind+'-confirm').checked)throw Error('Confirmă emiterea bonului fiscal real.');
   const quantity=role(kind+'-quantity').value;
   let item;
-  if(kind==='plu'){const code=role('plu-code').value.trim();if(!/^[0-9]+$/.test(code)||Number(code)<1)throw Error('Codul PLU trebuie să fie un număr pozitiv.');item={plu:code,quantity};}
+  if(kind==='plu'){const code=role('plu-code').value.trim();if(!/^[0-9]+$/.test(code)||Number(code)<1)throw Error('Codul PLU trebuie să fie un număr pozitiv.');item={plu:code,quantity};
+   if(device.type==='daisy-ro'){
+    const price=role('plu-price');
+    if(!price.reportValidity())throw Error('Preț unitar invalid.');
+    if(price.value!=='')item.unit_price=price.valueAsNumber.toFixed(2);
+   }
+  }
   else {const name=role('free-name').value.trim();if(!name)throw Error('Completează textul articolului.');item={name,unit_price:role('free-price').value,quantity,unit:'buc'};}
   const operation=role(kind+'-id').value.trim();if(!/^[A-Za-z0-9_-]{1,64}$/.test(operation))throw Error('ID operație invalid.');
   role(kind+'-confirm').checked=false;role('operation').value=operation;role('owner').value='';

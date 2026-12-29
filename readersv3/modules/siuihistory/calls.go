@@ -230,6 +230,35 @@ func (m *Module) calls(w http.ResponseWriter, r *http.Request, db *sql.DB, route
 		failure(w, 500, e)
 		return
 	}
+	// The administrator explicitly requests one side of one archived call.
+	// Resolve its original storage location after tenant and bridge scoping.
+	if len(parts) == 3 && parts[2] == "preview" && r.Method == "GET" {
+		if !admin {
+			failure(w, 403, errors.New("history administrator required"))
+			return
+		}
+		side := r.URL.Query().Get("side")
+		if side != "request" && side != "response" {
+			failure(w, 400, errors.New("invalid preview side"))
+			return
+		}
+		if status != "archived" {
+			failure(w, 409, errors.New("Transferul în arhivă nu este finalizat."))
+			return
+		}
+		store, err := m.archiveStore(r.Context(), db, tenant, bridge, id)
+		if err != nil {
+			failure(w, 503, errors.New("Arhiva nu este disponibilă."))
+			return
+		}
+		sections, err := previewCall(r.Context(), store, tenant, bridge, rec, side)
+		if err != nil {
+			failure(w, 422, err)
+			return
+		}
+		output(w, 200, map[string]any{"success": true, "parts": sections})
+		return
+	}
 	if r.Method == "GET" && status == "archived" {
 		m.populateFileNames(r.Context(), db, tenant, bridge, &rec)
 	}

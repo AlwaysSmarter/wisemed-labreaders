@@ -43,7 +43,7 @@ cel standard; obiectul de mai jos reprezintă comanda și argumentele API):
       "operation_id": "incasare-123",
       "device_id": "receptie",
       "fiscal_code": "RO12345678",
-      "comments": ["Fisa 123"],
+      "comments": ["ID fisa: 26200"],
       "items": [{"name":"Consultatie","unit_price":"100.00","quantity":"1.000","unit":"buc","vat_group":5}],
       "payment": "card"
     }
@@ -54,7 +54,7 @@ cel standard; obiectul de mai jos reprezintă comanda și argumentele API):
 Prețurile și cantitățile sunt șiruri zecimale (maximum 2, respectiv 3 zecimale),
 nu float JSON. `unit_price` este prețul unitar, nu prețul întregii linii.
 TVA omis sau 0 pe articol folosește grupa implicită a casei. Plată: cash / card.
-Comentariile și CIF-ul sunt trimise în comenzile dedicate ale bonului.
+Comentariile și CIF-ul sunt trimise în comenzile dedicate ale bonului. Pentru a afișa fișa, trimite în `comments` o linie cu ID-ul fișei curente. În Debug, câmpul opțional „ID fișă” generează această linie în ambele moduri. La o operație nouă, câmpul se golește pentru a evita reutilizarea fișei anterioare.
 
 Recuperare: `api.request` cu method POST, path
 `/api/cash-register/operations/incasare-123/recover`, body `{}`.
@@ -101,15 +101,15 @@ Compararea și scrierea nu pot fi atomice față de programe externe sau modific
 {"operation_id":"plu-bon-1","device_id":"receptie","items":[{"plu":"1"},{"plu":"2","quantity":"1.000"}],"payment":"cash"}
 ```
 
-Cantitatea omisă devine 1.000. Denumirea, prețul, TVA-ul și unitatea nu sunt acceptate din cerere; sunt citite din casă. Endpointul întoarce 202 cu operația, iar urmărirea, recuperarea și anularea folosesc aceleași endpointuri ca bonurile Fiscal Printer. Sunt păstrate CIF-ul și comentariile opționale. Nu sunt acceptate bonuri mixte cu articole libere și PLU.
+Cantitatea omisă devine 1.000. Denumirea, TVA-ul și unitatea sunt citite din casă. Pe Daisy Compact M, câmpul opțional `unit_price` stabilește prețul unitar doar pentru bonul curent (de exemplu `{"plu":"1","unit_price":"25.50"}`). Dacă lipsește, se folosește prețul din casă. Un preț zero în catalog necesită introducerea unui preț pozitiv. Endpointul întoarce 202 cu operația, iar urmărirea, recuperarea și anularea folosesc aceleași endpointuri ca bonurile Fiscal Printer. Sunt păstrate CIF-ul și comentariile opționale. Nu sunt acceptate bonuri mixte cu articole libere și PLU.
 
-Comanda 58 trimite codul și cantitatea, fără suprascrierea prețului. Snapshotul citit se salvează în checkpoint înaintea emiterii. Înaintea fiecărei vânzări PLU se recitesc numele, TVA-ul și prețul; o diferență oprește emiterea/recuperarea. O vânzare deja confirmată prin contoarele bonului nu este repetată. Accesul extern simultan la catalog nu poate fi serializat de utilitar; totalul este verificat înaintea plății. Testele folosesc o casă simulată; acceptanța hardware rămâne necesară.
+Comanda 58 trimite codul și cantitatea. Pentru un preț manual pe Daisy adaugă `@Price`, fără să modifice produsul din catalog. Snapshotul citit se salvează în checkpoint înaintea emiterii. Înaintea fiecărei vânzări PLU se recitesc numele, TVA-ul și prețul; o diferență oprește emiterea/recuperarea. O vânzare deja confirmată prin contoarele bonului nu este repetată. Accesul extern simultan la catalog nu poate fi serializat de utilitar; totalul este verificat înaintea plății. Testele folosesc o casă simulată; acceptanța hardware rămâne necesară.
 
 ## Daisy Compact M România
 
 `type: daisy-ro`, `model: daisy-compact-m-ro`; implicit `mode: fiscal-printer`. `department` selectează departamentul pentru vânzările libere (implicit 1). `POST devices/{id}/departments` citește numărul de departamente prin comanda 128 și lista prin 131 R. Întoarce `{id,name,vat_group,unit}`; codul F exclude doar departamentul inexistent, iar erorile de comunicație opresc cererea. În configurare, salvează casa și apasă „Citește departamentele din casă”; alegerea numelui selectează și TVA-ul citit. Lista nu reconfigurează casa.
 
-Daisy folosește o implementare serială separată. Identificare: 90; cote TVA: 97 (fără raport tipărit); stare: 76 T; anulare: 130. Fiscal Printer tipărește denumirea ca text fiscal, apoi înregistrează vânzarea în departamentul ales, cu preț liber. Departamentul trebuie să aibă TVA-ul configurat; utilitarul nu îl modifică implicit. Pentru CIF, cumpărătorul trebuie să existe deja în baza Daisy (57 cere un cumpărător programat). Casa trebuie pusă în modul PC.
+Daisy folosește o implementare serială separată. Identificare: 90; cote TVA: 97 (fără raport tipărit); stare: 76 T; anulare: 130. Fiscal Printer tipărește denumirea ca text fiscal, apoi înregistrează vânzarea în departamentul ales, cu preț liber. Departamentul trebuie să aibă TVA-ul configurat; utilitarul nu îl modifică implicit. În Debug, câmpul CUI corespunde lui `fiscal_code` pentru ambele tipuri de bon. Daisy caută codul exact, inclusiv prefixul RO. Dacă lipsește, utilitarul înregistrează doar codul prin comanda 152 și îl recitește înainte de a deschide bonul. Datele cumpărătorilor existenți se păstrează. Dacă verificarea eșuează, operația rămâne `not_sent`. Un câmp gol omite cumpărătorul. Casa trebuie pusă în modul PC.
 
 Catalogul, asocierea, publicarea și bonurile PLU folosesc aceleași endpointuri. Maximum 30.000 PLU; o singură valoare barcode; TVA și unitatea provin din departament. Grupul intern este 1 și price_type 0; opțiunile nesuportate sunt respinse. Citirea catalogului enumeră lista în bugetul de 60 secunde înainte de paginare; timeoutul nu returnează catalog incomplet drept succes.
 

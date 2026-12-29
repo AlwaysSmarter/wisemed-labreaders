@@ -26,6 +26,9 @@ func daisyReply(seq byte, cmd int, data string) []byte {
 }
 
 type daisyEmulator struct {
+	buyerReplies          []string
+	fixedStatus           bool
+	statusMultiplier      int64
 	data                  []byte
 	open                  bool
 	total, paid           int64
@@ -79,8 +82,24 @@ func (e *daisyEmulator) Write(b []byte) (int, error) {
 				flag = 1
 			}
 			out = fmt.Sprintf("%d,%d,%s,%s,%s", flag, e.items, amount(e.total), amount(e.paid), amount(e.total-e.paid))
+			if e.fixedStatus {
+				total := e.total
+				if e.statusMultiplier > 0 {
+					total *= e.statusMultiplier
+				}
+				out = fmt.Sprintf("%d,%d,%012d,%012d,%012d", flag, e.items, total, e.paid, total-e.paid)
+				// Compact M omits the remainder until the first payment.
+				if e.open && e.paid == 0 {
+					out = out[:strings.LastIndex(out, ",")]
+				}
+			}
+		case 110:
+			out = "0,0,0,0,0002,000010,0000000000"
 		case 113:
 			out = strconv.Itoa(e.number)
+			if e.fixedStatus {
+				out = fmt.Sprintf("%06d,%06d", e.number, e.fiscal)
+			}
 		case 64:
 			out = "2,0.00,0.00,0.00,0.00,0.00,010118"
 		case 131:
@@ -90,6 +109,11 @@ func (e *daisyEmulator) Write(b []byte) (int, error) {
 				out = "F"
 			}
 		case 152:
+			if len(e.buyerReplies) > 0 {
+				out = e.buyerReplies[0]
+				e.buyerReplies = e.buyerReplies[1:]
+				break
+			}
 			out = payload[1:] + "\tClient\tAdresa"
 		case 48:
 			e.open = true
@@ -106,9 +130,13 @@ func (e *daisyEmulator) Write(b []byte) (int, error) {
 			e.total += (p*q + 500) / 1000
 			e.items++
 		case 58:
-			parts := strings.Split(payload, "*")
+			sale, price, override := strings.Cut(payload, "@")
+			if !override {
+				price = e.product.Price
+			}
+			parts := strings.Split(sale, "*")
 			q, _ := scaled(parts[1], 3, 99999999)
-			p, _ := scaled(e.product.Price, 2, 999999999)
+			p, _ := scaled(price, 2, 999999999)
 			e.total += (p*q + 500) / 1000
 			e.items++
 		case 53:
@@ -314,5 +342,339 @@ func TestDaisyPLUReadLineEndings(t *testing.T) {
 				t.Fatalf("name altered: %q", parsed.Name)
 			}
 		})
+	}
+}
+
+func TestDaisyUnnamedPLUOnlySkippedForListing(t *testing.T) {
+	sim := newDaisyEmulator()
+	sim.product.Name = ""
+	sim.product.Price = "0.00"
+	c, err := sim.connect(daisyDevice())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.port.Close()
+	ctx := context.Background()
+	page, err := c.listCatalog(ctx, 1, 100)
+	if err != nil || page.Total != 0 || len(page.Products) != 0 || strings.Join(page.SkippedUnnamed, ",") != "1" {
+		t.Fatal(page, err)
+	}
+	if _, err := readCatalog(ctx, c.command, 1, 1); err == nil {
+		t.Fatal("publication must not treat an occupied code as free")
+	}
+	sim.product.Price = "1.00"
+	if _, err := c.listCatalog(ctx, 1, 100); err == nil {
+		t.Fatal("unnamed priced product silently skipped")
+	}
+}
+
+func TestDaisyPLUManualPrice(t *testing.T) {
+	d := daisyDevice()
+	d.Mode = "cash-register"
+	r := pluReceipt()
+	r.Items[0].Quantity = "2"
+	for _, price := range []string{"0", "-1", "1.234"} {
+		r.Items[0].UnitPrice = price
+		if validateReceiptInput(d, r) == nil {
+			t.Fatalf("accepted %q", price)
+		}
+	}
+	r.Items[0].UnitPrice = "25.5"
+	sim := newDaisyEmulator()
+	sim.product.Price = "0.00"
+	e, err := Open(filepath.Join(t.TempDir(), "cash.db"), []Device{d})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	e.open = sim.connect
+	sim.fixedStatus = true
+	sim.total, sim.paid = 80000, 80000
+	sim.fail = 58
+	ctx := context.Background()
+	out, err := e.Print(ctx, "owner", r)
+	if err != nil || out.State != "unknown" {
+		t.Fatal(out, err)
+	}
+	sim.fail = 0
+	if _, err = e.BeginAction("owner", out.ID, "recover"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = e.Recover(ctx, "owner", out.ID)
+	if err != nil || out.State != "completed" || sim.paid != 5100 || sim.items != 1 || sim.product.Price != "0.00" || !strings.Contains(strings.Join(sim.writes, " "), "58:1*2.000@25.50") {
+		t.Fatal(out, err, sim.writes)
+	}
+}
+
+func TestDaisyStatusAmount(t *testing.T) {
+	for s, want := range map[string]int64{"000000080000": 80000, "000000000100": 100, "000000000001": 1, "000000000000": 0, "1.00": 100, "800.00": 80000} {
+		if got, err := daisyStatusAmount(s); err != nil || got != want {
+			t.Fatal(s, got, err)
+		}
+	}
+	for _, s := range []string{"100", "00000000001x", "-00000000001", "999999999999"} {
+		if _, err := daisyStatusAmount(s); err == nil {
+			t.Fatal(s)
+		}
+	}
+	if _, err := daisyAmount("000000080000"); err == nil {
+		t.Fatal("ambiguous PLU price accepted")
+	}
+}
+func TestDaisyStatusMismatchBlocksPayment(t *testing.T) {
+	d := daisyDevice()
+	d.Mode = "cash-register"
+	e, err := Open(filepath.Join(t.TempDir(), "cash.db"), []Device{d})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	sim := newDaisyEmulator()
+	sim.fixedStatus = true
+	sim.statusMultiplier = 100
+	e.open = sim.connect
+	r := pluReceipt()
+	r.Items[0].UnitPrice = "1.00"
+	out, err := e.Print(context.Background(), "owner", r)
+	if err != nil || out.State != "unknown" || sim.calls[58] != 1 || sim.calls[53] != 0 || sim.calls[56] != 0 {
+		t.Fatal(out, err, sim.calls)
+	}
+}
+
+func TestDaisyDocumentNumber(t *testing.T) {
+	for raw, want := range map[string]int{"0": 0, " 000042 ": 42, "000002,000000": 2, "000007,000003": 7} {
+		if got, err := daisyDocumentNumber(raw); err != nil || got != want {
+			t.Errorf("%q: got %d, %v; want %d", raw, got, err, want)
+		}
+	}
+	for _, raw := range []string{"", "-1", "+1", ",1", "2,", "2,-1", "2,x", "2,0,1", "2,99999999999999999999999"} {
+		if _, err := daisyDocumentNumber(raw); err == nil {
+			t.Errorf("accepted invalid response %q", raw)
+		}
+	}
+}
+
+func TestDaisyMissingPasswordBeforeOpening(t *testing.T) {
+	d := daisyDevice()
+	d.Password = ""
+	if err := daisyPreflight(context.Background(), d, nil, testReceipt()); err == nil || !strings.Contains(err.Error(), "parola") {
+		t.Fatal("expected password error before device access")
+	}
+}
+
+// Reproduce a legacy empty-password checkpoint without sending anything
+// to hardware. A changed document counter must still prevent a second open.
+func TestDaisyRecoverMissingPasswordPLU(t *testing.T) {
+	for _, changed := range []bool{false, true} {
+		d := daisyDevice()
+		d.Mode = "cash-register"
+		sim := newDaisyEmulator()
+		sim.product.Price = "0.00"
+		sim.fail = 48
+		e, err := Open(filepath.Join(t.TempDir(), "cash.db"), []Device{d})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer e.Close()
+		e.open = sim.connect
+		r := pluReceipt()
+		r.Items[0].Quantity = "1"
+		r.Items[0].UnitPrice = "1.00"
+		ctx := context.Background()
+		o, err := e.Print(ctx, "owner", r)
+		if err != nil || o.State != "unknown" {
+			t.Fatal(o, err)
+		}
+		if _, err = e.db.Exec("UPDATE cash_operations SET checkpoint=json_remove(checkpoint,'$.device.password') WHERE id=?", o.ID); err != nil {
+			t.Fatal(err)
+		}
+		sim.fail = 0
+		if changed {
+			sim.number++
+		}
+		opens := sim.calls[48]
+		if _, err = e.BeginAction("owner", o.ID, "recover"); err != nil {
+			t.Fatal(err)
+		}
+		o, err = e.Recover(ctx, "owner", o.ID)
+		if changed {
+			if err == nil || sim.calls[48] != opens {
+				t.Fatal("replayed after changed document number")
+			}
+		} else if err != nil || o.State != "completed" || sim.paid != 100 || sim.items != 1 || sim.calls[56] != 1 || !strings.Contains(strings.Join(sim.writes, " "), "58:1*1.000@1.00") {
+			t.Fatal(o, err, sim.paid)
+		}
+	}
+}
+
+// Exercise the real Compact M sequence without touching a serial device.
+func TestDaisyCompactCashSequence(t *testing.T) {
+	d := daisyDevice()
+	d.Mode = "cash-register"
+	sim := newDaisyEmulator()
+	sim.fixedStatus = true
+	sim.product.Price = "0.00"
+	e, err := Open(filepath.Join(t.TempDir(), "cash.db"), []Device{d})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	e.open = sim.connect
+	r := pluReceipt()
+	r.Payment = "cash"
+	r.Items[0].Quantity = "1"
+	r.Items[0].UnitPrice = "1.00"
+	o, err := e.Print(context.Background(), "owner", r)
+	if err != nil || o.State != "completed" || sim.paid != 100 || sim.calls[58] != 1 || sim.calls[53] != 1 || sim.calls[56] != 1 {
+		t.Fatal(o, err)
+	}
+	open := false
+	for _, write := range sim.writes {
+		code, _, _ := strings.Cut(write, ":")
+		switch code {
+		case "48":
+			open = true
+		case "56":
+			open = false
+		case "64", "107", "196":
+			if open {
+				t.Fatalf("command %s forbidden during sale", code)
+			}
+		case "53":
+			if write != "53:\t" {
+				t.Fatal("expected cash settlement")
+			}
+		}
+	}
+}
+
+// Compact M accepts the service label as fiscal text followed by a
+// department sale. Department and unit queries must precede the opening.
+func TestDaisyCompactPrinterCash(t *testing.T) {
+	d := daisyDevice()
+	d.Mode = "fiscal-printer"
+	sim := newDaisyEmulator()
+	sim.fixedStatus = true
+	e, err := Open(filepath.Join(t.TempDir(), "cash.db"), []Device{d})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	e.open = sim.connect
+	r := testReceipt()
+	r.Payment = "cash"
+	r.Items = []Item{{Name: "Consultatie endocrinologie", Quantity: "1", UnitPrice: "1.00", VATGroup: 5}}
+	o, err := e.Print(context.Background(), "owner", r)
+	if err != nil || o.State != "completed" || sim.paid != 100 || sim.calls[58] != 0 || sim.calls[138] != 1 || sim.calls[56] != 1 {
+		t.Fatal(o, err)
+	}
+	opened := false
+	for _, write := range sim.writes {
+		code, _, _ := strings.Cut(write, ":")
+		switch code {
+		case "48":
+			opened = true
+		case "56":
+			opened = false
+		case "131", "196":
+			if opened {
+				t.Fatalf("command %s inside receipt", code)
+			}
+		case "54":
+			if write != "54:"+r.Items[0].Name {
+				t.Fatal("incorrect label")
+			}
+		case "138":
+			if write != "138:1*1.000@1.00" {
+				t.Fatal("incorrect department sale")
+			}
+		}
+	}
+}
+
+func TestDaisyBuyerAndFileReference(t *testing.T) {
+	d := daisyDevice()
+	r := testReceipt()
+	r.FiscalCode = "RO28271000"
+	r.Comments = []string{"ID fisa: 26200"}
+	cmds, err := receiptCommands(d, r)
+	if err != nil || len(cmds) < 3 || cmds[1] != (command{57, r.FiscalCode}) || cmds[2] != (command{54, r.Comments[0]}) {
+		t.Fatal("buyer or file reference missing", err)
+	}
+	for _, invalid := range []string{"RO", "RO1X", "RO1\t2", "RO-1"} {
+		r.FiscalCode = invalid
+		if _, err := receiptCommands(d, r); err == nil {
+			t.Fatal("accepted malformed CIF")
+		}
+	}
+}
+
+// Simulate the Compact M buyer directory. A mistaken P command on an
+// existing key would erase its details, so verify the exact wire order.
+func TestDaisyBuyerDirectory(t *testing.T) {
+	const key = "RO28271000"
+	for _, mode := range []string{"fiscal-printer", "cash-register"} {
+		for _, tc := range []struct {
+			name, cui string
+			replies   []string
+			want      string
+			success   bool
+		}{
+			{"empty", "", nil, "", true},
+			{"existing", key, []string{key + "\tClient\tAdresa"}, "R", true},
+			{"missing", key, []string{"F", "P", key + "\t\t"}, "RPR", true},
+			{"refused", key, []string{"F", "F"}, "RP", false},
+			{"wrong-key", key, []string{"F", "P", "28271000\t\t"}, "RPR", false},
+			{"missing-after-write", key, []string{"F", "P", "F"}, "RPR", false},
+			{"malformed", key, []string{"?"}, "R", false},
+		} {
+			t.Run(mode+"/"+tc.name, func(t *testing.T) {
+				d := daisyDevice()
+				d.Mode = mode
+				r := testReceipt()
+				if mode == "cash-register" {
+					r = pluReceipt()
+				}
+				r.FiscalCode = tc.cui
+				sim := newDaisyEmulator()
+				sim.buyerReplies = tc.replies
+				e, err := Open(filepath.Join(t.TempDir(), "cash.db"), []Device{d})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer e.Close()
+				e.open = sim.connect
+				o, err := e.Print(context.Background(), "owner", r)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var seq string
+				opened := false
+				for _, w := range sim.writes {
+					if strings.HasPrefix(w, "48:") {
+						opened = true
+					}
+					if strings.HasPrefix(w, "152:") {
+						if opened || len(w) < 5 || w[5:] != key {
+							t.Fatal("unexpected buyer command", w)
+						}
+						seq += w[4:5]
+					}
+					if strings.HasPrefix(w, "57:") && w != "57:"+key {
+						t.Fatal("wrong buyer")
+					}
+				}
+				if seq != tc.want {
+					t.Fatalf("got %q want %q", seq, tc.want)
+				}
+				if !tc.success {
+					if o.State != "not_sent" || opened || sim.calls[57] != 0 {
+						t.Fatal("failed verification opened receipt", o)
+					}
+				} else if o.State != "completed" || sim.calls[48] != 1 || (sim.calls[57] == 1) != (tc.cui != "") {
+					t.Fatal(o)
+				}
+			})
+		}
 	}
 }

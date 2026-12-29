@@ -101,23 +101,36 @@ func (e *Engine) execute(ctx context.Context, owner string, d *deviceState, cp c
 		if cp.Next > 1 && (before.Number != cp.Before.Number || before.Z != cp.Before.Z || before.FiscalNumber != cp.Before.FiscalNumber) {
 			return e.uncertain(owner, d, result, errors.New("receipt identity changed"))
 		}
-		if cmd.code == 138 && cp.Device.Type == "daisy-ro" {
-			_, group, unit, err := d.client.daisyDepartmentInfo(ctx, daisyDepartment(cp.Device))
-			if err != nil {
-				return e.uncertain(owner, d, result, err)
-			}
-			if group != cp.Device.VATGroup {
-				return e.uncertain(owner, d, result, errors.New("Daisy department VAT changed; sale stopped"))
-			}
-			index := receiptItemIndex(cmds, cp.Next)
-			if index < 0 || index >= len(cp.Receipt.Items) {
-				return e.uncertain(owner, d, result, errors.New("invalid Daisy sale checkpoint"))
-			}
-			if _, err = validateDaisyUnit(ctx, d.client.command, unit, cp.Receipt.Items[index]); err != nil {
+		// Compact M refuses unit queries while a receipt is open. Recheck
+		// department VAT and all item quantities before command 48, including
+		// when resuming an opening that demonstrably did not execute.
+		if cmd.code == 48 && cp.Device.Type == "daisy-ro" && cp.Device.Mode != "cash-register" {
+			if err := daisyPreflight(ctx, cp.Device, d.client, cp.Receipt); err != nil {
 				return e.uncertain(owner, d, result, err)
 			}
 		}
-		if cmd.code == 58 {
+		// Daisy refuses catalogue and unit queries during a fiscal sale.
+		// Verify all resolved PLUs immediately before opening, including
+		// replay of an unexecuted open. Payment still requires the exact total.
+		if cmd.code == 48 && cp.Device.Type == "daisy-ro" && cp.Device.Mode == "cash-register" {
+			for _, item := range cp.Receipt.Items {
+				if err := verifyPLUItem(ctx, cp.Device, d.client.command, item); err != nil {
+					return e.uncertain(owner, d, result, err)
+				}
+			}
+		}
+		// Both receipt modes reach this point after validating the sale.
+		// Buyer registration is durable on the device, independent of the
+		// receipt. A failure here precedes 48, so no fiscal sale was sent.
+		if cmd.code == 48 && cp.Device.Type == "daisy-ro" && cp.Receipt.FiscalCode != "" {
+			if err := d.client.ensureDaisyBuyer(ctx, cp.Receipt.FiscalCode); err != nil {
+				d.fail(err)
+				result.State = "not_sent"
+				result.Error = err.Error()
+				return e.finish(owner, result)
+			}
+		}
+		if cmd.code == 58 && cp.Device.Type != "daisy-ro" {
 			index := receiptItemIndex(cmds, cp.Next)
 			if index < 0 || index >= len(cp.Receipt.Items) {
 				return e.uncertain(owner, d, result, errors.New("invalid PLU checkpoint"))
@@ -282,6 +295,15 @@ func (e *Engine) Recover(ctx context.Context, owner, id string) (Operation, erro
 	if cp.CancelPending {
 		return o, errors.New("cancellation outcome uncertain; retry cancellation or verify device, do not resume sale")
 	}
+	// A rejected Daisy opening can be recovered after filling an empty
+	// operator password. Only that field may differ. The serial check and
+	// recoveryStep must still prove that no receipt opened before replay.
+	if cp.Device.Type == "daisy-ro" && cp.Next == 0 && cp.Pending && !cp.Before.Open && cp.Serial != "" && cp.Device.Password == "" && o.State != "retrying" {
+		if d.config.Password == "" {
+			return o, errors.New("Configurează parola operatorului Daisy înainte de recuperarea bonului")
+		}
+		cp.Device.Password = d.config.Password
+	}
 	if cp.Device != d.config {
 		return o, errors.New("restore original settings before recovery")
 	}
@@ -364,7 +386,13 @@ func (e *Engine) Recover(ctx context.Context, owner, id string) (Operation, erro
 		previous := cp
 		previous.Next--
 		previous.Pending = true
-		if cp.Next == 1 && now.Open && now.Items == 0 && now.Amount == "0.00" && now.Paid == "0.00" && now.Number == cp.Before.Number+1 && now.Z == cp.Before.Z {
+		// Daisy 113 counts issued documents; the acknowledged empty
+		// receipt has not advanced that counter yet. Require the same Z.
+		expectedNumber := cp.Before.Number + 1
+		if cp.Device.Type == "daisy-ro" {
+			expectedNumber = cp.Before.Number
+		}
+		if cp.Next == 1 && now.Open && now.Items == 0 && now.Amount == "0.00" && now.Paid == "0.00" && now.Number == expectedNumber && now.Z == cp.Before.Z {
 			cp.Before = now
 		} else if cp.Next > 0 {
 			ok, err := recoveryStep(previous, now)

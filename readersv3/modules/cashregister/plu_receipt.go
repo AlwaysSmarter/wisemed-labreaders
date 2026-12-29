@@ -12,6 +12,9 @@ func validateReceiptInput(d Device, r Receipt) error {
 	copyR := r
 	copyR.Items = append([]Item(nil), r.Items...)
 	for i, item := range r.Items {
+		if item.CatalogPrice != "" {
+			return fmt.Errorf("catalog_price is internal")
+		}
 		if d.Mode == "cash-register" {
 			if d.Model != "dp25-ro-2018" && d.Model != "daisy-compact-m-ro" {
 				return fmt.Errorf("PLU receipts require a supported model")
@@ -19,8 +22,8 @@ func validateReceiptInput(d Device, r Receipt) error {
 			if _, err := pluCode(item.PLU); err != nil {
 				return err
 			}
-			if item.Name != "" || item.UnitPrice != "" || item.VATGroup != 0 || item.Unit != "" {
-				return fmt.Errorf("PLU items accept only plu and quantity; name, price and VAT come from the register")
+			if item.Name != "" || (item.UnitPrice != "" && d.Type != "daisy-ro") || item.VATGroup != 0 || item.Unit != "" {
+				return fmt.Errorf("PLU name, unit and VAT come from the register; only Daisy accepts unit_price")
 			}
 			if item.Quantity == "" {
 				item.Quantity = "1.000"
@@ -29,7 +32,9 @@ func validateReceiptInput(d Device, r Receipt) error {
 				return err
 			}
 			item.Name = "PLU"
-			item.UnitPrice = "0.01"
+			if item.UnitPrice == "" {
+				item.UnitPrice = "0.01"
+			}
 			copyR.Items[i] = item
 		} else if item.PLU != "" {
 			return fmt.Errorf("select Cash Register mode to send PLU receipts")
@@ -67,7 +72,19 @@ func resolvePLUReceipt(ctx context.Context, d Device, call pluCommand, r Receipt
 		}
 		item.PLU = p.Code
 		item.Name = p.Name
-		item.UnitPrice = p.Price
+		if d.Type == "daisy-ro" && item.UnitPrice != "" {
+			cents, err := scaled(item.UnitPrice, 2, 999999999)
+			if err != nil {
+				return r, err
+			}
+			item.UnitPrice = amount(cents)
+			item.CatalogPrice = p.Price
+		} else {
+			if d.Type == "daisy-ro" && p.Price == "0.00" {
+				return r, fmt.Errorf("PLU %s are preț zero în casă. Completează prețul unitar.", p.Code)
+			}
+			item.UnitPrice = p.Price
+		}
 		item.VATGroup = p.VATGroup
 		if item.Quantity == "" {
 			item.Quantity = "1.000"
@@ -94,7 +111,11 @@ func verifyPLUItem(ctx context.Context, d Device, call pluCommand, item Item) er
 	c := client{encoding: d.Encoding}
 	a, ae := c.encode(item.Name)
 	b, be := c.encode(p.Name)
-	if p.Code != item.PLU || p.Price != item.UnitPrice || p.VATGroup != item.VATGroup || ae != nil || be != nil || string(a) != string(b) {
+	expectedPrice := item.UnitPrice
+	if item.CatalogPrice != "" {
+		expectedPrice = item.CatalogPrice
+	}
+	if p.Code != item.PLU || p.Price != expectedPrice || p.VATGroup != item.VATGroup || ae != nil || be != nil || string(a) != string(b) {
 		return fmt.Errorf("PLU %s changed since receipt preparation; recovery stopped", item.PLU)
 	}
 	return nil

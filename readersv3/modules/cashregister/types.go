@@ -117,12 +117,13 @@ func validateDevices(ds []Device) error {
 }
 
 type Item struct {
-	PLU       string `json:"plu,omitempty"`
-	Name      string `json:"name"`
-	UnitPrice string `json:"unit_price"`
-	Quantity  string `json:"quantity"`
-	Unit      string `json:"unit"`
-	VATGroup  int    `json:"vat_group,omitempty"`
+	PLU          string `json:"plu,omitempty"`
+	Name         string `json:"name"`
+	UnitPrice    string `json:"unit_price"`
+	CatalogPrice string `json:"catalog_price,omitempty"` // Internal checkpoint for a Daisy price override.
+	Quantity     string `json:"quantity"`
+	Unit         string `json:"unit"`
+	VATGroup     int    `json:"vat_group,omitempty"`
 }
 type Receipt struct {
 	OperationID string   `json:"operation_id"`

@@ -20,9 +20,10 @@ type PLUProduct struct {
 	Stock      string    `json:"stock"`
 }
 type CatalogPage struct {
-	Products []PLUProduct `json:"products"`
-	Total    int          `json:"total"`
-	Next     int          `json:"next,omitempty"`
+	SkippedUnnamed []string     `json:"skipped_unnamed,omitempty"`
+	Products       []PLUProduct `json:"products"`
+	Total          int          `json:"total"`
+	Next           int          `json:"next,omitempty"`
 }
 type CashService struct {
 	Code      string `json:"code"`
@@ -228,9 +229,9 @@ func (e *Engine) withCatalog(ctx context.Context, id string, fn func(context.Con
 }
 func (e *Engine) Catalog(ctx context.Context, id string, start, limit int) (CatalogPage, error) {
 	var out CatalogPage
-	err := e.withCatalog(ctx, id, func(ctx context.Context, call pluCommand) error {
+	err := e.withCatalog(ctx, id, func(ctx context.Context, _ pluCommand) error {
 		var err error
-		out, err = readCatalog(ctx, call, start, limit)
+		out, err = e.devices[id].client.listCatalog(ctx, start, limit)
 		return err
 	})
 	return out, err
