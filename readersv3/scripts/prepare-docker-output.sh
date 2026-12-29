@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 app=${1:?Usage: prepare-docker-output.sh APP}
-case $app in siui-bridge|siui-bridge-history|wisemed-siui-data);; *) echo 'Unsupported Docker app' >&2; exit 2;; esac
+case $app in siui-bridge|siui-bridge-history|wisemed-siui-data|wisemed-cron);; *) echo 'Unsupported Docker app' >&2; exit 2;; esac
 out="$root/output/$app"
 mkdir -p "$out/docker"
 sed "s/@APP@/$app/g" "$root/docker/update.sh" > "$out/update-$app.sh"

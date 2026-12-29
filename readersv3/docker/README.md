@@ -1,4 +1,4 @@
-# Docker pe EC2: SIUI Bridge, History și SIUI Data
+# Docker pe EC2: SIUI Bridge, History, SIUI Data și WiseMED Cron
 
 Din rădăcina repository-ului:
 
@@ -6,6 +6,7 @@ Din rădăcina repository-ului:
 ./make-siui-bridge-docker.sh
 ./make-siui-bridge-history-docker.sh
 ./make-wisemed-siui-data-docker.sh
+./make-wisemed-cron-docker.sh
 ```
 
 Fiecare comandă construiește implicit `linux/amd64`, inclusiv de pe Apple Silicon,
@@ -30,6 +31,7 @@ acesta este standalone și nu necesită checkout-ul surselor.
 | siui-bridge | /opt/siui-bridge | https://127.0.0.1:19112 |
 | siui-bridge-history | /opt/siui-bridge-history | https://127.0.0.1:19113 |
 | wisemed-siui-data | /opt/wisemed-siui-data | https://127.0.0.1:19114 |
+| wisemed-cron | /opt/wisemed-cron | http://127.0.0.1:19117 |
 
 Containerele folosesc **host networking pe Linux**. Astfel `127.0.0.1` din
 config rămâne serverul EC2, inclusiv pentru MySQL, PostgreSQL, WSM și comunicarea
@@ -54,6 +56,10 @@ chmod +x update-siui-bridge-history.sh
 chmod +x update-wisemed-siui-data.sh
 ./update-wisemed-siui-data.sh --setup
 ./update-wisemed-siui-data.sh
+
+chmod +x update-wisemed-cron.sh
+./update-wisemed-cron.sh --setup
+./update-wisemed-cron.sh
 ```
 
 Cheia implicită este `~/.ssh/github_dockers`; scriptul reutilizează agentul dacă

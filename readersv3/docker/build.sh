@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 app=${1:?Usage: build.sh APP}
-case $app in siui-bridge|siui-bridge-history|wisemed-siui-data);; *) echo 'Unsupported Docker app' >&2; exit 2;; esac
+case $app in siui-bridge|siui-bridge-history|wisemed-siui-data|wisemed-cron);; *) echo 'Unsupported Docker app' >&2; exit 2;; esac
 version=$(date -u +%Y%m%d-%H%M%S)
 platform=${SIUI_DOCKER_PLATFORM:-linux/amd64}
 out=${SIUI_DOCKER_OUTPUT_DIR:-$HOME/dockers}

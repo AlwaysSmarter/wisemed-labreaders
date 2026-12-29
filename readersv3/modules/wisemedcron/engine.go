@@ -14,7 +14,12 @@ import (
 	"time"
 )
 
+type scheduledAPI interface {
+	CallScheduledAPI(context.Context, string, string, []byte, string) (int, error)
+}
+
 type Engine struct {
+	wiseAPI    scheduledAPI
 	mu         sync.Mutex
 	db         *sql.DB
 	data       snapshot
@@ -107,6 +112,11 @@ func (e *Engine) Add(j Job, owner, client, ip string) (*Job, error) {
 	now := time.Now()
 	if err := validate(&j, e.settings, now); err != nil {
 		return nil, err
+	}
+	for _, st := range j.Steps {
+		if st.Kind == "wisemed" && (e.wiseAPI == nil || owner != "token:"+client || e.settings.Tokens[client] == "") {
+			return nil, errors.New("WiseMED API requires a configured API client")
+		}
 	}
 	j.ID = uuid.NewString()
 	j.Owner = owner

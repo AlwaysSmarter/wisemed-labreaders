@@ -15,7 +15,7 @@ def docker(*args, **kwargs):
 
 for image in sys.argv[1:]:
     app,version=image.rsplit(':',1)
-    protocol={'siui-bridge':'siui','siui-bridge-history':'siui-history','wisemed-siui-data':'siui-data'}[app]
+    protocol={'siui-bridge':'siui','siui-bridge-history':'siui-history','wisemed-siui-data':'siui-data','wisemed-cron':'wisemed-cron'}[app]
     metadata=json.loads(docker('image','inspect',image,check=True).stdout)[0]
     assert metadata['Architecture']=='amd64',metadata['Architecture']
     assert metadata['Config']['User']=='65532:65532'
@@ -57,10 +57,13 @@ for image in sys.argv[1:]:
                 time.sleep(1)
             else:
                 raise RuntimeError(check.stderr+'\n'+docker('logs',name).stdout+docker('logs',name).stderr)
+            if app=='wisemed-cron':
+                docker('exec',name,'php','-v',check=True)
             template=(root/'deployments/config.install.yaml').read_text()
             expected={'siui-bridge':'database: ../data/siui-jobs.db',
                       'siui-bridge-history':'base_path: ../data/history',
-                      'wisemed-siui-data':'upload_dir: ../data/catalogue-uploads'}[app]
+                      'wisemed-siui-data':'upload_dir: ../data/catalogue-uploads',
+                      'wisemed-cron':'path: ./cron.db'}[app]
             assert expected in template,expected
             assert (root/'deployments/tls/wisemed-local-root-ca.pem').is_file()
             assert (root/'deployments/help').is_dir()

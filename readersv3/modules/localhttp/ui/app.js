@@ -1933,6 +1933,10 @@ async function refreshSIUICertificatesAfterLogin() {
   }
 }
 async function mountDashboard(sessionResp) {
+  if (!window.WSM_REMOTE && sessionResp.authenticated && sessionResp.reader?.protocol === "wisemed-cron" && new URLSearchParams(window.location.search).get("cron_login") === "1") {
+    window.location.replace("/cron/");
+    return;
+  }
   if (!window.WSM_REMOTE && sessionResp.authenticated && sessionResp.reader?.protocol === "cash-register" && new URLSearchParams(window.location.search).get("cash_register_login") === "1") {
     window.location.replace("/cash-register/");
     return;
@@ -8420,6 +8424,9 @@ function stopUpdatePagePolling() {
 
 function renderUpdatePage(status) {
   const node = id => document.getElementById(id);
+  if (status.app_id === "siui-bridge" && node("update-policy")) {
+    node("update-policy").textContent = "Verificare la pornire și la fiecare 15 minute. Instalarea automată are loc între 19:00 și 07:00, după ora calculatorului.";
+  }
   node("update-current").textContent = status.current_version || "—";
   node("update-latest").textContent = status.latest_version || "—";
   node("update-phase").textContent = status.message || "Se așteaptă următoarea verificare.";

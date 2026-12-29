@@ -7,7 +7,7 @@ COPY readersv3/modules ./modules
 COPY readersv3/shared ./shared
 COPY readersv3/apps/runner ./apps/runner
 ARG APP
-COPY readersv3/apps/${APP}/main.go ./apps/${APP}/main.go
+COPY readersv3/apps/${APP}/*.go ./apps/${APP}/
 COPY readersv3/tools/docker-runtime ./tools/docker-runtime
 ARG APP_VERSION
 ARG TARGETOS
@@ -30,6 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN mkdir -p /data/data && chown 65532:65532 /data/data
 ARG APP
 RUN if [ "$APP" = "wisemed-siui-data" ]; then apt-get update && apt-get install -y --no-install-recommends poppler-utils && rm -rf /var/lib/apt/lists/*; fi
+RUN if [ "$APP" = "wisemed-cron" ]; then apt-get update && apt-get install -y --no-install-recommends php-cli && rm -rf /var/lib/apt/lists/*; fi
 ARG APP_VERSION
 ENV WISEMED_CONTAINER=1 WISEMED_DOCKER_APP=${APP} HOME=/data
 LABEL eu.wisemed.app=${APP} org.opencontainers.image.version=${APP_VERSION}

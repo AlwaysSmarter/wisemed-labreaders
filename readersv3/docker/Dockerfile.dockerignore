@@ -22,6 +22,12 @@
 !readersv3/apps/wisemed-siui-data/deployments/
 !readersv3/apps/wisemed-siui-data/deployments/config.install.yaml
 !readersv3/apps/wisemed-siui-data/deployments/help/**
+!readersv3/apps/wisemed-cron/
+!readersv3/apps/wisemed-cron/main.go
+!readersv3/apps/wisemed-cron/cli.go
+!readersv3/apps/wisemed-cron/deployments/
+!readersv3/apps/wisemed-cron/deployments/config.install.yaml
+!readersv3/apps/wisemed-cron/deployments/help/**
 !readersv3/tools/
 !readersv3/tools/docker-runtime/**
 !readersv3/docker/

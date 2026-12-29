@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os/exec"
 	"regexp"
+
 	"strings"
 	"sync"
 	"time"
@@ -142,6 +143,15 @@ func (e *Engine) execute(ctx context.Context, j Job, st Step) Step {
 				}
 			}
 		}
+	case "wisemed":
+
+		if e.wiseAPI == nil || !apiRoute.MatchString(st.Target) || j.Owner != "token:"+j.Client || e.settings.Tokens[j.Client] == "" {
+			err = fmt.Errorf("WiseMED API client unavailable")
+			break
+		}
+		requestCtx, cancel := context.WithTimeout(ctx, time.Duration(st.TimeoutSeconds)*time.Second)
+		defer cancel()
+		st.StatusCode, err = e.wiseAPI.CallScheduledAPI(requestCtx, st.Method, st.Target, st.Params, e.settings.Tokens[j.Client])
 	case "php":
 		args := []string{e.settings.Scripts[st.Target]}
 		for _, arg := range st.Args {

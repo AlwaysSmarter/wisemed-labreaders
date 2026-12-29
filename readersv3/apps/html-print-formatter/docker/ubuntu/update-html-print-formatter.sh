@@ -47,17 +47,30 @@ p=s["ports"]
 if len(p)!=1 or p[0].get("host_ip")!="127.0.0.1" or str(p[0]["published"])!="19113" or p[0]["target"]!=19113: sys.exit("Unexpected port mapping")
 ' "$volume"
 work=$(mktemp -d)
-export HPF_SOCKET="$work/ssh"
+owned_agent=false
 cleanup() {
- if [[ -S $HPF_SOCKET ]]; then
-  ssh -F /dev/null -S "$HPF_SOCKET" -O exit git@github.com 2>/dev/null || true
- fi
+ if "$owned_agent"; then ssh-agent -k >/dev/null 2>&1 || true; fi
  rm -rf "$work"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 export HPF_KEY=${HPF_KEY:-$HOME/.ssh/github_dockers}
 [[ -r $HPF_KEY ]] || die "Missing SSH key: $HPF_KEY"
-export GIT_SSH_COMMAND='ssh -F /dev/null -o ControlMaster=auto -o ControlPersist=60s -S "$HPF_SOCKET" -o IdentitiesOnly=yes -i "$HPF_KEY"'
+
+# Reuse an unlocked key. Otherwise keep it in a private agent for this run only.
+fingerprint=$(ssh-keygen -lf "$HPF_KEY" | awk 'NR==1 {print $2}')
+[[ -n $fingerprint ]] || die "Cannot identify SSH key: $HPF_KEY"
+identities=$(ssh-add -l 2>/dev/null || true)
+if ! awk -v key="$fingerprint" '$2==key {found=1} END {exit !found}' <<< "$identities"; then
+ agent_env=$(ssh-agent -s 9>&-)
+ eval "$agent_env" >/dev/null
+ owned_agent=true
+ ssh-add "$HPF_KEY"
+fi
+# Both clone and lazy fetches must use the agent without prompting.
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND='ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -i "$HPF_KEY"'
 git clone --depth 1 --filter=blob:none --no-checkout git@github.com:AlwaysSmarter/dockers.git "$work/repo"
 (
  cd "$work/repo"

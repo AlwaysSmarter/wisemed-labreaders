@@ -32,7 +32,7 @@ if [[ ! -f "$DEST/deployments/config.yaml" ]]; then
 fi
 printf 'Reader output ready: %s\n' "$DEST"
 case "$APP" in
-  siui-bridge|siui-bridge-history|wisemed-siui-data)
+  siui-bridge|siui-bridge-history|wisemed-siui-data|wisemed-cron)
     bash "$ROOT_DIR/scripts/prepare-docker-output.sh" "$APP"
     ;;
 esac

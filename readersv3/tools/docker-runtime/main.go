@@ -33,7 +33,7 @@ func run(mode, path string) error {
 	if err != nil {
 		return err
 	}
-	expected := map[string]string{"siui-bridge": "siui", "siui-bridge-history": "siui-history", "wisemed-siui-data": "siui-data"}[os.Getenv("WISEMED_DOCKER_APP")]
+	expected := map[string]string{"siui-bridge": "siui", "siui-bridge-history": "siui-history", "wisemed-siui-data": "siui-data", "wisemed-cron": "wisemed-cron"}[os.Getenv("WISEMED_DOCKER_APP")]
 	if expected == "" || cfg.Analyzer.Protocol != expected {
 		return fmt.Errorf("configuration protocol does not match Docker application")
 	}

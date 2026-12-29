@@ -195,3 +195,13 @@ go vet ./modules/wisemedcron ./apps/wisemed-cron
 Testele folosesc HTTP local simulat, baze temporare și principal WSM prin adaptor.
 Furnizorii reali email/SMS, scripturile PHP de producție și serverul WSM instalat
 necesită verificare în mediul de destinație cu configurația operatorului.
+
+## Apeluri programate către API-ul WiseMED
+
+Trimiteți un job cu Bearer la `POST /api/cron/jobs`. Exemplu pentru o rută înregistrată în aplicația destinație
+
+```json
+{"name":"Procesare","schedule":{"mode":"immediate"},"steps":[{"id":"call","kind":"wisemed","method":"POST","target":"/exemplu/procesare","params":{"id":42},"timeout_seconds":300}]}
+```
+
+Metodele POST, PUT, PATCH și DELETE trimit obiectul params ca JSON. Ruta este relativă la API-ul HTTPS configurat pentru login. Cron generează JWT la execuție și semnează metoda, ruta, timestampul și corpul brut cu tokenul clientului. WiseMED acceptă doar rutele înregistrate pentru apeluri programate. Răspunsul de succes este HTTP 2xx cu `{"ok":true}`. Nu includeți chei sau date medicale în parametri. Pentru servere externe folosiți tipul http și allowed_origins.

@@ -13,6 +13,7 @@ import (
 	"wisemed-labreaders/readersv3/core/module"
 	"wisemed-labreaders/readersv3/core/runtime"
 	"wisemed-labreaders/readersv3/shared/apibridge"
+	"wisemed-labreaders/readersv3/shared/appmeta"
 )
 
 func TestHTTPAndWSMIdentity(t *testing.T) {
@@ -57,5 +58,71 @@ func TestHTTPAndWSMIdentity(t *testing.T) {
 	rt.Mux().ServeHTTP(w, req)
 	if w.Code != http.StatusForbidden {
 		t.Fatal(w.Code)
+	}
+}
+
+type cronSession bool
+
+func (valid cronSession) SessionIdentity(*http.Request) (string, bool, bool) {
+	return "operator", false, bool(valid)
+}
+
+func TestDashboardRequiresWiseMEDSession(t *testing.T) {
+	rt := runtime.New(&config.Config{}, log.New(io.Discard, "", 0), module.NewRegistry())
+	m := &Module{}
+	if err := m.Init(rt); err != nil {
+		t.Fatal(err)
+	}
+	token := strings.Repeat("x", 32)
+	m.settings.Tokens = map[string]string{"client": token}
+	for _, tc := range []struct{ valid, bearer bool }{{false, false}, {false, true}, {true, false}} {
+		rt.RegisterService("local-http-control", cronSession(tc.valid))
+		r := httptest.NewRequest("GET", "/cron/", nil)
+		if tc.bearer {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		w := httptest.NewRecorder()
+		rt.Mux().ServeHTTP(w, r)
+		if w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal("cacheable dashboard")
+		}
+		if tc.valid {
+			if w.Code != 200 || !strings.Contains(w.Body.String(), "Versiunea "+appmeta.CurrentVersion()) {
+				t.Fatal("missing compiled version")
+			}
+		} else if w.Code != 303 || w.Header().Get("Location") != "/settings/reader?cron_login=1" || strings.Contains(w.Body.String(), "Programare") {
+			t.Fatal("unprotected dashboard")
+		}
+	}
+}
+
+type scheduledStub struct{ called bool }
+
+func (s *scheduledStub) CallScheduledAPI(_ context.Context, method, path string, params []byte, token string) (int, error) {
+	s.called = method == "POST" && path == "/custom/action" && string(params) == `{"value":7}` && token == strings.Repeat("x", 32)
+	return 200, nil
+}
+func TestScheduledAPIStep(t *testing.T) {
+	e := openTest(t, Settings{Tokens: map[string]string{"app": strings.Repeat("x", 32)}})
+	stub := &scheduledStub{}
+	e.wiseAPI = stub
+	job := Job{Name: "test", Steps: []Step{{ID: "run", Kind: "wisemed", Method: "POST", Target: "/custom/action", Params: []byte(`{"value":7}`)}}}
+	if _, err := e.Add(job, "session:app", "app", ""); err == nil {
+		t.Fatal("browser session accepted")
+	}
+	for _, target := range []string{"https://example.org", "//example.org", "/a/../b", "/a?x=1", "/%2e%2e"} {
+		bad := clone(job)
+		bad.Steps[0].Target = target
+		if _, err := e.Add(bad, "token:app", "app", ""); err == nil {
+			t.Fatal(target)
+		}
+	}
+	j, err := e.Add(job, "token:app", "app", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := e.execute(context.Background(), *j, j.Steps[0])
+	if !stub.called || st.StatusCode != 200 || st.State != "success" {
+		t.Fatal(st)
 	}
 }

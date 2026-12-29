@@ -1,11 +1,13 @@
 package wisemedcron
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
@@ -15,6 +17,7 @@ import (
 	"time"
 	"wisemed-labreaders/readersv3/core/module"
 	"wisemed-labreaders/readersv3/shared/apibridge"
+	"wisemed-labreaders/readersv3/shared/appmeta"
 )
 
 //go:embed dashboard.html
@@ -53,20 +56,35 @@ func (m *Module) Init(rt module.Runtime) error {
 			return fmt.Errorf("invalid channel endpoint %s", c)
 		}
 	}
-	rt.Handle("/cron/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	page := bytes.Replace(dashboard, []byte("{{version}}"), []byte(html.EscapeString(appmeta.CurrentVersion())), 1)
+	rt.RegisterService("help-page-guard", m.requireLogin)
+	rt.Handle("/cron/", m.requireLogin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(dashboard)
-	}))
+		_, _ = w.Write(page)
+	})))
 	rt.Handle("/api/cron/", http.HandlerFunc(m.handle))
 	rt.AddMenu(module.MenuEntry{ID: "wisemed-cron", Group: "primary", Label: "Cron · coadă și statistici", Path: "/cron/", Order: 1})
 	return nil
 }
+func (m *Module) requireLogin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		owner, _, _, _ := m.identity(r)
+		if !strings.HasPrefix(owner, "session:") {
+			http.Redirect(w, r, "/settings/reader?cron_login=1", http.StatusSeeOther)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func (m *Module) Start(ctx context.Context) error {
 	e, err := Open(m.settings)
 	if err != nil {
 		return err
 	}
+	svc, _ := m.rt.Service("wisemed-api")
+	e.wiseAPI, _ = svc.(scheduledAPI)
 	m.engine = e
 	m.rt.RegisterService("wisemed-cron-engine", e)
 	defer e.Close()
@@ -196,6 +214,7 @@ func (m *Module) handle(w http.ResponseWriter, r *http.Request) {
 					summary.Steps[i].Headers = nil
 					summary.Steps[i].Body = ""
 					summary.Steps[i].Args = nil
+					summary.Steps[i].Params = nil
 				}
 				summary.Input = nil
 				jobs = append(jobs, summary)

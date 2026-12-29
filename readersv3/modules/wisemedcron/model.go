@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -24,7 +25,13 @@ type Notice struct {
 	Timezone string            `json:"timezone,omitempty"`
 	Channels map[string]string `json:"channels"`
 }
+
+// Routes are relative to the configured API. No absolute URL, query,
+// parent traversal, escaping or header override is accepted from jobs.
+var apiRoute = regexp.MustCompile(`^(/[a-zA-Z0-9_-]+)+$`)
+
 type Step struct {
+	Params         json.RawMessage   `json:"params,omitempty"`
 	Stderr         string            `json:"stderr,omitempty"`
 	ID             string            `json:"id"`
 	DependsOn      []string          `json:"depends_on,omitempty"`
@@ -214,12 +221,21 @@ func validate(j *Job, s Settings, now time.Time) error {
 			default:
 				return fmt.Errorf("invalid method")
 			}
+		case "wisemed":
+			if !apiRoute.MatchString(st.Target) || len(st.Headers) != 0 || len(st.Args) != 0 || st.Body != "" || len(st.Params) == 0 || st.Params[0] != '{' || !json.Valid(st.Params) {
+				return fmt.Errorf("invalid WiseMED API route or parameters")
+			}
+			switch st.Method {
+			case "POST", "PUT", "PATCH", "DELETE":
+			default:
+				return fmt.Errorf("unsupported WiseMED API method")
+			}
 		case "php":
 			if s.Scripts[st.Target] == "" {
 				return fmt.Errorf("unknown script alias")
 			}
 		default:
-			return fmt.Errorf("kind must be http or php")
+			return fmt.Errorf("kind must be http, php or wisemed")
 		}
 		if st.TimeoutSeconds == 0 {
 			st.TimeoutSeconds = 60

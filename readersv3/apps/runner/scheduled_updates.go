@@ -57,8 +57,12 @@ func (u *scheduledUpdates) initialize(path, appID string) {
 		"message":         "Actualizările se verifică la pornire și la fiecare 15 minute între 19:00 și 07:00. Instalarea automată are loc în intervalul nocturn (ora calculatorului).",
 		"current_version": appmeta.CurrentVersion(), "app_id": appID,
 		"schedule": "19:00–07:00", "interval_minutes": 15,
-		"timezone": u.now().Location().String(), "next_check_at": nextNightUpdate(u.now()).Format(time.RFC3339),
+		"timezone": u.now().Location().String(), "next_check_at": nextUpdateCheck(u.now(), appID == "siui-bridge").Format(time.RFC3339),
 		"run_mode": "standalone", "automatic_install": os.Getenv("WISEMED_CONTAINER") != "1",
+	}
+	if appID == "siui-bridge" {
+		u.status["schedule"] = "24/7"
+		u.status["message"] = "Verificare la pornire și la fiecare 15 minute. Instalare automată între 19:00 și 07:00."
 	}
 	if appID == "wisemed-cash-register" {
 		u.status["message"] = "Actualizare automată la pornire, indiferent de oră. Verificări periodice la fiecare 15 minute între 19:00 și 07:00."
@@ -87,8 +91,12 @@ func inUpdateWindow(now time.Time) bool { return now.Hour() >= 19 || now.Hour() 
 // Walk real minutes so DST transitions and local time offsets remain correct.
 // 07:00 is excluded; the last scheduled check is 06:45.
 func nextNightUpdate(now time.Time) time.Time {
+	return nextUpdateCheck(now, false)
+}
+
+func nextUpdateCheck(now time.Time, allDay bool) time.Time {
 	next := now.Truncate(time.Minute).Add(time.Minute)
-	for !inUpdateWindow(next) || next.Minute()%15 != 0 {
+	for (!allDay && !inUpdateWindow(next)) || next.Minute()%15 != 0 {
 		next = next.Add(time.Minute)
 	}
 	return next
@@ -174,7 +182,8 @@ func (u *scheduledUpdates) Start(ctx context.Context) error {
 		}
 	}
 	for {
-		next := nextNightUpdate(u.now())
+		allDay := u.UpdateStatus()["app_id"] == "siui-bridge"
+		next := nextUpdateCheck(u.now(), allDay)
 		u.set(map[string]interface{}{"next_check_at": next.Format(time.RFC3339)})
 		timer := time.NewTimer(next.Sub(u.now()))
 		select {
@@ -187,8 +196,13 @@ func (u *scheduledUpdates) Start(ctx context.Context) error {
 				return nil
 			}
 		case <-timer.C:
-			if inUpdateWindow(u.now()) && u.reserveAutomatic() {
-				if run("automatic") {
+			night := inUpdateWindow(u.now())
+			if (allDay || night) && u.reserveAutomatic() {
+				action := "automatic"
+				if !night {
+					action = "daytime"
+				}
+				if run(action) {
 					return nil
 				}
 			}
@@ -207,7 +221,7 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 	enabled := boolSettingDefault(settings, "enabled", true)
 	autoDownload := boolSettingDefault(settings, "auto_download", true)
 	u.set(map[string]interface{}{"app_id": appID, "enabled": enabled, "auto_download": autoDownload, "trigger": action, "received_bytes": int64(0), "total_bytes": int64(0), "percent": float64(0), "latest_version": "", "release_notes": ""})
-	automatic := action == "automatic" || action == "startup"
+	automatic := action == "automatic" || action == "startup" || action == "daytime"
 	if automatic && !enabled {
 		logUpdateEvent(appID, updateCheckSkipped, "Verificare update omisa: actualizarile automate sunt dezactivate; versiune curenta %s; declansator=%s.", appmeta.CurrentVersion(), action)
 		u.phase("disabled", "Actualizările automate sunt dezactivate în setări.")
@@ -251,7 +265,8 @@ func (u *scheduledUpdates) perform(ctx context.Context, action string) error {
 	}
 	u.phase("update_available", "Este disponibilă versiunea "+response.LatestVersion+".")
 	logUpdateEvent(appID, updateAvailable, "Actualizare disponibila: %s -> %s.", appmeta.CurrentVersion(), response.LatestVersion)
-	if action == "check" {
+	// Daytime polling must not download the same pending package every 15 minutes.
+	if action == "check" || action == "daytime" {
 		return nil
 	}
 	if automatic && !autoDownload {

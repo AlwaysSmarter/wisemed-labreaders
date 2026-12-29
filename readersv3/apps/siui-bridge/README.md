@@ -201,6 +201,9 @@ ca serviciu. Implicit, actualizările și descărcarea automată sunt activate, 
 este `stable`, `app_id` este `siui-bridge`, iar serverul implicit este
 `http://127.0.0.1:19090`, ca la celelalte utilitare. Configurează adresa serverului
 real în **Server și actualizări** dacă serverul nu rulează pe același calculator.
+Verificarea rulează la pornire și la fiecare 15 minute, inclusiv ziua.
+Instalarea automată rămâne programată între 19:00 și 07:00, ora locală.
+În log, `app-updates event=108` indică începutul verificării.
 Verificarea folosește cheia WiseMED `cfg_wisemed_key`, nu licența CNAS.
 
 În panoul CNAS sunt disponibile **Server și actualizări** și **Verifică actualizări**;

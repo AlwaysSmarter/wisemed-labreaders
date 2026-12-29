@@ -31,7 +31,14 @@ func (m *Module) Init(rt module.Runtime) error {
 	if stat, err := os.Stat(helpDir); err == nil && stat.IsDir() {
 		sub, err := fs.Sub(os.DirFS(helpDir), ".")
 		if err == nil {
-			rt.Handle("/help/", http.StripPrefix("/help/", http.FileServer(http.FS(sub))))
+			files := http.StripPrefix("/help/", http.FileServer(http.FS(sub)))
+			rt.Handle("/help/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				handler := files
+				if service, ok := rt.Service("help-page-guard"); ok {
+					handler = service.(func(http.Handler) http.Handler)(files)
+				}
+				handler.ServeHTTP(w, r)
+			}))
 			return nil
 		}
 	}

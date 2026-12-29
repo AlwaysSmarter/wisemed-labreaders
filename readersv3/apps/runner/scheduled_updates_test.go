@@ -85,6 +85,8 @@ func TestScheduledAndManualUpdatePolicy(t *testing.T) {
 		{"cash startup respects disabled updates", "startup", false, true, 12, "valid", "disabled", false},
 		{"cash startup respects disabled download", "startup", true, false, 12, "valid", "update_available", false},
 		{"cash scheduled download after window", "automatic", true, true, 7, "valid", "deferred", false},
+		{"SIUI daytime check only", "daytime", true, true, 12, "valid", "update_available", false},
+		{"SIUI daytime disabled", "daytime", false, true, 12, "valid", "disabled", false},
 		{"startup downloads during day", "startup", true, true, 12, "valid", "deferred", false},
 		{"startup respects disabled updates", "startup", false, true, 12, "valid", "disabled", false},
 		{"startup respects disabled download", "startup", true, false, 12, "valid", "update_available", false},
@@ -141,7 +143,7 @@ func TestScheduledAndManualUpdatePolicy(t *testing.T) {
 			if state := u.UpdateStatus()["state"]; state != tc.wantState {
 				t.Fatalf("state=%v error=%v", state, err)
 			}
-			if (tc.action == "check" || !tc.enabled && (tc.action == "automatic" || tc.action == "startup") || !tc.download && (tc.action == "automatic" || tc.action == "startup")) && downloads != 0 {
+			if (tc.action == "daytime" || tc.action == "check" || !tc.enabled && (tc.action == "automatic" || tc.action == "startup") || !tc.download && (tc.action == "automatic" || tc.action == "startup")) && downloads != 0 {
 				t.Fatal("unexpected download")
 			}
 		})
@@ -251,5 +253,12 @@ func TestStartupChecksDuringDayAndLogsResult(t *testing.T) {
 	}
 	if u.UpdateStatus()["trigger"] != "startup" {
 		t.Fatal("startup not identified")
+	}
+}
+
+func TestSIUIDaytimeSchedule(t *testing.T) {
+	now := time.Date(2026, 12, 17, 12, 9, 0, 0, time.Local)
+	if next := nextUpdateCheck(now, true); !next.Equal(now.Add(6 * time.Minute)) {
+		t.Fatalf("next daytime check: %v", next)
 	}
 }
