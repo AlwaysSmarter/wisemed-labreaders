@@ -34,6 +34,11 @@ type prescriptionPrintView struct {
 var prescriptionRenderSlots = make(chan struct{}, 2)
 
 func preparePrescriptionPrint(ctx context.Context, in prescriptionPrintInput) (map[string]any, error) {
+	// Diagnose missing source mappings before the generic XSD guard. Report only
+	// field labels and row positions, never patient or medication values.
+	if err := prescriptionPrintFields([]byte(in.BarcodeXML)); err != nil {
+		return nil, err
+	}
 	if err := validateSchema(ctx, "PEBarcode.xsd", []byte(in.BarcodeXML)); err != nil {
 		return nil, err
 	}

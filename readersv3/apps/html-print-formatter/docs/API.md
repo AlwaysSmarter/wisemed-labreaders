@@ -161,7 +161,7 @@ reînregistreze prin endpointul medical. Fără identitate WSM, WSS raportează 
 | POST /render/url | Același contract, dar cere `html_link`. |
 | POST /api/html-print-formatter/render | Același renderer; răspuns JSON cu `html`, pentru HTTP și adaptorul WSS. |
 | POST /pdf | HTML2PDF direct: acceptă `html` sau `html_link`, fără printReady implicit; răspuns application/pdf. |
-| POST /api/html-print-formatter/pdf | Aceeași conversie PDF; JSON cu `html` și `pdf_base64`, disponibil și prin WSS. |
+| POST /api/html-print-formatter/pdf | Aceeași conversie PDF; JSON cu `pdf_base64`, disponibil și prin WSS. `html` este inclus doar la conversia fără parolă. |
 | GET /health | 200 când Chromium este disponibil; 503 la pornire/oprire sau dacă a căzut. |
 | GET /api/html-print-formatter/health | Echivalent disponibil prin WSS. |
 
@@ -244,6 +244,7 @@ La eroare răspunsul este JSON, chiar și pe `/render`:
 | render_canceled | 408 | Client deconectat, context anulat sau shutdown; clientul închis nu mai poate primi răspunsul. |
 | source_load_failed | 502 | Documentul legat a răspuns cu status HTTP de eroare. |
 | render_failed | 502 | Navigare, CDP, JavaScript de extragere sau browser eșuat. |
+| pdf_encryption_failed | 502 | Protejarea PDF-ului a eșuat. Răspunsul conține numai eroarea. |
 | pdf_failed | 502 | Comanda Chromium PrintToPDF a eșuat. |
 | browser_unavailable | 503 | Browser nepornit/oprit; verificați health și logurile. |
 
@@ -507,3 +508,27 @@ Referințe tehnice: https://pkg.go.dev/github.com/chromedp/chromedp și
 https://chromedevtools.github.io/devtools-protocol/tot/Fetch/.
 Crearea tabului omite explicit parametrul CDP `newWindow` pentru compatibilitate
 cu Chromium headless: https://issues.chromium.org/issues/454825274.
+
+## PDF cu parolă de deschidere
+
+Pentru `POST /pdf` și `POST /api/html-print-formatter/pdf` (inclusiv WSS) trimiteți
+`pdf_password` în corpul JSON, alături de `html` sau `html_link`. Exemplu cu date fictive
+
+```json
+{"html":"<h1>Document de test</h1>","pdf_password":"001234"}
+```
+
+Parola este un șir de 1–127 de caractere ASCII imprimabile, cu cel puțin un
+caracter diferit de spațiu. Păstrați zerourile de la început. Valoarea nulă,
+șirul gol, numerele și cererile cu parolă pe rutele HTML primesc HTTP 400.
+Pentru un document obișnuit, omiteți complet câmpul.
+
+Formatter aplică AES-256 în memorie după imprimare și generează separat o
+parolă de proprietar aleatorie per document. Clientul trebuie să verifice
+succesul și antetul `X-PDF-Encrypted: true` înainte de a expedia PDF-ul.
+În varianta JSON verificați `pdf_encrypted: true`. Răspunsul protejat omite
+câmpul `html`. Dacă lipsește confirmarea, opriți expedierea. O reîncercare
+trebuie să includă din nou parola.
+
+Folosiți conexiunea locală sau HTTPS/WSS. Excludeți corpul cererii din jurnale.
+Păstrați parola în afara HTML-ului, URL-ului și mesajului cu documentul.

@@ -317,6 +317,36 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.dataset.frames
 			}
 		}
 	})
+	t.Run("protected-pdf-http-and-wss", func(t *testing.T) {
+		m := &Module{settings: s, renderer: r}
+		mux := http.NewServeMux()
+		mux.HandleFunc("/api/html-print-formatter/pdf", m.handleRender)
+		for _, password := range []string{"001234", "XY9A1B"} {
+			body, _ := json.Marshal(Request{HTML: "<h1>PDF FIXTURE</h1>", TimeoutMS: 5000, PDFPassword: OpenPassword(password)})
+			req := httptest.NewRequest("POST", "/pdf", bytes.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", testBearer(t, s))
+			w := httptest.NewRecorder()
+			m.handleRender(w, req)
+			if w.Code != 200 || w.Header().Get("X-PDF-Encrypted") != "true" {
+				t.Fatalf("HTTP protection failed: %d", w.Code)
+			}
+			checkProtectedPDF(t, w.Body.Bytes(), password)
+			out, err := apibridge.Invoke(context.Background(), mux, apibridge.Principal{Subject: "test", TenantID: "wisemed"}, apibridge.Request{Method: "POST", Path: "/api/html-print-formatter/pdf", Body: body})
+			if err != nil || out.Status != 200 {
+				t.Fatal("WSS protection failed")
+			}
+			payload := out.Body.(map[string]interface{})
+			if payload["pdf_encrypted"] != true || payload["html"] != nil {
+				t.Fatal("unsafe JSON response")
+			}
+			pdf, err := base64.StdEncoding.DecodeString(payload["pdf_base64"].(string))
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkProtectedPDF(t, pdf, password)
+		}
+	})
 	t.Run("pdf-errors-and-timeout", func(t *testing.T) {
 		_, _, err := r.RenderPDF(context.Background(), Request{HTML: `<html><body>No signal</body></html>`, WaitForPrintReady: true, TimeoutMS: 400}, "pdf-timeout")
 		requireCode(t, err, "render_timeout")

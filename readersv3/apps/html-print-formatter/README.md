@@ -50,3 +50,5 @@ The multi-stage [Dockerfile](docker/ubuntu/Dockerfile) compiles the Linux binary
 and copies it into an Ubuntu 24.04 image with Chrome and fonts. See
 [docker/ubuntu/README.md](docker/ubuntu/README.md) for amd64/arm64 build commands, persistent
 configuration, sandbox requirements, and PDF examples.
+
+Pentru PDF cu parolă de deschidere, consultați [parametrul `pdf_password` și verificarea răspunsului](docs/API.md#pdf-cu-parolă-de-deschidere).

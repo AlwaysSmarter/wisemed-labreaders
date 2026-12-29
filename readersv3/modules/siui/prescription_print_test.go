@@ -82,6 +82,37 @@ func TestPrescriptionRejectUnresolvedAndUnsafeInput(t *testing.T) {
 		t.Fatal("HTML injection")
 	}
 }
+
+func TestPrescriptionMissingFieldsAreActionable(t *testing.T) {
+	in := examplePrescription()
+	in.BarcodeXML = strings.Replace(in.BarcodeXML, `MR="TEST-1"`, `MR="???"`, 1)
+	in.BarcodeXML = strings.Replace(in.BarcodeXML, `CT="ROM"`, `CT="???"`, 1)
+	in.BarcodeXML = strings.Replace(in.BarcodeXML, `BP="false"`, `BP="???"`, 1)
+	// Row numbers come from document order, not a possibly invalid CN value.
+	in.BarcodeXML = strings.Replace(in.BarcodeXML, `</P>`, `<D AS="X" C="X" PF="X" LT="A" TM="???" CN="PRIVATE-VALUE"/></P>`, 1)
+	_, err := preparePrescriptionPrint(context.Background(), in)
+	if err == nil {
+		t.Fatal("accepted missing mappings")
+	}
+	for _, want := range []string{"numar_registru_cons", "Cetățenia pacientului [PD.CT]", "Medicamentul 1: Prescriere conform protocolului", "Medicamentul 2: Numărul lunilor"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("missing %q: %v", want, err)
+		}
+	}
+	for _, secret := range []string{"PRIVATE-VALUE", "PACIENT FICTIV", "SUBSTANȚĂ TEST", "00000000000000000000"} {
+		if strings.Contains(err.Error(), secret) {
+			t.Fatal("diagnostic exposed a source value")
+		}
+	}
+	for _, replacement := range []string{`MR=" "`, ""} {
+		in = examplePrescription()
+		in.BarcodeXML = strings.Replace(in.BarcodeXML, `MR="TEST-1"`, replacement, 1)
+		_, err = preparePrescriptionPrint(context.Background(), in)
+		if err == nil || !strings.Contains(err.Error(), "[PD.MR]") {
+			t.Fatalf("missing field not identified: %v", err)
+		}
+	}
+}
 func TestPrescriptionEndpoints(t *testing.T) {
 	_, rt := serviceTestModule(t, &operationBackend{t: t})
 	body, _ := json.Marshal(examplePrescription())

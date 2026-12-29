@@ -139,6 +139,11 @@ func (m *Module) handleRender(w http.ResponseWriter, req *http.Request) {
 		}
 		return
 	}
+	pdfRequest := req.URL.Path == "/pdf" || req.URL.Path == "/api/html-print-formatter/pdf"
+	if !pdfRequest && in.PDFPassword != "" {
+		writeError(w, failure("invalid_request", "pdf_password requires a PDF endpoint", 400), id)
+		return
+	}
 	if err := in.validate(m.settings); err != nil {
 		writeError(w, err, id)
 		return
@@ -160,7 +165,6 @@ func (m *Module) handleRender(w http.ResponseWriter, req *http.Request) {
 	defer m.requests.Done()
 	var html string
 	var pdf []byte
-	pdfRequest := req.URL.Path == "/pdf" || req.URL.Path == "/api/html-print-formatter/pdf"
 	if pdfRequest {
 		html, pdf, err = r.RenderPDF(req.Context(), in, id)
 	} else {
@@ -171,8 +175,18 @@ func (m *Module) handleRender(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if pdfRequest {
+		if in.PDFPassword != "" {
+			w.Header().Set("X-PDF-Encrypted", "true")
+		}
 		if req.URL.Path == "/api/html-print-formatter/pdf" {
-			writeJSON(w, 200, map[string]interface{}{"ok": true, "html": html, "pdf_base64": base64.StdEncoding.EncodeToString(pdf), "filename": "rendered.pdf", "request_id": id})
+			response := map[string]interface{}{"ok": true, "pdf_base64": base64.StdEncoding.EncodeToString(pdf), "filename": "rendered.pdf", "request_id": id}
+			// A protected result must not carry a second, plaintext copy of the report.
+			if in.PDFPassword != "" {
+				response["pdf_encrypted"] = true
+			} else {
+				response["html"] = html
+			}
+			writeJSON(w, 200, response)
 		} else {
 			w.Header().Set("Content-Type", "application/pdf")
 			w.Header().Set("Content-Disposition", `attachment; filename="rendered.pdf"`)

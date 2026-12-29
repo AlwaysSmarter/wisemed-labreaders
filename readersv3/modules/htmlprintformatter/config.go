@@ -83,13 +83,14 @@ func ReadSettings(raw map[string]interface{}) (Settings, error) {
 }
 
 type Request struct {
-	WaitForPrintReady bool   `json:"wait_for_print_ready"`
-	HTML              string `json:"html"`
-	HTMLLink          string `json:"html_link"`
-	BaseURL           string `json:"base_url"`
-	TimeoutMS         int    `json:"timeout_ms"`
-	ViewportWidth     int    `json:"viewport_width"`
-	ViewportHeight    int    `json:"viewport_height"`
+	PDFPassword       OpenPassword `json:"pdf_password,omitempty"`
+	WaitForPrintReady bool         `json:"wait_for_print_ready"`
+	HTML              string       `json:"html"`
+	HTMLLink          string       `json:"html_link"`
+	BaseURL           string       `json:"base_url"`
+	TimeoutMS         int          `json:"timeout_ms"`
+	ViewportWidth     int          `json:"viewport_width"`
+	ViewportHeight    int          `json:"viewport_height"`
 }
 
 func (r *Request) validate(s Settings) error {

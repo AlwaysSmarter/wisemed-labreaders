@@ -108,10 +108,16 @@ func (r *Renderer) Render(parent context.Context, req Request, id string) (strin
 func (r *Renderer) RenderPDF(parent context.Context, req Request, id string) (string, []byte, error) {
 	var pdf []byte
 	html, err := r.render(parent, req, id, &pdf)
-	return html, pdf, err
+	if err != nil {
+		return "", nil, err
+	}
+	return html, pdf, nil
 }
 
 func (r *Renderer) render(parent context.Context, req Request, id string, pdf *[]byte) (result string, err error) {
+	if req.PDFPassword != "" && (pdf == nil || !req.PDFPassword.valid()) {
+		return "", failure("invalid_request", "Invalid PDF protection request", 400)
+	}
 	if err = req.validate(r.settings); err != nil {
 		return "", err
 	}
@@ -346,6 +352,18 @@ func (r *Renderer) render(parent context.Context, req Request, id string, pdf *[
 		}))
 		if err != nil {
 			return "", failure("pdf_failed", err.Error(), 502)
+		}
+		// Keep encryption inside the renderer concurrency limit. The password
+		// belongs only to the Go process and never enters the browser context.
+		if req.PDFPassword != "" {
+			*pdf, err = encryptPDF(*pdf, req.PDFPassword)
+			if err != nil {
+				return "", err
+			}
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
+			out.HTML = ""
 		}
 		r.logf("html-print-formatter request_id=%s pdf_bytes=%d", id, len(*pdf))
 	}
